@@ -112,6 +112,26 @@ Invoke-RestMethod "$api/me" -Headers @{ Authorization = "Bearer $($session.acces
 
 Design and security reasoning: [ADR 0004](docs/adr/0004-authentication.md).
 
+### Tenancies, rooms and invites (M2)
+
+| Endpoint | Purpose |
+|---|---|
+| `GET` / `POST /api/v1/tenancies` | List your tenancies / create one (property, terms, your role, room layout) |
+| `GET /api/v1/tenancies/{id}` | Full detail: property, terms, version, members, pending invites, rooms |
+| `PUT /api/v1/tenancies/{id}/terms` and `/property` | Edit before activation; bumps the version and asks others to re-confirm |
+| `POST /api/v1/tenancies/{id}/confirm` | Confirm `{ "termsVersion": n }`; `409` if the details changed meanwhile |
+| `POST /api/v1/tenancies/{id}/cancel` | Cancel before activation |
+| `GET /api/v1/tenancies/{id}/activity` | Append-only audit trail |
+| `POST` / `PATCH` / `DELETE …/rooms[/{roomId}]` and `…/rooms/{roomId}/items[/{itemId}]` | Edit the inspection checklist |
+| `POST` / `DELETE /api/v1/tenancies/{id}/invites[/{inviteId}]` | Create or revoke an invite link |
+| `GET /api/v1/invites/{token}` (public), `POST …/accept` | Preview and accept an invite |
+
+Every tenancy endpoint returns `404` to non-members. Reasoning: [ADR 0005](docs/adr/0005-tenancy-confirmation-and-invites.md).
+
+### Design system
+
+The web app uses the **Calm Ledger** theme: warm ivory paper, deep navy ink, muted sage accents, Fraunces for display type and Inter for UI text (both self-hosted via Fontsource). Tokens live in `web/src/app/globals.css`; shared components in `web/src/components/ui`.
+
 ### Configuration
 
 Local defaults need no setup. A deployed environment must set at least:
@@ -125,6 +145,7 @@ Local defaults need no setup. A deployed environment must set at least:
 | `REDIS_URL` | Redis connection, e.g. `rediss://user:pass@host:port` |
 | `MAIL_HOST`, `MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | SMTP for login emails |
 | `RENTORA_CORS_ORIGINS` | Web app origin(s), comma-separated |
+| `RENTORA_WEB_URL` | Public URL of the web app, used in invite emails |
 
 The API **refuses to start** outside `local`, `test` and `docker` if the dev-only secrets are still in use. Never commit real values; keep them in your host's secret settings.
 
@@ -133,7 +154,16 @@ The API **refuses to start** outside `local`, `test` and `docker` if the dev-onl
 ```bash
 cd api && mvn test      # unit and web-layer tests, no Docker needed
 cd api && mvn verify    # also integration tests against real Postgres and Redis (needs Docker)
-cd web && npm run lint && npm run typecheck && npm run build
+cd web && npm run lint && npm run typecheck && npm test && npm run build
+```
+
+No Docker? Point the integration tests at running Postgres and Redis instead (use a throwaway database):
+
+```powershell
+$env:RENTORA_TEST_EXTERNAL = "true"
+$env:DATABASE_URL = "jdbc:postgresql://localhost:5433/rentora_test"
+$env:REDIS_URL = "redis://localhost:6379"
+cd api; mvn verify
 ```
 
 ## Roadmap
@@ -141,8 +171,8 @@ cd web && npm run lint && npm run typecheck && npm run build
 | Milestone | Scope | Status |
 |---|---|---|
 | **M0** Foundation | Monorepo, Docker Compose, migrations, error handling, CI | ✅ `v0.1` |
-| **M1** Accounts | Email OTP login, sessions with refresh, rate limiting | 🚧 API done; web screens next |
-| **M2** Properties & tenancies | Properties, rooms, invites, two-party confirmation, audit log | |
+| **M1** Accounts | Email OTP login, sessions with refresh, rate limiting, login screens | ✅ `v0.2` |
+| **M2** Properties & tenancies | Properties, rooms, invites, two-party confirmation, audit log | ✅ `v0.3` |
 | **M3** Move-in inspection | Checklist, conditions, hashed photo uploads | |
 | **M4** Sign-off & report | Per-item accept/dispute, locked report, PDF, first deploy | |
 | **M5** Rent & ledger | Razorpay test payments, webhooks, double-entry ledger | |
