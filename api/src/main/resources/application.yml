@@ -1,0 +1,41 @@
+spring:
+  application:
+    name: rentora-api
+  threads:
+    virtual:
+      enabled: true
+  mvc:
+    problemdetails:
+      enabled: true
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/rentora}
+    username: ${DATABASE_USERNAME:rentora}
+    password: ${DATABASE_PASSWORD:rentora}
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Schema is owned by Flyway migrations; Hibernate only checks that entities match it.
+      ddl-auto: validate
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+  error:
+    include-stacktrace: never
+    include-message: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+
+rentora:
+  environment: ${RENTORA_ENV:local}
+  cors:
+    allowed-origins: ${RENTORA_CORS_ORIGINS:http://localhost:3000}
