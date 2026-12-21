@@ -1,27 +1,93 @@
 @import "tailwindcss";
 
 /*
- * Placeholder theme for M0. The real design system is chosen before M1 screens are built.
+ * Rentora design system — Theme A "Calm Ledger".
+ * Warm ivory paper, deep navy ink, muted sage accents, serif display type.
+ * Components use these tokens through Tailwind utilities (bg-paper, text-ink, border-line, ...).
  */
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-serif: "Fraunces Variable", Georgia, "Times New Roman", serif;
+
+  /* Surfaces */
+  --color-ivory: #f8f5ee; /* page background */
+  --color-paper: #fffdf9; /* cards, inputs */
+  --color-parchment: #f1ede3; /* subtle fills, table headers */
+  --color-line: #e4ddcf; /* hairlines */
+  --color-line-strong: #cec5b3; /* input borders, emphasized dividers */
+
+  /* Ink (deep navy) */
+  --color-ink: #16233a; /* headings, body */
+  --color-ink-soft: #4b5568; /* supporting text */
+  --color-ink-faint: #6f7787; /* captions, placeholders (4.5:1 on ivory) */
+
+  /* Sage accent */
+  --color-sage-50: #eef3ec;
+  --color-sage-100: #e0e9dd;
+  --color-sage-300: #a9bfa9;
+  --color-sage-500: #6a8b72;
+  --color-sage-600: #4f6e59; /* primary buttons: 5.9:1 with white */
+  --color-sage-700: #3f5a48; /* hover, links */
+  --color-sage-900: #253a2d; /* text on sage tints */
+
+  /* Status */
+  --color-danger: #9b3a2f;
+  --color-danger-soft: #f7e6e1;
+  --color-warning: #85571a;
+  --color-warning-soft: #f7ecd6;
+  --color-info: #2c4466;
+  --color-info-soft: #e7ecf3;
+
+  --radius-card: 14px;
+  --shadow-card: 0 1px 2px rgb(22 35 58 / 0.04), 0 4px 16px rgb(22 35 58 / 0.04);
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--color-ivory);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-serif);
+  font-optical-sizing: auto;
+  letter-spacing: -0.01em;
+}
+
+::selection {
+  background: var(--color-sage-100);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-sage-600);
+  outline-offset: 2px;
+}
+
+/* Text fields draw their own focus ring (border + soft halo), so skip the outline there. */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
