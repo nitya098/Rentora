@@ -3,7 +3,8 @@
 #   docker compose up -d            # Postgres, Redis, Mailpit (run api and web from your IDE/terminal)
 #   docker compose --profile app up # also builds and runs the api and web containers
 #
-# Object storage for inspection photos is added in M3.
+# Inspection photos are stored on disk locally (api/data/photos, or the photo-data volume in containers).
+# Deployments use S3-compatible storage such as Cloudflare R2: see README "Configuration".
 
 name: rentora
 
@@ -53,9 +54,12 @@ services:
       MAIL_HOST: mailpit
       MAIL_PORT: "1025"
       RENTORA_ENV: docker
+      RENTORA_STORAGE_ROOT: /data/photos
       RENTORA_CORS_ORIGINS: http://localhost:3000
     ports:
       - "8081:8081"
+    volumes:
+      - photo-data:/data/photos
     depends_on:
       postgres:
         condition: service_healthy
@@ -78,3 +82,4 @@ services:
 
 volumes:
   postgres-data:
+  photo-data:

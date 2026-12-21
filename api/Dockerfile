@@ -13,8 +13,10 @@ RUN --mount=type=cache,target=/root/.m2 mvn -B -q package -DskipTests \
 # ---- Runtime stage ----
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
-RUN addgroup -S rentora && adduser -S rentora -G rentora
+RUN addgroup -S rentora && adduser -S rentora -G rentora \
+    && mkdir -p /data/photos && chown -R rentora:rentora /data
 COPY --from=build /src/app.jar app.jar
+ENV RENTORA_STORAGE_ROOT=/data/photos
 USER rentora
 EXPOSE 8081
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75"
