@@ -55,6 +55,15 @@ With Brevo: verify your sender, then use host `smtp-relay.brevo.com`, port `587`
 
 The API refuses to start if any of the three secrets still has its `dev-only` default, so a misconfigured deploy fails loudly instead of running insecurely.
 
+### Online rent payments (optional): Razorpay test mode
+
+The API starts with online payments **disabled**; rent tracking, offline payments, receipts and reminders work without them.
+
+1. Sign up at Razorpay and switch the dashboard to **Test Mode**. Under *Account & Settings → API Keys*, generate a key pair (`rzp_test_…`).
+2. Under *Webhooks*, add `https://rentora-api.onrender.com/api/v1/webhooks/razorpay` with a secret you generate, and tick `payment.captured`, `payment.failed` and `order.paid`.
+3. On Render set `RENTORA_PAYMENTS_GATEWAY=RAZORPAY`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET`, and redeploy. The log line `Online payments: Razorpay (test mode)` confirms it.
+4. Pay with Razorpay's test cards or test UPI ID (`success@razorpay`). No real money moves. Live keys (`rzp_live_…`) are refused by design.
+
 ## 6. Web: Vercel
 
 1. **Add New → Project**, import the repository, and set **Root Directory** to `web`.
@@ -69,10 +78,13 @@ The API refuses to start if any of the three secrets still has its `dev-only` de
 - [ ] Start the inspection, upload a photo from a phone, complete it.
 - [ ] As the second user, dispute one item and sign; the record locks and both receive an email.
 - [ ] Download the PDF; run **Verify integrity**.
+- [ ] Rent tab: as the landlord, record a cash payment and download its receipt; the books show **Balanced**.
+- [ ] With Razorpay test keys: as the tenant, pay online with a test card; the payment shows **Paid** with a receipt.
 
 ## Operating notes
 
 - **Logs:** the `prod` profile writes JSON logs. Every response carries `X-Request-Id`; search the Render logs for it.
 - **Cold starts:** the free Render instance sleeps. Upgrade the plan or ping `/actuator/health` on a schedule if that matters for a pilot.
+- **Rent reminders** go out from a daily job at 9:00 India time, which only runs while the API is awake. On the free plan, have a free scheduler (e.g. cron-job.org) call `/actuator/health` at about 8:55 IST.
 - **Backups:** Neon keeps point-in-time history on its free tier; R2 objects are never overwritten by the app.
 - **Uploads through the proxy:** photos are resized in the browser to about 0.3–1 MB, well within proxy request limits.

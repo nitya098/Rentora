@@ -15,7 +15,7 @@ In Indian cities, and Bengaluru in particular, tenants often lose a large part o
 | Setup | Landlord and tenant both confirm the property, rent, deposit and dates |
 | Agreement | Upload the rental agreement; AI extracts key terms and explains clauses with citations |
 | Move-in | Guided room-by-room inspection with photos; both sides accept or dispute each item; report is locked |
-| During the stay | Rent payments with receipts, a shared ledger, and repair tickets |
+| During the stay | Rent payments (online or recorded) with receipts and reminders, a shared double-entry ledger, and repair tickets |
 | Move-out | Same checklist again, with before/after photos side by side |
 | Settlement | Itemised claims with evidence, counter-offers, agreed refund, and an evidence PDF if they disagree |
 
@@ -157,6 +157,21 @@ Reasoning: [ADR 0006](docs/adr/0006-inspection-evidence.md).
 
 While reviewing, a reviewer's photo uploads are stored as dispute evidence. Reasoning: [ADR 0007](docs/adr/0007-signoff-and-locking.md).
 
+### Rent and ledger (M5)
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/v1/tenancies/{id}/rent` | Totals, charges with paid/overdue state, payments, statement, trial balance (creates newly due charges) |
+| `POST …/rent/orders` | Tenant starts an online payment `{ "amountPaise": n }`; returns what Razorpay Checkout needs |
+| `POST …/rent/payments/{paymentId}/checkout` | Browser hands back the gateway payment ID and signature; verified, then credited |
+| `POST …/rent/payments` | Record (landlord) or report (tenant) a payment made directly: cash, UPI, bank transfer… |
+| `POST …/rent/payments/{paymentId}/confirm`, `/reject`, `/void` | Landlord decisions; reject and void need a reason |
+| `GET …/rent/payments/{paymentId}/receipt.pdf` | The receipt (stamped VOID if voided) |
+| `POST /api/v1/webhooks/razorpay` | Gateway webhook, authenticated by its HMAC signature |
+| `POST /api/v1/payments/simulator/{orderId}` | Simulated checkout (local development only) |
+
+Locally, online payments use a **simulated gateway** that signs results and webhooks exactly like Razorpay, so no account is needed. Every money event is a balanced, append-only double-entry journal entry. Reasoning: [ADR 0009](docs/adr/0009-rent-ledger-and-payments.md).
+
 ### Design system
 
 The web app uses the **Calm Ledger** theme: warm ivory paper, deep navy ink, muted sage accents, Fraunces for display type and Inter for UI text (both self-hosted via Fontsource). Tokens live in `web/src/app/globals.css`; shared components in `web/src/components/ui`.
@@ -180,6 +195,9 @@ Local defaults need no setup. A deployed environment must set at least:
 | `MAIL_SMTP_AUTH`, `MAIL_STARTTLS` | `true` for real SMTP providers |
 | `SPRING_PROFILES_ACTIVE` | `prod` when deployed (JSON logs, proxy headers) |
 | `RENTORA_STORAGE_TYPE` | `filesystem` (default, uses `RENTORA_STORAGE_ROOT`) or `s3` |
+| `RENTORA_PAYMENTS_GATEWAY` | `SIMULATED` (local default), `RAZORPAY` or `DISABLED` (production default) |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Razorpay test-mode keys and webhook secret (live keys are refused) |
+| `RENTORA_JOBS_ENABLED` | Daily rent job and payment reconciliation (default `true`) |
 | `RENTORA_S3_ENDPOINT`, `RENTORA_S3_BUCKET`, `RENTORA_S3_ACCESS_KEY`, `RENTORA_S3_SECRET_KEY`, `RENTORA_S3_REGION` | S3-compatible storage, e.g. Cloudflare R2 (`region` = `auto`). Keep the bucket private |
 
 The API **refuses to start** outside `local`, `test` and `docker` if the dev-only secrets are still in use. Never commit real values; keep them in your host's secret settings.
@@ -211,7 +229,7 @@ cd api; mvn verify
 | **M2** Properties & tenancies | Properties, rooms, invites, two-party confirmation, audit log | ✅ `v0.3` |
 | **M3** Move-in inspection | Checklist, conditions, hashed photo uploads | ✅ `v0.4` |
 | **M4** Sign-off & report | Per-item accept/dispute, locked report, PDF, deployment setup | ✅ `v1.0` |
-| **M5** Rent & ledger | Razorpay test payments, webhooks, double-entry ledger | |
+| **M5** Rent & ledger | Razorpay test payments, webhooks, double-entry ledger, receipts, reminders | ✅ `v1.1` |
 | **M6** Repairs & move-out | Repair tickets, before/after comparison | |
 | **M7** Claims & settlement | Claim workflow, refund calculation, evidence PDF | |
 | **M8** AI agreement explainer | Term extraction, cited explanations, evaluation set | |
