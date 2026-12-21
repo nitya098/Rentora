@@ -1,5 +1,6 @@
 package com.rentora.config;
 
+import com.rentora.common.web.RequestIdFilter;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -19,6 +20,7 @@ public class WebConfig implements WebMvcConfigurer {
                 .allowedOrigins(properties.cors().allowedOrigins().toArray(String[]::new))
                 .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
                 .allowedHeaders("*")
+                .exposedHeaders(RequestIdFilter.HEADER)
                 .allowCredentials(true)
                 .maxAge(3600);
     }

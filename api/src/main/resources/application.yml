@@ -24,6 +24,11 @@ server:
     include-stacktrace: never
     include-message: never
 
+logging:
+  pattern:
+    # Adds the request ID to every log line, e.g. "INFO [3f2a...]".
+    level: "%5p [%X{requestId:-}]"
+
 management:
   endpoints:
     web:

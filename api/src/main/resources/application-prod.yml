@@ -1,0 +1,6 @@
+# Production overrides. Activate with SPRING_PROFILES_ACTIVE=prod.
+logging:
+  structured:
+    format:
+      # One JSON object per log line (Elastic Common Schema), including the requestId from MDC.
+      console: ecs
