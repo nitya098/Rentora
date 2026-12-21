@@ -12,6 +12,8 @@ import com.jayway.jsonpath.JsonPath;
 import com.rentora.TestcontainersConfiguration;
 import com.rentora.auth.otp.LoginCodeMailer;
 import com.rentora.tenancy.invite.InviteMailer;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
@@ -24,6 +26,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -48,6 +52,14 @@ public abstract class IntegrationTest {
 
     @MockitoBean
     protected InviteMailer inviteMailer;
+
+    /** Photos go to a throwaway folder instead of ./data/photos. */
+    @DynamicPropertySource
+    static void storage(DynamicPropertyRegistry registry) throws Exception {
+        Path root = Files.createTempDirectory("rentora-photos");
+        registry.add("rentora.storage.type", () -> "filesystem");
+        registry.add("rentora.storage.filesystem.root", root::toString);
+    }
 
     @BeforeEach
     void resetRateLimits() {

@@ -27,8 +27,17 @@ jobs:
           java-version: "21"
           cache: maven
           cache-dependency-path: api/pom.xml
+      # S3 emulator for S3PhotoStorageTest (the S3/Cloudflare R2 photo storage adapter).
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install --quiet "moto[server]"
+          nohup moto_server -p 5555 > moto.log 2>&1 &
       # `verify` runs unit tests (surefire) and *IT tests against real Postgres via Testcontainers (failsafe).
       - run: mvn -B verify
+        env:
+          RENTORA_TEST_S3_ENDPOINT: http://127.0.0.1:5555
 
   web:
     name: Web (lint, typecheck, unit tests, build)
