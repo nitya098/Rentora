@@ -226,7 +226,8 @@ public class InspectionReportService {
     }
 
     private void item(PdfComposer pdf, InspectionItem item, Map<UUID, User> people) {
-        pdf.ensure(40);
+        // Keep an item's heading on the same page as its first row of photos.
+        pdf.ensure(item.getPhotos().isEmpty() ? 40 : 40 + photoRowHeight());
         float top = pdf.y();
         String name = item.getName() + (item.getQuantity() > 1 ? " × " + item.getQuantity() : "");
         pdf.paragraph(name, pdf.semibold, 10, INK, 48, 340);
@@ -252,6 +253,10 @@ public class InspectionReportService {
         photos(pdf, item, people);
         pdf.space(4);
         pdf.rule(LINE);
+    }
+
+    private static float photoRowHeight() {
+        return (499 - THUMB_GAP * (THUMBS_PER_ROW - 1)) / THUMBS_PER_ROW + 40;
     }
 
     private void photos(PdfComposer pdf, InspectionItem item, Map<UUID, User> people) {

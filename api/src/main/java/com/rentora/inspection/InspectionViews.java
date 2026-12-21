@@ -73,7 +73,7 @@ public final class InspectionViews {
             Instant lockedAt,
             String recordHash) {}
 
-    public record SignoffView(String name, TenancyRole role, SignoffOutcome outcome, Instant at) {}
+    public record SignoffView(UUID userId, String name, TenancyRole role, SignoffOutcome outcome, Instant at) {}
 
     public record AmendmentView(UUID id, UUID itemId, String itemName, String authorName, String text, Instant createdAt) {}
 

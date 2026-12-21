@@ -80,7 +80,7 @@ class InspectionMapper {
                 rooms,
                 reviewState(inspection, tenancy, people, viewerId),
                 inspection.getSignoffs().stream()
-                        .map(s -> new SignoffView(name(people, s.getUserId()), s.getRole(), s.getOutcome(), s.getSignedAt()))
+                        .map(s -> new SignoffView(s.getUserId(), name(people, s.getUserId()), s.getRole(), s.getOutcome(), s.getSignedAt()))
                         .toList(),
                 notes.stream()
                         .map(a -> new AmendmentView(a.getId(), a.getItemId(), a.getItemId() == null ? null : itemNames.get(a.getItemId()),
