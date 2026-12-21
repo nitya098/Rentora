@@ -13,7 +13,7 @@ import {
 } from "@/components/tenancy/tenancy-form-fields";
 import { useTenancy } from "@/components/tenancy/tenancy-context";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { ApiError, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth/auth-context";
@@ -223,10 +223,18 @@ export function NextStep() {
   }
   if (tenancy.status === "ACTIVE") {
     return (
-      <Alert tone="success" title="Both sides confirmed these details">
-        They&apos;re locked as of {tenancy.activatedAt ? new Date(tenancy.activatedAt).toLocaleDateString("en-IN") : "now"}.
-        The move-in inspection comes next.
-      </Alert>
+      <div className="flex flex-col gap-4 rounded-xl border border-sage-300/60 bg-sage-50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="font-medium text-sage-900">Both sides confirmed these details</p>
+          <p className="mt-0.5 text-sm text-sage-900/80">
+            They&apos;re locked as of {tenancy.activatedAt ? formatDate(tenancy.activatedAt) : "now"}. Next, record the
+            flat&apos;s condition in the move-in inspection.
+          </p>
+        </div>
+        <ButtonLink href={`/app/tenancies/${tenancy.id}/inspection`} className="shrink-0">
+          Go to inspection
+        </ButtonLink>
+      </div>
     );
   }
   if (!tenancy.iHaveConfirmed) {

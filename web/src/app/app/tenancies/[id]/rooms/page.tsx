@@ -29,7 +29,8 @@ export default function RoomsPage() {
           <h2 className="text-2xl text-ink">Inspection checklist</h2>
           <p className="mt-1 max-w-2xl text-ink-soft">
             {tenancy.rooms.length} rooms, {itemCount} items. At move-in you&apos;ll record the condition of each item with
-            photos, and both sides sign off. Add anything specific to this home, like an AC or a sofa.
+            photos. Add anything specific to this home, like an AC or a sofa. Once the inspection has started,
+            changes here no longer affect it.
           </p>
         </div>
       </div>
