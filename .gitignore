@@ -30,3 +30,7 @@ npm-debug.log*
 
 # Local Redis snapshots
 dump.rdb
+
+# Local photo storage
+api/data/
+data/

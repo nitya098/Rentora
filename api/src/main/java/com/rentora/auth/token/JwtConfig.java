@@ -2,9 +2,9 @@ package com.rentora.auth.token;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import com.rentora.auth.AuthProperties;
+import com.rentora.common.security.DevSecrets;
 import com.rentora.config.RentoraProperties;
 import java.nio.charset.StandardCharsets;
-import java.util.Set;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.context.annotation.Bean;
@@ -19,9 +19,6 @@ import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 /** Signs and verifies access tokens with HS256 (ADR 0004). */
 @Configuration(proxyBeanMethods = false)
 public class JwtConfig {
-
-    /** Environments where the dev-only default secrets in application.yml are acceptable. */
-    private static final Set<String> DEV_ENVIRONMENTS = Set.of("local", "test", "docker");
 
     @Bean
     SecretKey jwtSigningKey(AuthProperties auth, RentoraProperties app) {
@@ -46,10 +43,7 @@ public class JwtConfig {
 
     /** Fails startup rather than run a deployed environment with secrets that are public on GitHub. */
     static void refuseDevSecretsOutsideDev(AuthProperties auth, RentoraProperties app) {
-        boolean usesDevSecret = auth.jwtSecret().startsWith("dev-only") || auth.otpPepper().startsWith("dev-only");
-        if (usesDevSecret && !DEV_ENVIRONMENTS.contains(app.environment())) {
-            throw new IllegalStateException("Environment '" + app.environment()
-                    + "' is using dev-only auth secrets. Set RENTORA_JWT_SECRET and RENTORA_OTP_PEPPER.");
-        }
+        DevSecrets.requireRealSecret("RENTORA_JWT_SECRET", auth.jwtSecret(), app.environment());
+        DevSecrets.requireRealSecret("RENTORA_OTP_PEPPER", auth.otpPepper(), app.environment());
     }
 }
