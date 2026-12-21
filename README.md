@@ -31,7 +31,7 @@ api/   Spring Boot 4.2 on Java 21 (modular monolith)
   │
   ├── PostgreSQL 17   (system of record, Flyway migrations)
   ├── Redis           (rate limits)
-  ├── S3-compatible   (inspection photos)                    — M3
+  ├── Photo storage   (local disk, or S3-compatible such as Cloudflare R2)
   └── LLM provider    (agreement explainer, swappable)       — M8
 ```
 
@@ -128,6 +128,21 @@ Design and security reasoning: [ADR 0004](docs/adr/0004-authentication.md).
 
 Every tenancy endpoint returns `404` to non-members. Reasoning: [ADR 0005](docs/adr/0005-tenancy-confirmation-and-invites.md).
 
+### Move-in inspection (M3)
+
+| Endpoint | Purpose |
+|---|---|
+| `GET` / `POST /api/v1/tenancies/{id}/inspections` | List inspections / start the move-in inspection (copies the room checklist) |
+| `GET …/inspections/{inspectionId}` | Rooms, items, conditions, notes and photos (with signed links) |
+| `PATCH …/items/{itemId}` | Record `{ "condition": "DAMAGED", "note": "…" }` |
+| `POST …/items` | Add an item found during the walkthrough |
+| `POST …/items/{itemId}/photos` (multipart `file`) | Upload a photo; the server fingerprints it (SHA-256) and stamps the time |
+| `DELETE …/items/{itemId}/photos/{photoId}` | Uploader only, while in progress |
+| `POST …/complete`, `POST …/reopen` | Finish the walkthrough (every item checked, notes on problems) or reopen it |
+| `GET /api/v1/photos/{photoId}?expires=…&signature=…` | Photo bytes via an expiring signed link |
+
+Reasoning: [ADR 0006](docs/adr/0006-inspection-evidence.md).
+
 ### Design system
 
 The web app uses the **Calm Ledger** theme: warm ivory paper, deep navy ink, muted sage accents, Fraunces for display type and Inter for UI text (both self-hosted via Fontsource). Tokens live in `web/src/app/globals.css`; shared components in `web/src/components/ui`.
@@ -146,6 +161,9 @@ Local defaults need no setup. A deployed environment must set at least:
 | `MAIL_HOST`, `MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | SMTP for login emails |
 | `RENTORA_CORS_ORIGINS` | Web app origin(s), comma-separated |
 | `RENTORA_WEB_URL` | Public URL of the web app, used in invite emails |
+| `RENTORA_STORAGE_SIGNING_KEY` | 32+ random characters for signing photo links |
+| `RENTORA_STORAGE_TYPE` | `filesystem` (default, uses `RENTORA_STORAGE_ROOT`) or `s3` |
+| `RENTORA_S3_ENDPOINT`, `RENTORA_S3_BUCKET`, `RENTORA_S3_ACCESS_KEY`, `RENTORA_S3_SECRET_KEY`, `RENTORA_S3_REGION` | S3-compatible storage, e.g. Cloudflare R2 (`region` = `auto`). Keep the bucket private |
 
 The API **refuses to start** outside `local`, `test` and `docker` if the dev-only secrets are still in use. Never commit real values; keep them in your host's secret settings.
 
@@ -154,6 +172,7 @@ The API **refuses to start** outside `local`, `test` and `docker` if the dev-onl
 ```bash
 cd api && mvn test      # unit and web-layer tests, no Docker needed
 cd api && mvn verify    # also integration tests against real Postgres and Redis (needs Docker)
+                        # set RENTORA_TEST_S3_ENDPOINT to also test the S3 adapter against an emulator
 cd web && npm run lint && npm run typecheck && npm test && npm run build
 ```
 
@@ -173,7 +192,7 @@ cd api; mvn verify
 | **M0** Foundation | Monorepo, Docker Compose, migrations, error handling, CI | ✅ `v0.1` |
 | **M1** Accounts | Email OTP login, sessions with refresh, rate limiting, login screens | ✅ `v0.2` |
 | **M2** Properties & tenancies | Properties, rooms, invites, two-party confirmation, audit log | ✅ `v0.3` |
-| **M3** Move-in inspection | Checklist, conditions, hashed photo uploads | |
+| **M3** Move-in inspection | Checklist, conditions, hashed photo uploads | ✅ `v0.4` |
 | **M4** Sign-off & report | Per-item accept/dispute, locked report, PDF, first deploy | |
 | **M5** Rent & ledger | Razorpay test payments, webhooks, double-entry ledger | |
 | **M6** Repairs & move-out | Repair tickets, before/after comparison | |
