@@ -2,16 +2,13 @@ package com.rentora;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.rentora.support.IntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /** Boots the whole application against a real Postgres and checks that migrations ran. */
-@SpringBootTest
-@Import(TestcontainersConfiguration.class)
-class RentoraApplicationIT {
+class RentoraApplicationIT extends IntegrationTest {
 
     @Autowired
     private JdbcTemplate jdbc;
