@@ -31,7 +31,7 @@ jobs:
       - run: mvn -B verify
 
   web:
-    name: Web (lint, typecheck, build)
+    name: Web (lint, typecheck, unit tests, build)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -46,4 +46,5 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      - run: npm test
       - run: npm run build
