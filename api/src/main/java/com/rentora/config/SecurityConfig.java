@@ -40,6 +40,9 @@ public class SecurityConfig {
                         // Invite preview: the 256-bit token in the URL is the credential.
                         .requestMatchers(HttpMethod.GET, "/api/v1/invites/*")
                         .permitAll()
+                        // Photo links carry an expiring HMAC signature instead of a token.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/photos/*")
+                        .permitAll()
                         .anyRequest()
                         .authenticated())
                 .oauth2ResourceServer(resourceServer -> resourceServer.jwt(Customizer.withDefaults()));

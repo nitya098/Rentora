@@ -1,0 +1,167 @@
+package com.rentora.inspection;
+
+import com.rentora.audit.AuditLog;
+import com.rentora.common.web.ApiException;
+import com.rentora.inspection.InspectionViews.AddItemRequest;
+import com.rentora.inspection.InspectionViews.InspectionDetail;
+import com.rentora.inspection.InspectionViews.InspectionSummary;
+import com.rentora.inspection.InspectionViews.ItemView;
+import com.rentora.inspection.InspectionViews.UpdateItemRequest;
+import com.rentora.property.Room;
+import com.rentora.property.RoomItem;
+import com.rentora.tenancy.Tenancy;
+import com.rentora.tenancy.TenancyAccess;
+import com.rentora.tenancy.TenancyMapper;
+import com.rentora.tenancy.TenancyStatus;
+import com.rentora.user.UserRepository;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Move-in inspections: snapshot the checklist, record each item's condition, complete or reopen. */
+@Service
+public class InspectionService {
+
+    /** 30 rooms × 40 items, plus room for additions during the walkthrough. */
+    static final int MAX_ITEMS = 1500;
+
+    private final InspectionRepository inspections;
+    private final TenancyAccess access;
+    private final InspectionMapper mapper;
+    private final UserRepository users;
+    private final AuditLog audit;
+    private final Clock clock;
+
+    public InspectionService(InspectionRepository inspections, TenancyAccess access, InspectionMapper mapper,
+            UserRepository users, AuditLog audit, Clock clock) {
+        this.inspections = inspections;
+        this.access = access;
+        this.mapper = mapper;
+        this.users = users;
+        this.audit = audit;
+        this.clock = clock;
+    }
+
+    @Transactional(readOnly = true)
+    public List<InspectionSummary> list(UUID tenancyId, UUID userId) {
+        access.requireMember(tenancyId, userId);
+        return mapper.summaries(inspections.findByTenancyIdOrderByStartedAtAsc(tenancyId));
+    }
+
+    @Transactional
+    public InspectionDetail start(UUID tenancyId, UUID userId, InspectionType type) {
+        Tenancy tenancy = access.requireMember(tenancyId, userId);
+        if (type != InspectionType.MOVE_IN) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Not available yet", "Move-out inspections arrive in a later version.");
+        }
+        if (tenancy.getStatus() == TenancyStatus.CANCELLED) {
+            throw new ApiException(HttpStatus.CONFLICT, "Tenancy cancelled", "This tenancy has been cancelled.");
+        }
+        if (inspections.existsByTenancyIdAndType(tenancyId, type)) {
+            throw new ApiException(HttpStatus.CONFLICT, "Already started", "The move-in inspection has already been started.");
+        }
+        List<Room> rooms = tenancy.getProperty().getRooms();
+        if (rooms.stream().allMatch(r -> r.getItems().isEmpty())) {
+            throw new ApiException(HttpStatus.CONFLICT, "No checklist", "Add rooms and items before starting the inspection.");
+        }
+
+        Instant now = clock.instant();
+        Inspection inspection = new Inspection(tenancyId, type, userId, now);
+        int roomPosition = 0;
+        for (Room room : rooms) {
+            int position = 0;
+            for (RoomItem item : room.getItems()) {
+                inspection.addItem(new ItemSnapshot(room.getName(), room.getRoomType(), roomPosition, item.getName(),
+                        item.getCategory(), item.getQuantity(), position++), now);
+            }
+            roomPosition++;
+        }
+        inspections.save(inspection);
+        audit.record(tenancyId, userId, "INSPECTION_STARTED", "%s started the move-in inspection (%d items in %d rooms)"
+                .formatted(name(userId), inspection.getItems().size(), rooms.size()));
+        return mapper.detail(inspection, userId);
+    }
+
+    @Transactional(readOnly = true)
+    public InspectionDetail get(UUID tenancyId, UUID inspectionId, UUID userId) {
+        return mapper.detail(load(tenancyId, inspectionId, userId), userId);
+    }
+
+    @Transactional
+    public ItemView updateItem(UUID tenancyId, UUID inspectionId, UUID itemId, UUID userId, UpdateItemRequest request) {
+        Inspection inspection = load(tenancyId, inspectionId, userId);
+        inspection.requireInProgress();
+        InspectionItem item = item(inspection, itemId);
+        String note = request.note() == null || request.note().isBlank() ? null : request.note().strip();
+        Instant now = clock.instant();
+        item.record(request.condition(), note, userId, now);
+        inspection.touch(now);
+        return mapper.item(item, userId);
+    }
+
+    @Transactional
+    public InspectionDetail addItem(UUID tenancyId, UUID inspectionId, UUID userId, AddItemRequest request) {
+        Inspection inspection = load(tenancyId, inspectionId, userId);
+        inspection.requireInProgress();
+        if (inspection.getItems().size() >= MAX_ITEMS) {
+            throw new ApiException(HttpStatus.CONFLICT, "Too many items", "This inspection can't take more items.");
+        }
+        List<InspectionItem> roomItems = inspection.getItems().stream()
+                .filter(i -> i.getRoomName().equals(request.roomName().strip()))
+                .toList();
+        if (roomItems.isEmpty()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Room not found", "That room isn't part of this inspection.");
+        }
+        InspectionItem last = roomItems.get(roomItems.size() - 1);
+        Instant now = clock.instant();
+        inspection.addItem(new ItemSnapshot(last.getRoomName(), last.getRoomType(), last.getRoomPosition(),
+                request.name().strip(), request.category(), 1, last.getPosition() + 1), now);
+        inspection.touch(now);
+        inspections.flush();
+        audit.record(tenancyId, userId, "INSPECTION_ITEM_ADDED", "%s added “%s” to %s during the inspection"
+                .formatted(name(userId), request.name().strip(), last.getRoomName()));
+        return mapper.detail(inspection, userId);
+    }
+
+    @Transactional
+    public InspectionDetail complete(UUID tenancyId, UUID inspectionId, UUID userId) {
+        Inspection inspection = load(tenancyId, inspectionId, userId);
+        inspection.complete(userId, clock.instant());
+        long problems = inspection.getItems().stream()
+                .filter(i -> i.getCondition() != ItemCondition.GOOD && i.getCondition() != ItemCondition.NOT_APPLICABLE)
+                .count();
+        int photos = inspection.getItems().stream().mapToInt(i -> i.getPhotos().size()).sum();
+        audit.record(tenancyId, userId, "INSPECTION_COMPLETED",
+                "%s marked the move-in inspection complete: %d items, %d noted as worn, damaged or missing, %d photos"
+                        .formatted(name(userId), inspection.getItems().size(), problems, photos));
+        return mapper.detail(inspection, userId);
+    }
+
+    @Transactional
+    public InspectionDetail reopen(UUID tenancyId, UUID inspectionId, UUID userId) {
+        Inspection inspection = load(tenancyId, inspectionId, userId);
+        inspection.reopen(clock.instant());
+        audit.record(tenancyId, userId, "INSPECTION_REOPENED",
+                "%s reopened the move-in inspection for changes".formatted(name(userId)));
+        return mapper.detail(inspection, userId);
+    }
+
+    Inspection load(UUID tenancyId, UUID inspectionId, UUID userId) {
+        access.requireMember(tenancyId, userId);
+        return inspections.findByIdAndTenancyId(inspectionId, tenancyId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Inspection not found", "We couldn't find that inspection."));
+    }
+
+    static InspectionItem item(Inspection inspection, UUID itemId) {
+        return inspection.findItem(itemId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Item not found", "We couldn't find that item."));
+    }
+
+    String name(UUID userId) {
+        return TenancyMapper.displayName(users.findById(userId).orElse(null));
+    }
+}
