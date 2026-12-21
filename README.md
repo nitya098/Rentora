@@ -102,7 +102,7 @@ cd web && npm run lint && npm run typecheck && npm run build
 
 | Milestone | Scope | Status |
 |---|---|---|
-| **M0** Foundation | Monorepo, Docker Compose, migrations, error handling, CI | 🔍 In review |
+| **M0** Foundation | Monorepo, Docker Compose, migrations, error handling, CI | ✅ `v0.1` |
 | **M1** Accounts | Email OTP login, sessions with refresh, rate limiting | ⏳ |
 | **M2** Properties & tenancies | Properties, rooms, invites, two-party confirmation, audit log | |
 | **M3** Move-in inspection | Checklist, conditions, hashed photo uploads | |
