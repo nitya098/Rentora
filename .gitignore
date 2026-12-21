@@ -1,0 +1,29 @@
+# OS and editors
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+
+# Environment files (never commit secrets)
+.env
+.env.*
+!.env.example
+
+# Java / Maven
+api/target/
+*.class
+hs_err_pid*
+
+# Node / Next.js
+node_modules/
+web/.next/
+web/out/
+web/next-env.d.ts
+*.tsbuildinfo
+npm-debug.log*
+
+# Logs
+*.log
