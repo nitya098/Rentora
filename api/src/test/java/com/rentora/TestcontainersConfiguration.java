@@ -1,5 +1,6 @@
 package com.rentora;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
@@ -10,8 +11,13 @@ import org.testcontainers.utility.DockerImageName;
 /**
  * Starts real PostgreSQL and Redis in Docker for integration tests, matching the versions in
  * docker-compose.yml. {@link ServiceConnection} points Spring at them automatically.
+ *
+ * <p>Where Docker isn't available, set {@code RENTORA_TEST_EXTERNAL=true} and point {@code DATABASE_URL},
+ * {@code DATABASE_USERNAME}, {@code DATABASE_PASSWORD} and {@code REDIS_URL} at running services instead
+ * (use an empty, throwaway database: tests write to it).
  */
 @TestConfiguration(proxyBeanMethods = false)
+@ConditionalOnProperty(name = "rentora.test.external", havingValue = "false", matchIfMissing = true)
 public class TestcontainersConfiguration {
 
     @Bean
