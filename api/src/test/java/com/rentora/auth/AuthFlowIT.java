@@ -85,9 +85,22 @@ class AuthFlowIT extends IntegrationTest {
         assertThat(next.getValue()).isNotEqualTo(original.getValue());
         assertThat(accessToken(rotated)).isNotBlank();
 
-        // Replaying the old token looks like theft: it fails, and the newer token is revoked too.
+        // Replaying the old token later looks like theft: it fails, and the newer token is revoked too.
+        clock.advance(java.time.Duration.ofSeconds(31));
         mvc.perform(refresh(original)).andExpect(status().isUnauthorized());
         mvc.perform(refresh(next)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void aRefreshRacingAnotherFromTheSameBrowserIsNotTreatedAsTheft() throws Exception {
+        Cookie original = loginResult(uniqueEmail()).getResponse().getCookie(COOKIE);
+        Cookie first = mvc.perform(refresh(original)).andExpect(status().isOk()).andReturn().getResponse().getCookie(COOKIE);
+
+        // Seconds later the same old cookie arrives again (second tab, or a reload that dropped the response).
+        Cookie second = mvc.perform(refresh(original)).andExpect(status().isOk()).andReturn().getResponse().getCookie(COOKIE);
+
+        assertThat(second.getValue()).isNotEqualTo(first.getValue());
+        mvc.perform(refresh(first)).andExpect(status().isOk());
     }
 
     @Test

@@ -19,13 +19,13 @@ Tenants and landlords use Rentora a few times a year (move-in, rent, move-out), 
 **Sessions.**
 - **Access token:** a JWT signed with HS256, valid for 15 minutes, sent as `Authorization: Bearer`. Kept in memory by the web app, never in `localStorage`.
 - **Refresh token:** 256 random bits in an `HttpOnly` cookie scoped to `/api/v1/auth`, valid for 30 days. Only its SHA-256 hash is stored.
-- **Rotation:** every refresh returns a new refresh token and retires the old one. Each login starts a token *family*. If a retired token is ever presented again, someone has a copy, so the whole family is revoked and that device must log in again.
+- **Rotation:** every refresh returns a new refresh token and retires the old one. Each login starts a token *family*. If a retired token is presented again more than 30 seconds after it was rotated, someone has a copy, so the whole family is revoked and that device must log in again. Within those 30 seconds the old token still works (once more per request), because two refreshes racing from the same browser, or a reload that dropped the response carrying the new cookie, are normal. *(Amended in M4 after browser testing showed real logouts from this race.)*
 - Refresh and logout also require the header `X-Rentora-Client: web`. Browsers can't add custom headers to cross-site requests without a CORS preflight, which our CORS policy rejects, so this blocks cross-site request forgery on the cookie endpoints.
 
 ## Consequences
 
 - No passwords to store, reset or leak.
 - Logging in depends on email delivery; Mailpit stands in locally.
-- Two tabs refreshing at the same instant can trip reuse detection and log the user out. Accepted for now; a short grace window can be added if it happens in practice.
+- The 30-second grace window means a stolen token replayed within that window isn't detected. The window is short, and the token is only reachable by code that can already read the cookie jar.
 - In production, the web app will proxy `/api` through its own domain (M4), so the refresh cookie stays first-party.
 - HS256 uses one shared secret. If other services ever need to verify tokens, switch to an asymmetric key (RS256/EdDSA) and publish a JWKS.

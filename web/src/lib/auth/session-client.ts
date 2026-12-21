@@ -9,7 +9,11 @@ import type { Session } from "./types";
  */
 export class SessionClient {
   private accessToken: string | null = null;
-  private refreshing: Promise<Session | null> | null = null;
+  /**
+   * Shared by every client on the page: React can mount the auth provider more than once (e.g. around
+   * Suspense), and two simultaneous refreshes with the same cookie would look like token theft.
+   */
+  private static refreshing: Promise<Session | null> | null = null;
   private onChange: (session: Session | null) => void;
 
   constructor(onChange: (session: Session | null) => void) {
@@ -26,24 +30,20 @@ export class SessionClient {
    * server rotates the token on every refresh and treats a reused token as theft.
    */
   refresh(): Promise<Session | null> {
-    if (!this.refreshing) {
-      this.refreshing = request<Session>("/api/v1/auth/refresh", { method: "POST", headers: CLIENT_HEADER })
-        .then((session) => {
-          this.setSession(session);
-          return session;
-        })
+    if (!SessionClient.refreshing) {
+      SessionClient.refreshing = request<Session>("/api/v1/auth/refresh", { method: "POST", headers: CLIENT_HEADER })
         .catch((error: unknown) => {
-          if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
-            this.setSession(null);
-            return null;
-          }
+          if (error instanceof ApiError && (error.status === 401 || error.status === 403)) return null;
           throw error;
         })
         .finally(() => {
-          this.refreshing = null;
+          SessionClient.refreshing = null;
         });
     }
-    return this.refreshing;
+    return SessionClient.refreshing.then((session) => {
+      this.setSession(session);
+      return session;
+    });
   }
 
   /** Authenticated request. On a 401 it refreshes once and retries, so expiry is invisible to the user. */

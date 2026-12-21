@@ -6,6 +6,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -66,6 +67,14 @@ public class RefreshToken {
     /** Already rotated or revoked: presenting it again means a copy of the token exists somewhere. */
     public boolean isRetired() {
         return replacedAt != null || revokedAt != null;
+    }
+
+    /**
+     * Rotated moments ago and not revoked: the same browser most likely sent two refreshes at once, or a
+     * page navigation discarded the response carrying the new cookie. Not treated as theft.
+     */
+    public boolean wasJustReplaced(Instant now, Duration grace) {
+        return revokedAt == null && replacedAt != null && now.isBefore(replacedAt.plus(grace));
     }
 
     public boolean isExpired(Instant now) {

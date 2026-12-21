@@ -5,6 +5,7 @@ import com.rentora.common.security.Hashing;
 import com.rentora.common.web.ApiException;
 import java.security.SecureRandom;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.UUID;
@@ -19,6 +20,13 @@ import org.springframework.transaction.annotation.Transactional;
 public class RefreshTokenService {
 
     private static final Logger log = LoggerFactory.getLogger(RefreshTokenService.class);
+
+    /**
+     * How long a just-rotated token is still honoured. Covers two refreshes racing from one browser and a
+     * reload that dropped the response with the new cookie; a stolen token replayed later still revokes
+     * the whole session.
+     */
+    static final Duration REUSE_GRACE = Duration.ofSeconds(30);
 
     private final RefreshTokenRepository tokens;
     private final AuthProperties properties;
@@ -40,7 +48,8 @@ public class RefreshTokenService {
     /**
      * Swaps a valid refresh token for a new one in the same family.
      *
-     * <p>If the token was already rotated or revoked, someone is replaying an old copy: revoke the whole
+     * <p>Within {@link #REUSE_GRACE} of a rotation, the previous token still works (see there). After that,
+     * if the token was already rotated or revoked, someone is replaying an old copy: revoke the whole
      * family so both the attacker and the real user must log in again. {@code noRollbackFor} keeps that
      * revocation even though we then throw.
      */
@@ -50,6 +59,10 @@ public class RefreshTokenService {
         RefreshToken current = tokens.findByTokenHash(Hashing.sha256Hex(rawToken))
                 .orElseThrow(RefreshTokenService::sessionExpired);
 
+        if (current.wasJustReplaced(now, REUSE_GRACE)) {
+            // Benign race: issue another token in the same family instead of logging the user out.
+            return issue(current.getUserId(), current.getFamilyId(), userAgent, ip, now);
+        }
         if (current.isRetired()) {
             int revoked = tokens.revokeFamily(current.getFamilyId(), now);
             log.warn("Refresh token reuse detected for user {}; revoked {} token(s) in family {}",
