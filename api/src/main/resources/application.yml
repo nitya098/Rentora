@@ -53,6 +53,7 @@ management:
 
 rentora:
   environment: ${RENTORA_ENV:local}
+  web-url: ${RENTORA_WEB_URL:http://localhost:3000}
   cors:
     allowed-origins: ${RENTORA_CORS_ORIGINS:http://localhost:3000}
   auth:

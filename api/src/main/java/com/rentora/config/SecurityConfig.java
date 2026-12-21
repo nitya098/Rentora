@@ -4,6 +4,7 @@ import com.rentora.common.web.RequestIdFilter;
 import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -35,6 +36,9 @@ public class SecurityConfig {
                                 "/actuator/health/**",
                                 "/actuator/info",
                                 "/error")
+                        .permitAll()
+                        // Invite preview: the 256-bit token in the URL is the credential.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/invites/*")
                         .permitAll()
                         .anyRequest()
                         .authenticated())
