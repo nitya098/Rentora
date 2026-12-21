@@ -77,6 +77,26 @@ export function apiUrl(path: string): string {
   return path.startsWith("http") ? path : `${API_URL}${path}`;
 }
 
+/** Authenticated binary download (e.g. a PDF). Throws {@link ApiError} like {@link request}. */
+export async function requestBlob(path: string, token: string | null): Promise<{ blob: Blob; filename: string | null }> {
+  const response = await fetch(`${API_URL}${path}`, {
+    credentials: "include",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!response.ok) {
+    let problem: Problem = { status: response.status };
+    try {
+      problem = { ...problem, ...((await response.json()) as Problem) };
+    } catch {
+      // not JSON
+    }
+    throw new ApiError(problem);
+  }
+  const disposition = response.headers.get("Content-Disposition") ?? "";
+  const match = /filename="?([^";]+)"?/.exec(disposition);
+  return { blob: await response.blob(), filename: match ? match[1] : null };
+}
+
 export function fetchMeta(signal?: AbortSignal): Promise<ApiMeta> {
   return request<ApiMeta>("/api/v1/meta", { signal, credentials: "omit" });
 }

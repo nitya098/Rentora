@@ -16,6 +16,8 @@ type AuthContextValue = {
   updateUser: (user: User) => void;
   /** Authenticated API call with transparent token refresh. */
   api: SessionClient["fetch"];
+  /** Authenticated file download, saved by the browser. */
+  download: (path: string, fallbackName: string) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -40,10 +42,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback((session: Session) => client.setSession(session), [client]);
   const signOut = useCallback(() => client.logout(), [client]);
   const api = useCallback<SessionClient["fetch"]>((path, init) => client.fetch(path, init), [client]);
+  const download = useCallback(
+    async (path: string, fallbackName: string) => {
+      const { blob, filename } = await client.download(path);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename ?? fallbackName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    },
+    [client],
+  );
 
   const value = useMemo<AuthContextValue>(
-    () => ({ status, user, signIn, signOut, updateUser: setUser, api }),
-    [status, user, signIn, signOut, api],
+    () => ({ status, user, signIn, signOut, updateUser: setUser, api, download }),
+    [status, user, signIn, signOut, api, download],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

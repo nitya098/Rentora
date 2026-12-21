@@ -1,6 +1,6 @@
 import type { ItemCategory, RoomType } from "@/lib/tenancy/types";
 
-export type InspectionStatus = "IN_PROGRESS" | "COMPLETED";
+export type InspectionStatus = "IN_PROGRESS" | "COMPLETED" | "LOCKED";
 export type ItemCondition = "NOT_CHECKED" | "GOOD" | "WORN" | "DAMAGED" | "NOT_WORKING" | "MISSING" | "NOT_APPLICABLE";
 
 export type Photo = {
@@ -12,7 +12,16 @@ export type Photo = {
   height: number | null;
   receivedAt: string;
   uploadedByName: string;
+  purpose: "RECORD" | "DISPUTE";
   canDelete: boolean;
+};
+
+export type Review = {
+  reviewerName: string;
+  decision: "ACCEPTED" | "DISPUTED";
+  comment: string | null;
+  decidedAt: string;
+  mine: boolean;
 };
 
 export type InspectionItem = {
@@ -25,6 +34,7 @@ export type InspectionItem = {
   updatedByName: string | null;
   updatedAt: string | null;
   photos: Photo[];
+  reviews: Review[];
 };
 
 export type RoomGroup = { name: string; roomType: RoomType; checkedItems: number; items: InspectionItem[] };
@@ -40,9 +50,50 @@ export type InspectionSummary = {
   totalItems: number;
   checkedItems: number;
   photoCount: number;
+  reviewDeadline: string | null;
+  lockedAt: string | null;
+  recordHash: string | null;
 };
 
-export type InspectionDetail = { summary: InspectionSummary; editable: boolean; rooms: RoomGroup[] };
+export type ReviewState = {
+  iAmReviewer: boolean;
+  iHaveSigned: boolean;
+  itemsAwaitingMyReview: number;
+  disputedItems: number;
+  awaitingSignatureFrom: string[];
+  canFinalize: boolean;
+  canReopen: boolean;
+};
+
+export type Signoff = { userId: string; name: string; role: "LANDLORD" | "TENANT"; outcome: "SIGNED" | "NO_RESPONSE"; at: string };
+
+export type Amendment = {
+  id: string;
+  itemId: string | null;
+  itemName: string | null;
+  authorName: string;
+  text: string;
+  createdAt: string;
+};
+
+export type InspectionDetail = {
+  summary: InspectionSummary;
+  editable: boolean;
+  rooms: RoomGroup[];
+  review: ReviewState;
+  signoffs: Signoff[];
+  amendments: Amendment[];
+};
+
+export type Verification = {
+  storedFingerprint: string;
+  recomputedFingerprint: string;
+  recordMatches: boolean;
+  photosChecked: number;
+  photosMismatched: number;
+  intact: boolean;
+  checkedAt: string;
+};
 
 export const CONDITIONS: Array<{ value: Exclude<ItemCondition, "NOT_CHECKED">; label: string; tone: "good" | "warn" | "bad" | "muted" }> = [
   { value: "GOOD", label: "Good", tone: "good" },

@@ -76,4 +76,25 @@ describe("SessionClient", () => {
     await expect(client.fetch("/api/v1/me")).rejects.toThrow(ApiError);
     await expect(client.fetch("/api/v1/me")).rejects.toThrow("Too many attempts.");
   });
+
+  it("downloads files with the server's filename, refreshing once on 401", async () => {
+    const client = new SessionClient(() => {});
+    client.setSession(session("expired"));
+    fetchMock
+      .mockResolvedValueOnce(json(401, { status: 401 }))
+      .mockResolvedValueOnce(json(200, session("fresh")))
+      .mockResolvedValueOnce(
+        new Response("%PDF-1.7", {
+          status: 200,
+          headers: { "Content-Type": "application/pdf", "Content-Disposition": 'attachment; filename="rentora-move-in-hsr.pdf"' },
+        }),
+      );
+
+    const { blob, filename } = await client.download("/api/v1/x/report.pdf");
+
+    expect(filename).toBe("rentora-move-in-hsr.pdf");
+    expect(await blob.text()).toBe("%PDF-1.7");
+    const headers = fetchMock.mock.calls[2][1]?.headers as Record<string, string>;
+    expect(headers.Authorization).toBe("Bearer fresh");
+  });
 });

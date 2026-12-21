@@ -1,4 +1,4 @@
-import { ApiError, CLIENT_HEADER, request } from "@/lib/api";
+import { ApiError, CLIENT_HEADER, request, requestBlob } from "@/lib/api";
 import type { Session } from "./types";
 
 /**
@@ -56,6 +56,19 @@ export class SessionClient {
       const session = await this.refresh();
       if (!session) throw error;
       return request<T>(path, { ...init, token: session.accessToken });
+    }
+  }
+
+  /** Authenticated download with the same refresh-and-retry behaviour as {@link fetch}. */
+  async download(path: string): Promise<{ blob: Blob; filename: string | null }> {
+    if (!this.accessToken) await this.refresh();
+    try {
+      return await requestBlob(path, this.accessToken);
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.status !== 401) throw error;
+      const session = await this.refresh();
+      if (!session) throw error;
+      return requestBlob(path, session.accessToken);
     }
   }
 
