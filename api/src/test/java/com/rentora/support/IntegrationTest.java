@@ -11,16 +11,21 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.jayway.jsonpath.JsonPath;
 import com.rentora.TestcontainersConfiguration;
 import com.rentora.auth.otp.LoginCodeMailer;
+import com.rentora.inspection.InspectionMailer;
 import com.rentora.tenancy.invite.InviteMailer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.redis.core.RedisCallback;
@@ -38,8 +43,24 @@ import org.springframework.test.web.servlet.MvcResult;
  */
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, IntegrationTest.ClockOverride.class})
 public abstract class IntegrationTest {
+
+    /** Replaces the application clock with one tests can move forward. */
+    @TestConfiguration(proxyBeanMethods = false)
+    static class ClockOverride {
+        @Bean
+        @Primary
+        TestClock testClock() {
+            return new TestClock();
+        }
+    }
+
+    @Autowired
+    protected TestClock clock;
+
+    @MockitoBean
+    protected InspectionMailer inspectionMailer;
 
     @Autowired
     protected MockMvc mvc;
@@ -59,6 +80,11 @@ public abstract class IntegrationTest {
         Path root = Files.createTempDirectory("rentora-photos");
         registry.add("rentora.storage.type", () -> "filesystem");
         registry.add("rentora.storage.filesystem.root", root::toString);
+    }
+
+    @AfterEach
+    void resetClock() {
+        clock.reset();
     }
 
     @BeforeEach

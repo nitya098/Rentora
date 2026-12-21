@@ -174,7 +174,11 @@ class InspectionFlowIT extends IntegrationTest {
             record(ravi, tenancy, inspection, id, "GOOD", null);
         }
         complete(ravi, tenancy, inspection).andExpect(status().isOk());
-        upload(asha, tenancy, inspection, item, TestImages.jpeg(20, 20), "late.jpg").andExpect(status().isConflict());
+        // Once complete, the completer can't add record photos; the reviewer's photos are marked as dispute evidence.
+        upload(ravi, tenancy, inspection, item, TestImages.jpeg(20, 20), "late.jpg").andExpect(status().isConflict());
+        upload(asha, tenancy, inspection, item, TestImages.jpeg(20, 20), "counter.jpg")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.purpose").value("DISPUTE"));
     }
 
     @Test
