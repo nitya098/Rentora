@@ -95,3 +95,5 @@ rentora:
       bucket: ${RENTORA_S3_BUCKET:}
       access-key: ${RENTORA_S3_ACCESS_KEY:}
       secret-key: ${RENTORA_S3_SECRET_KEY:}
+  inspection:
+    review-period: ${RENTORA_REVIEW_PERIOD:7d}

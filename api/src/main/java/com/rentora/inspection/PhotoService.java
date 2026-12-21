@@ -58,7 +58,11 @@ public class PhotoService {
     @Transactional
     public PhotoView upload(UUID tenancyId, UUID inspectionId, UUID itemId, UUID userId, MultipartFile file) {
         Inspection inspection = inspections.load(tenancyId, inspectionId, userId);
-        inspection.requireInProgress();
+        // During review, the other side can add photos to back up a dispute; otherwise only while recording.
+        PhotoPurpose purpose = inspection.isReviewer(userId) ? PhotoPurpose.DISPUTE : PhotoPurpose.RECORD;
+        if (purpose == PhotoPurpose.RECORD) {
+            inspection.requireInProgress();
+        }
         InspectionItem item = InspectionService.item(inspection, itemId);
         if (item.getPhotos().size() >= MAX_PHOTOS_PER_ITEM) {
             throw new ApiException(HttpStatus.CONFLICT, "Too many photos",
@@ -78,25 +82,35 @@ public class PhotoService {
         deleteFromStorageIfRolledBack(key);
 
         InspectionPhoto photo = item.addPhoto(new InspectionPhoto(photoId, item, userId, key, info.contentType(),
-                bytes.length, sha256(bytes), info.width(), info.height(), now));
+                bytes.length, sha256(bytes), info.width(), info.height(), now, purpose));
         photos.save(photo);
-        inspection.touch(now);
+        if (purpose == PhotoPurpose.RECORD) {
+            inspection.touch(now);
+        }
         return mapper.photo(photo, userId);
     }
 
-    /** Only the uploader may remove a photo, and only while the inspection is still in progress. */
+    /**
+     * Only the uploader may remove a photo: record photos while the inspection is in progress, dispute
+     * photos while their reviewer hasn't signed yet.
+     */
     @Transactional
     public void delete(UUID tenancyId, UUID inspectionId, UUID itemId, UUID photoId, UUID userId) {
         Inspection inspection = inspections.load(tenancyId, inspectionId, userId);
-        inspection.requireInProgress();
         InspectionItem item = InspectionService.item(inspection, itemId);
         InspectionPhoto photo = item.findPhoto(photoId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Photo not found", "We couldn't find that photo."));
+        boolean reviewersOwnDisputePhoto = photo.getPurpose() == PhotoPurpose.DISPUTE && inspection.isReviewer(userId);
+        if (!reviewersOwnDisputePhoto) {
+            inspection.requireInProgress();
+        }
         if (!photo.getUploadedBy().equals(userId)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Not your photo", "Only the person who took a photo can remove it.");
         }
         item.removePhoto(photo);
-        inspection.touch(clock.instant());
+        if (inspection.getStatus() == InspectionStatus.IN_PROGRESS) {
+            inspection.touch(clock.instant());
+        }
         audit.record(tenancyId, userId, "INSPECTION_PHOTO_REMOVED", "%s removed a photo of “%s” in %s (fingerprint %s…)"
                 .formatted(inspections.name(userId), item.getName(), item.getRoomName(), photo.getSha256().substring(0, 12)));
         String key = photo.getStorageKey();

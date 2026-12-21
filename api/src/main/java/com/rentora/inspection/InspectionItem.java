@@ -77,6 +77,10 @@ public class InspectionItem {
     @OrderBy("receivedAt ASC")
     private List<InspectionPhoto> photos = new ArrayList<>();
 
+    @OneToMany(mappedBy = "item", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("decidedAt ASC")
+    private List<ItemReview> reviews = new ArrayList<>();
+
     protected InspectionItem() {
         // for JPA
     }
@@ -112,6 +116,28 @@ public class InspectionItem {
 
     public void removePhoto(InspectionPhoto photo) {
         photos.remove(photo);
+    }
+
+    /** Records or replaces this reviewer's decision. */
+    public void review(UUID reviewerId, ReviewDecision decision, String comment, Instant now) {
+        Optional<ItemReview> existing = reviewBy(reviewerId);
+        if (existing.isPresent()) {
+            existing.get().update(decision, comment, now);
+        } else {
+            reviews.add(new ItemReview(this, reviewerId, decision, comment, now));
+        }
+    }
+
+    public Optional<ItemReview> reviewBy(UUID reviewerId) {
+        return reviews.stream().filter(r -> r.getReviewerId().equals(reviewerId)).findFirst();
+    }
+
+    void clearReviews() {
+        reviews.clear();
+    }
+
+    public List<ItemReview> getReviews() {
+        return reviews;
     }
 
     boolean needsNoteButHasNone() {

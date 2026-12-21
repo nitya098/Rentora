@@ -2,6 +2,7 @@ package com.rentora.inspection;
 
 import com.rentora.property.ItemCategory;
 import com.rentora.property.RoomType;
+import com.rentora.tenancy.TenancyRole;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -14,12 +15,20 @@ public final class InspectionViews {
 
     private InspectionViews() {}
 
+    // ---- requests ----
+
     public record StartRequest(@NotNull InspectionType type) {}
 
     public record UpdateItemRequest(@NotNull ItemCondition condition, @Size(max = 1000) String note) {}
 
     public record AddItemRequest(
             @NotBlank @Size(max = 60) String roomName, @NotBlank @Size(max = 80) String name, @NotNull ItemCategory category) {}
+
+    public record ReviewRequest(@NotNull ReviewDecision decision, @Size(max = 1000) String comment) {}
+
+    public record AmendRequest(UUID itemId, @NotBlank @Size(max = 2000) String text) {}
+
+    // ---- responses ----
 
     public record PhotoView(
             UUID id,
@@ -30,7 +39,10 @@ public final class InspectionViews {
             Integer height,
             Instant receivedAt,
             String uploadedByName,
+            PhotoPurpose purpose,
             boolean canDelete) {}
+
+    public record ReviewView(String reviewerName, ReviewDecision decision, String comment, Instant decidedAt, boolean mine) {}
 
     public record ItemView(
             UUID id,
@@ -41,7 +53,8 @@ public final class InspectionViews {
             String note,
             String updatedByName,
             Instant updatedAt,
-            List<PhotoView> photos) {}
+            List<PhotoView> photos,
+            List<ReviewView> reviews) {}
 
     public record RoomGroup(String name, RoomType roomType, int checkedItems, List<ItemView> items) {}
 
@@ -55,7 +68,42 @@ public final class InspectionViews {
             String completedByName,
             int totalItems,
             int checkedItems,
-            int photoCount) {}
+            int photoCount,
+            Instant reviewDeadline,
+            Instant lockedAt,
+            String recordHash) {}
 
-    public record InspectionDetail(InspectionSummary summary, boolean editable, List<RoomGroup> rooms) {}
+    public record SignoffView(String name, TenancyRole role, SignoffOutcome outcome, Instant at) {}
+
+    public record AmendmentView(UUID id, UUID itemId, String itemName, String authorName, String text, Instant createdAt) {}
+
+    /**
+     * What the viewer can do now. {@code itemsAwaitingMyReview} counts down as they review; {@code
+     * awaitingSignatureFrom} lists members who haven't signed yet.
+     */
+    public record ReviewState(
+            boolean iAmReviewer,
+            boolean iHaveSigned,
+            int itemsAwaitingMyReview,
+            int disputedItems,
+            List<String> awaitingSignatureFrom,
+            boolean canFinalize,
+            boolean canReopen) {}
+
+    public record InspectionDetail(
+            InspectionSummary summary,
+            boolean editable,
+            List<RoomGroup> rooms,
+            ReviewState review,
+            List<SignoffView> signoffs,
+            List<AmendmentView> amendments) {}
+
+    public record VerificationView(
+            String storedFingerprint,
+            String recomputedFingerprint,
+            boolean recordMatches,
+            int photosChecked,
+            int photosMismatched,
+            boolean intact,
+            Instant checkedAt) {}
 }

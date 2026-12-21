@@ -1,10 +1,13 @@
 package com.rentora.inspection;
 
 /**
- * IN_PROGRESS: anyone in the tenancy can record conditions and add photos. COMPLETED: the walkthrough is
- * finished and the record is read-only, waiting for review and sign-off (M4); it can be reopened until then.
+ * IN_PROGRESS: anyone in the tenancy records conditions and photos.
+ * COMPLETED: the walkthrough is finished and read-only; the other members review each item and sign.
+ * LOCKED: everyone signed, or the review deadline passed. The database refuses any further change;
+ * corrections can only be appended as amendments.
  */
 public enum InspectionStatus {
     IN_PROGRESS,
-    COMPLETED
+    COMPLETED,
+    LOCKED
 }

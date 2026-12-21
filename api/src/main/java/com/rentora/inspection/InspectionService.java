@@ -12,6 +12,7 @@ import com.rentora.property.RoomItem;
 import com.rentora.tenancy.Tenancy;
 import com.rentora.tenancy.TenancyAccess;
 import com.rentora.tenancy.TenancyMapper;
+import com.rentora.tenancy.TenancyRole;
 import com.rentora.tenancy.TenancyStatus;
 import com.rentora.user.UserRepository;
 import java.time.Clock;
@@ -35,15 +36,22 @@ public class InspectionService {
     private final UserRepository users;
     private final AuditLog audit;
     private final Clock clock;
+    private final InspectionProperties properties;
+    private final InspectionMailer mailer;
+    private final WebLinks links;
 
     public InspectionService(InspectionRepository inspections, TenancyAccess access, InspectionMapper mapper,
-            UserRepository users, AuditLog audit, Clock clock) {
+            UserRepository users, AuditLog audit, Clock clock, InspectionProperties properties, InspectionMailer mailer,
+            WebLinks links) {
         this.inspections = inspections;
         this.access = access;
         this.mapper = mapper;
         this.users = users;
         this.audit = audit;
         this.clock = clock;
+        this.properties = properties;
+        this.mailer = mailer;
+        this.links = links;
     }
 
     @Transactional(readOnly = true)
@@ -129,8 +137,10 @@ public class InspectionService {
 
     @Transactional
     public InspectionDetail complete(UUID tenancyId, UUID inspectionId, UUID userId) {
+        Tenancy tenancy = access.requireMember(tenancyId, userId);
         Inspection inspection = load(tenancyId, inspectionId, userId);
-        inspection.complete(userId, clock.instant());
+        TenancyRole role = tenancy.member(userId).orElseThrow().getRole();
+        inspection.complete(userId, role, clock.instant(), properties.reviewPeriod());
         long problems = inspection.getItems().stream()
                 .filter(i -> i.getCondition() != ItemCondition.GOOD && i.getCondition() != ItemCondition.NOT_APPLICABLE)
                 .count();
@@ -138,7 +148,18 @@ public class InspectionService {
         audit.record(tenancyId, userId, "INSPECTION_COMPLETED",
                 "%s marked the move-in inspection complete: %d items, %d noted as worn, damaged or missing, %d photos"
                         .formatted(name(userId), inspection.getItems().size(), problems, photos));
+        notifyReviewers(tenancy, inspection, userId);
         return mapper.detail(inspection, userId);
+    }
+
+    private void notifyReviewers(Tenancy tenancy, Inspection inspection, UUID completerId) {
+        String completer = name(completerId);
+        String link = links.inspectionUrl(tenancy.getId());
+        tenancy.getMembers().stream()
+                .filter(m -> !m.getUserId().equals(completerId))
+                .forEach(m -> users.findById(m.getUserId()).ifPresent(u -> mailer.reviewRequested(
+                        u.getEmail(), TenancyMapper.displayName(u), completer, tenancy.getProperty().getNickname(),
+                        inspection.getReviewDeadline(), link)));
     }
 
     @Transactional
@@ -146,7 +167,8 @@ public class InspectionService {
         Inspection inspection = load(tenancyId, inspectionId, userId);
         inspection.reopen(clock.instant());
         audit.record(tenancyId, userId, "INSPECTION_REOPENED",
-                "%s reopened the move-in inspection for changes".formatted(name(userId)));
+                "%s reopened the move-in inspection for changes; any reviews and signatures were cleared"
+                        .formatted(name(userId)));
         return mapper.detail(inspection, userId);
     }
 

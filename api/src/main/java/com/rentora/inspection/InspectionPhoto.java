@@ -2,6 +2,8 @@ package com.rentora.inspection;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
@@ -56,12 +58,16 @@ public class InspectionPhoto implements Persistable<UUID> {
     @Column(name = "received_at", nullable = false)
     private Instant receivedAt;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private PhotoPurpose purpose;
+
     protected InspectionPhoto() {
         // for JPA
     }
 
     InspectionPhoto(UUID id, InspectionItem item, UUID uploadedBy, String storageKey, String contentType,
-            long sizeBytes, String sha256, Integer width, Integer height, Instant receivedAt) {
+            long sizeBytes, String sha256, Integer width, Integer height, Instant receivedAt, PhotoPurpose purpose) {
         this.id = id;
         this.item = item;
         this.uploadedBy = uploadedBy;
@@ -72,6 +78,7 @@ public class InspectionPhoto implements Persistable<UUID> {
         this.width = width;
         this.height = height;
         this.receivedAt = receivedAt;
+        this.purpose = purpose;
     }
 
     @Override
@@ -124,5 +131,9 @@ public class InspectionPhoto implements Persistable<UUID> {
 
     public Instant getReceivedAt() {
         return receivedAt;
+    }
+
+    public PhotoPurpose getPurpose() {
+        return purpose;
     }
 }
