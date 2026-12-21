@@ -107,6 +107,47 @@ public final class PdfComposer implements AutoCloseable {
         return y;
     }
 
+    // ---- building blocks shared by reports ----
+
+    /** A serif heading with a rule under it. */
+    public void sectionTitle(String title) {
+        ensure(40);
+        space(10);
+        paragraph(title, serif, 15, INK);
+        space(2);
+        rule(LINE);
+    }
+
+    /** Label on the left, value on the right, one row each. */
+    public void keyValues(java.util.Map<String, String> rows) {
+        for (java.util.Map.Entry<String, String> row : rows.entrySet()) {
+            ensure(16);
+            float top = y;
+            write(row.getKey(), regular, 9, INK_SOFT, MARGIN, top - 9);
+            List<String> value = wrapLines(row.getValue(), semibold, 9, CONTENT_WIDTH - 172);
+            for (int i = 0; i < value.size(); i++) {
+                write(value.get(i), semibold, 9, INK, MARGIN + 172, top - 9 - i * 13);
+            }
+            space(15 + (value.size() - 1) * 13);
+        }
+        space(4);
+    }
+
+    /** A tinted box with bold text, for status messages. */
+    public void banner(String text, Color background, Color color) {
+        List<String> lines = wrapLines(text, semibold, 9, CONTENT_WIDTH - 24);
+        float height = lines.size() * 13 + 14;
+        ensure(height + 6);
+        float top = y;
+        rect(MARGIN, top, CONTENT_WIDTH, height, background);
+        float baseline = top - 17;
+        for (String line : lines) {
+            write(line, semibold, 9, color, MARGIN + 12, baseline);
+            baseline -= 13;
+        }
+        space(height + 6);
+    }
+
     // ---- text ----
 
     /** Writes wrapped text at the current position and moves down. Returns the height used. */

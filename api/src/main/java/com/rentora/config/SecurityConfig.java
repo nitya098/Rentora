@@ -40,6 +40,9 @@ public class SecurityConfig {
                         // Invite preview: the 256-bit token in the URL is the credential.
                         .requestMatchers(HttpMethod.GET, "/api/v1/invites/*")
                         .permitAll()
+                        // Payment gateway webhooks are authenticated by their HMAC signature (checked in code).
+                        .requestMatchers(HttpMethod.POST, "/api/v1/webhooks/razorpay")
+                        .permitAll()
                         // Photo links carry an expiring HMAC signature instead of a token.
                         .requestMatchers(HttpMethod.GET, "/api/v1/photos/*")
                         .permitAll()

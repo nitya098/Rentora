@@ -103,3 +103,14 @@ rentora:
       secret-key: ${RENTORA_S3_SECRET_KEY:}
   inspection:
     review-period: ${RENTORA_REVIEW_PERIOD:7d}
+  payments:
+    # SIMULATED (local default, no account needed), RAZORPAY (test-mode keys), or DISABLED.
+    # The simulated gateway is refused outside local/test/docker.
+    gateway: ${RENTORA_PAYMENTS_GATEWAY:SIMULATED}
+    razorpay:
+      key-id: ${RAZORPAY_KEY_ID:}
+      key-secret: ${RAZORPAY_KEY_SECRET:}
+      webhook-secret: ${RAZORPAY_WEBHOOK_SECRET:}
+  jobs:
+    # Daily rent job (charges and reminders, 9:00 India time) and payment reconciliation.
+    enabled: ${RENTORA_JOBS_ENABLED:true}

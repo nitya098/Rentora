@@ -318,36 +318,15 @@ public class InspectionReportService {
     // ---- helpers ----
 
     private void sectionTitle(PdfComposer pdf, String title) {
-        pdf.ensure(40);
-        pdf.space(10);
-        pdf.paragraph(title, pdf.serif, 15, INK);
-        pdf.space(2);
-        pdf.rule(LINE);
+        pdf.sectionTitle(title);
     }
 
     private void keyValues(PdfComposer pdf, Map<String, String> rows) {
-        for (Map.Entry<String, String> row : rows.entrySet()) {
-            pdf.ensure(16);
-            float top = pdf.y();
-            pdf.write(row.getKey(), pdf.regular, 9, INK_SOFT, 48, top - 9);
-            pdf.write(row.getValue(), pdf.semibold, 9, INK, 220, top - 9);
-            pdf.space(15);
-        }
-        pdf.space(4);
+        pdf.keyValues(rows);
     }
 
     private void banner(PdfComposer pdf, String text, Color background, Color color) {
-        List<String> lines = pdf.wrapLines(text, pdf.semibold, 9, 475);
-        float height = lines.size() * 13 + 14;
-        pdf.ensure(height + 6);
-        float top = pdf.y();
-        pdf.rect(48, top, 499, height, background);
-        float baseline = top - 17;
-        for (String line : lines) {
-            pdf.write(line, pdf.semibold, 9, color, 60, baseline);
-            baseline -= 13;
-        }
-        pdf.space(height + 6);
+        pdf.banner(text, background, color);
     }
 
     private PDImageXObject thumbnail(PdfComposer pdf, InspectionPhoto photo) {

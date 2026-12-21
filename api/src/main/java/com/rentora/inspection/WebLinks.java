@@ -15,7 +15,14 @@ public class WebLinks {
     }
 
     public String inspectionUrl(UUID tenancyId) {
-        String base = properties.webUrl().replaceAll("/+$", "");
-        return base + "/app/tenancies/" + tenancyId + "/inspection";
+        return tenancyUrl(tenancyId) + "/inspection";
+    }
+
+    public String rentUrl(UUID tenancyId) {
+        return tenancyUrl(tenancyId) + "/rent";
+    }
+
+    private String tenancyUrl(UUID tenancyId) {
+        return properties.webUrl().replaceAll("/+$", "") + "/app/tenancies/" + tenancyId;
     }
 }
