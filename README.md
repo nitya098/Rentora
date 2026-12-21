@@ -58,6 +58,24 @@ npm run dev
 
 Open http://localhost:3000. The page should say **API connected**.
 
+### Using Java 21 without changing your global setup
+
+The build refuses to run on anything older than Java 21 and says so clearly. If another JDK is your default, select Java 21 for the current terminal only:
+
+```powershell
+# PowerShell (adjust the path to where your JDK 21 is installed)
+$env:JAVA_HOME = "C:\Program Files\Java\jdk-21"
+$env:Path = "$env:JAVA_HOME\bin;$env:Path"
+java -version   # should print 21
+```
+
+```bash
+# macOS / Linux
+export JAVA_HOME=/path/to/jdk-21 && export PATH="$JAVA_HOME/bin:$PATH"
+```
+
+In IntelliJ IDEA, set **Project Structure → Project → SDK** to 21; that also only affects this project.
+
 Or run everything in containers: `docker compose --profile app up --build`.
 
 ### Useful URLs
