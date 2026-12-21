@@ -143,6 +143,20 @@ Every tenancy endpoint returns `404` to non-members. Reasoning: [ADR 0005](docs/
 
 Reasoning: [ADR 0006](docs/adr/0006-inspection-evidence.md).
 
+### Review, sign-off and report (M4)
+
+| Endpoint | Purpose |
+|---|---|
+| `PUT …/items/{itemId}/review` | Reviewer accepts, or disputes `{ "decision": "DISPUTED", "comment": "…" }` |
+| `POST …/review/accept-remaining` | Accept every item not yet reviewed |
+| `POST …/sign` | Sign once every item is reviewed; locks automatically when everyone has signed |
+| `POST …/finalize` | Lock after the review deadline (non-signers recorded as "no response") |
+| `POST …/amendments` | Append a dated correction to a locked record |
+| `GET …/verify` | Recompute the record fingerprint and re-hash every stored photo |
+| `GET …/report.pdf` | The report as a PDF (marked DRAFT until locked) |
+
+While reviewing, a reviewer's photo uploads are stored as dispute evidence. Reasoning: [ADR 0007](docs/adr/0007-signoff-and-locking.md).
+
 ### Design system
 
 The web app uses the **Calm Ledger** theme: warm ivory paper, deep navy ink, muted sage accents, Fraunces for display type and Inter for UI text (both self-hosted via Fontsource). Tokens live in `web/src/app/globals.css`; shared components in `web/src/components/ui`.
@@ -162,6 +176,9 @@ Local defaults need no setup. A deployed environment must set at least:
 | `RENTORA_CORS_ORIGINS` | Web app origin(s), comma-separated |
 | `RENTORA_WEB_URL` | Public URL of the web app, used in invite emails |
 | `RENTORA_STORAGE_SIGNING_KEY` | 32+ random characters for signing photo links |
+| `RENTORA_REVIEW_PERIOD` | Time the other side has to review an inspection (default `7d`) |
+| `MAIL_SMTP_AUTH`, `MAIL_STARTTLS` | `true` for real SMTP providers |
+| `SPRING_PROFILES_ACTIVE` | `prod` when deployed (JSON logs, proxy headers) |
 | `RENTORA_STORAGE_TYPE` | `filesystem` (default, uses `RENTORA_STORAGE_ROOT`) or `s3` |
 | `RENTORA_S3_ENDPOINT`, `RENTORA_S3_BUCKET`, `RENTORA_S3_ACCESS_KEY`, `RENTORA_S3_SECRET_KEY`, `RENTORA_S3_REGION` | S3-compatible storage, e.g. Cloudflare R2 (`region` = `auto`). Keep the bucket private |
 
@@ -193,12 +210,16 @@ cd api; mvn verify
 | **M1** Accounts | Email OTP login, sessions with refresh, rate limiting, login screens | ✅ `v0.2` |
 | **M2** Properties & tenancies | Properties, rooms, invites, two-party confirmation, audit log | ✅ `v0.3` |
 | **M3** Move-in inspection | Checklist, conditions, hashed photo uploads | ✅ `v0.4` |
-| **M4** Sign-off & report | Per-item accept/dispute, locked report, PDF, first deploy | |
+| **M4** Sign-off & report | Per-item accept/dispute, locked report, PDF, deployment setup | ✅ `v1.0` |
 | **M5** Rent & ledger | Razorpay test payments, webhooks, double-entry ledger | |
 | **M6** Repairs & move-out | Repair tickets, before/after comparison | |
 | **M7** Claims & settlement | Claim workflow, refund calculation, evidence PDF | |
 | **M8** AI agreement explainer | Term extraction, cited explanations, evaluation set | |
 | **M9** Production hardening | Security and load tests, monitoring, admin panel | |
+
+## Deploying
+
+Rentora runs on free tiers: Vercel (web), Render (API), Neon (Postgres), Upstash (Redis), Cloudflare R2 (photos) and any SMTP provider. Step-by-step guide: [docs/deploy.md](docs/deploy.md). Design: [ADR 0008](docs/adr/0008-deployment-topology.md).
 
 ## Repository layout
 
@@ -207,5 +228,6 @@ api/                 Spring Boot backend
 web/                 Next.js frontend
 docs/adr/            Architecture decision records
 docker-compose.yml   Local services
+render.yaml          Render blueprint for the API
 .github/workflows/   CI
 ```

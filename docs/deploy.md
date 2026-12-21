@@ -1,0 +1,78 @@
+# Deploying Rentora on free tiers
+
+This puts Rentora on the internet for a demo or pilot at no cost. Total setup time is about an hour.
+
+```
+Browser ──► Vercel (Next.js web app)
+              │  /api/* is proxied server-side, so the browser only ever talks to one origin
+              ▼
+            Render (Spring Boot API, Docker) ──► Neon (PostgreSQL)
+                                             ──► Upstash (Redis, rate limits)
+                                             ──► Cloudflare R2 (photos, private bucket)
+                                             ──► Brevo or any SMTP provider (login codes, invites)
+```
+
+| Piece | Service | Free tier notes |
+|---|---|---|
+| Web | Vercel Hobby | Non-commercial use |
+| API | Render free web service | Sleeps after 15 minutes idle; the first request then takes about a minute |
+| Database | Neon free | Plenty for a pilot |
+| Redis | Upstash free | Use the `rediss://` URL (TLS) |
+| Photos | Cloudflare R2 | 10 GB free, no egress fees |
+| Email | Brevo free SMTP (or Resend, Mailgun, SES) | Verify the sender address or domain |
+
+Generate secrets yourself where needed with `openssl rand -base64 48`. Never commit them; enter them only in each provider's dashboard.
+
+## 1. Database: Neon
+
+1. Create a project in a region near your users (Singapore for India).
+2. From **Connection details**, choose the JDBC format. You need three values:
+   - `DATABASE_URL`: `jdbc:postgresql://<host>/<db>?sslmode=require`
+   - `DATABASE_USERNAME`, `DATABASE_PASSWORD`
+3. Nothing else: Flyway creates the schema on the API's first start.
+
+## 2. Redis: Upstash
+
+Create a Redis database (Mumbai or Singapore) and copy the **TLS** URL as `REDIS_URL` (`rediss://default:<password>@<host>:6379`).
+
+## 3. Photos: Cloudflare R2
+
+1. Create a bucket, e.g. `rentora-photos`. Leave public access **off**: Rentora serves photos through signed, expiring links.
+2. Create an **R2 API token** with *Object Read & Write* on that bucket only.
+3. Note `RENTORA_S3_ENDPOINT` (`https://<account-id>.r2.cloudflarestorage.com`), `RENTORA_S3_BUCKET`, `RENTORA_S3_ACCESS_KEY`, `RENTORA_S3_SECRET_KEY`. The region is `auto`.
+
+## 4. Email: SMTP
+
+With Brevo: verify your sender, then use host `smtp-relay.brevo.com`, port `587` and the SMTP login and key from *SMTP & API*. Set `RENTORA_MAIL_FROM` to e.g. `Rentora <no-reply@yourdomain.com>` using the verified sender.
+
+## 5. API: Render
+
+1. **New → Blueprint**, pick this repository. Render reads `render.yaml` and creates `rentora-api`. It generates `RENTORA_JWT_SECRET`, `RENTORA_OTP_PEPPER` and `RENTORA_STORAGE_SIGNING_KEY` for you.
+2. Fill in the remaining variables from steps 1–4, plus:
+   - `RENTORA_WEB_URL`: your Vercel URL, e.g. `https://rentora.vercel.app` (used in emails)
+   - `RENTORA_CORS_ORIGINS`: the same URL
+3. Deploy. When `/actuator/health` returns `{"status":"UP"}` at `https://rentora-api.onrender.com/actuator/health`, the API is ready.
+
+The API refuses to start if any of the three secrets still has its `dev-only` default, so a misconfigured deploy fails loudly instead of running insecurely.
+
+## 6. Web: Vercel
+
+1. **Add New → Project**, import the repository, and set **Root Directory** to `web`.
+2. Add one environment variable: `API_PROXY_TARGET` = `https://rentora-api.onrender.com` (your Render URL, no trailing slash).
+   Leave `NEXT_PUBLIC_API_URL` unset: with the proxy on, the app uses same-origin `/api/...` calls automatically.
+3. Deploy, then open the site, log in with your email and check the code arrives.
+
+## Smoke test
+
+- [ ] Landing page loads; log in with an email code.
+- [ ] Create a tenancy, invite a second email, accept it in a private window, confirm.
+- [ ] Start the inspection, upload a photo from a phone, complete it.
+- [ ] As the second user, dispute one item and sign; the record locks and both receive an email.
+- [ ] Download the PDF; run **Verify integrity**.
+
+## Operating notes
+
+- **Logs:** the `prod` profile writes JSON logs. Every response carries `X-Request-Id`; search the Render logs for it.
+- **Cold starts:** the free Render instance sleeps. Upgrade the plan or ping `/actuator/health` on a schedule if that matters for a pilot.
+- **Backups:** Neon keeps point-in-time history on its free tier; R2 objects are never overwritten by the app.
+- **Uploads through the proxy:** photos are resized in the browser to about 0.3–1 MB, well within proxy request limits.
