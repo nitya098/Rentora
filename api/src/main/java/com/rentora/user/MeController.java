@@ -1,0 +1,54 @@
+package com.rentora.user;
+
+import com.rentora.common.web.ApiException;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import java.time.Clock;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/** The signed-in user's own profile. The user ID always comes from the token, never from the request. */
+@RestController
+@RequestMapping("/api/v1/me")
+public class MeController {
+
+    private final UserRepository users;
+    private final Clock clock;
+
+    public MeController(UserRepository users, Clock clock) {
+        this.users = users;
+        this.clock = clock;
+    }
+
+    @GetMapping
+    @Transactional(readOnly = true)
+    public UserResponse me(@AuthenticationPrincipal Jwt jwt) {
+        return UserResponse.from(load(jwt));
+    }
+
+    @PatchMapping
+    @Transactional
+    public UserResponse update(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody UpdateProfileRequest request) {
+        User user = load(jwt);
+        user.changeDisplayName(request.displayName().strip(), clock.instant());
+        return UserResponse.from(user);
+    }
+
+    private User load(Jwt jwt) {
+        // A valid token for a deleted account is treated like an expired session.
+        return users.findById(UUID.fromString(jwt.getSubject()))
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.UNAUTHORIZED, "Session expired", "Your session has expired. Please log in again."));
+    }
+
+    public record UpdateProfileRequest(@NotBlank @Size(max = 100) String displayName) {}
+}
