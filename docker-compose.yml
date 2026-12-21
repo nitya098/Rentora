@@ -1,0 +1,72 @@
+# Local development services.
+#
+#   docker compose up -d            # Postgres, Redis, Mailpit (run api and web from your IDE/terminal)
+#   docker compose --profile app up # also builds and runs the api and web containers
+#
+# Object storage for inspection photos is added in M3.
+
+name: rentora
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: rentora
+      POSTGRES_USER: rentora
+      POSTGRES_PASSWORD: rentora
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rentora -d rentora"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Catches every email the app sends (login codes, invites). Inbox UI: http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+  api:
+    profiles: ["app"]
+    build: ./api
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/rentora
+      DATABASE_USERNAME: rentora
+      DATABASE_PASSWORD: rentora
+      RENTORA_ENV: docker
+      RENTORA_CORS_ORIGINS: http://localhost:3000
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    profiles: ["app"]
+    build:
+      context: ./web
+      args:
+        # Inlined into the browser bundle at build time, so it must be a URL the browser can reach.
+        NEXT_PUBLIC_API_URL: http://localhost:8080
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+volumes:
+  postgres-data:
