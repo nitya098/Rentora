@@ -9,3 +9,9 @@ logging:
     format:
       # One JSON object per log line (Elastic Common Schema), including the requestId from MDC.
       console: ecs
+
+rentora:
+  payments:
+    # The simulated gateway is refused in production. Online payments stay off until Razorpay keys are set
+    # (RENTORA_PAYMENTS_GATEWAY=RAZORPAY plus RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET).
+    gateway: ${RENTORA_PAYMENTS_GATEWAY:DISABLED}

@@ -63,3 +63,13 @@ services:
         sync: false
       - key: RENTORA_S3_REGION
         value: auto
+      # Online rent payments. DISABLED until you add Razorpay test-mode keys (docs/deploy.md), then set
+      # this to RAZORPAY. Offline payments, the ledger and reminders work either way.
+      - key: RENTORA_PAYMENTS_GATEWAY
+        value: DISABLED
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
