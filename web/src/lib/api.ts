@@ -1,16 +1,76 @@
 /** Base URL of the Rentora API. Set NEXT_PUBLIC_API_URL in web/.env.local; defaults to the local API. */
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8081";
 
+/** Sent on cookie-authenticated endpoints (refresh, logout); see ADR 0004. */
+export const CLIENT_HEADER = { "X-Rentora-Client": "web" } as const;
+
 export type ApiMeta = {
   name: string;
   version: string;
   environment: string;
 };
 
-export async function fetchMeta(signal?: AbortSignal): Promise<ApiMeta> {
-  const response = await fetch(`${API_URL}/api/v1/meta`, { signal });
-  if (!response.ok) {
-    throw new Error(`API responded with ${response.status}`);
+/** RFC 9457 problem detail returned by the API for every error. */
+export type Problem = {
+  status: number;
+  title?: string;
+  detail?: string;
+  requestId?: string;
+  errors?: Record<string, string>;
+};
+
+/** An HTTP error from the API, carrying the user-safe message from the problem detail. */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly problem: Problem;
+  readonly retryAfterSeconds: number | null;
+
+  constructor(problem: Problem, retryAfterSeconds: number | null = null) {
+    super(problem.detail || problem.title || `Request failed (${problem.status})`);
+    this.name = "ApiError";
+    this.status = problem.status;
+    this.problem = problem;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
-  return (await response.json()) as ApiMeta;
+}
+
+/** Turns network failures into one friendly message instead of "TypeError: Failed to fetch". */
+export function errorMessage(error: unknown): string {
+  if (error instanceof ApiError) return error.message;
+  if (error instanceof TypeError) return "Can't reach Rentora right now. Check your connection and try again.";
+  return "Something went wrong. Please try again.";
+}
+
+type RequestOptions = Omit<RequestInit, "body"> & { json?: unknown; token?: string | null };
+
+/** Low-level request. Adds JSON headers, sends cookies, and throws {@link ApiError} on non-2xx. */
+export async function request<T>(path: string, { json, token, headers, ...init }: RequestOptions = {}): Promise<T> {
+  const response = await fetch(`${API_URL}${path}`, {
+    credentials: "include",
+    ...init,
+    headers: {
+      Accept: "application/json, application/problem+json",
+      ...(json !== undefined ? { "Content-Type": "application/json" } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...headers,
+    },
+    body: json !== undefined ? JSON.stringify(json) : undefined,
+  });
+
+  if (!response.ok) {
+    let problem: Problem = { status: response.status };
+    try {
+      problem = { ...problem, ...((await response.json()) as Problem) };
+    } catch {
+      // Body wasn't JSON (e.g. a 401 from the security filter); keep the status only.
+    }
+    const retryAfter = response.headers.get("Retry-After");
+    throw new ApiError(problem, retryAfter ? Number(retryAfter) : null);
+  }
+  if (response.status === 204) return undefined as T;
+  return (await response.json()) as T;
+}
+
+export function fetchMeta(signal?: AbortSignal): Promise<ApiMeta> {
+  return request<ApiMeta>("/api/v1/meta", { signal, credentials: "omit" });
 }

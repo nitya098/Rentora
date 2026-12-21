@@ -1,0 +1,69 @@
+import { ApiError, CLIENT_HEADER, request } from "@/lib/api";
+import type { Session } from "./types";
+
+/**
+ * Holds the access token in memory (never localStorage, so injected scripts can't read it from storage)
+ * and refreshes it through the HttpOnly cookie when it expires.
+ *
+ * Kept outside React so plain functions can call the API too; the React context wraps it.
+ */
+export class SessionClient {
+  private accessToken: string | null = null;
+  private refreshing: Promise<Session | null> | null = null;
+  private onChange: (session: Session | null) => void;
+
+  constructor(onChange: (session: Session | null) => void) {
+    this.onChange = onChange;
+  }
+
+  setSession(session: Session | null) {
+    this.accessToken = session?.accessToken ?? null;
+    this.onChange(session);
+  }
+
+  /**
+   * Swaps the refresh cookie for a new session. Concurrent callers share one request, because the
+   * server rotates the token on every refresh and treats a reused token as theft.
+   */
+  refresh(): Promise<Session | null> {
+    if (!this.refreshing) {
+      this.refreshing = request<Session>("/api/v1/auth/refresh", { method: "POST", headers: CLIENT_HEADER })
+        .then((session) => {
+          this.setSession(session);
+          return session;
+        })
+        .catch((error: unknown) => {
+          if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
+            this.setSession(null);
+            return null;
+          }
+          throw error;
+        })
+        .finally(() => {
+          this.refreshing = null;
+        });
+    }
+    return this.refreshing;
+  }
+
+  /** Authenticated request. On a 401 it refreshes once and retries, so expiry is invisible to the user. */
+  async fetch<T>(path: string, init: Parameters<typeof request>[1] = {}): Promise<T> {
+    if (!this.accessToken) await this.refresh();
+    try {
+      return await request<T>(path, { ...init, token: this.accessToken });
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.status !== 401) throw error;
+      const session = await this.refresh();
+      if (!session) throw error;
+      return request<T>(path, { ...init, token: session.accessToken });
+    }
+  }
+
+  async logout() {
+    try {
+      await request<void>("/api/v1/auth/logout", { method: "POST", headers: CLIENT_HEADER });
+    } finally {
+      this.setSession(null);
+    }
+  }
+}
