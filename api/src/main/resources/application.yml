@@ -55,3 +55,23 @@ rentora:
   environment: ${RENTORA_ENV:local}
   cors:
     allowed-origins: ${RENTORA_CORS_ORIGINS:http://localhost:3000}
+  auth:
+    # DEV-ONLY defaults. Any environment other than local/test/docker refuses to start with them;
+    # set RENTORA_JWT_SECRET and RENTORA_OTP_PEPPER (32+ random characters each) when deploying.
+    jwt-secret: ${RENTORA_JWT_SECRET:dev-only-jwt-secret-change-me-0123456789abcdef}
+    otp-pepper: ${RENTORA_OTP_PEPPER:dev-only-otp-pepper-change-me-0123456789abcdef}
+    issuer: rentora
+    access-token-ttl: 15m
+    refresh-token-ttl: 30d
+    mail-from: ${RENTORA_MAIL_FROM:Rentora <no-reply@rentora.local>}
+    otp:
+      ttl: 10m
+      max-attempts: 5
+      window: 15m
+      requests-per-email: 3
+      requests-per-ip: 20
+      verifications-per-ip: 30
+    cookie:
+      name: rentora_refresh
+      secure: ${RENTORA_COOKIE_SECURE:true}
+      same-site: Lax
