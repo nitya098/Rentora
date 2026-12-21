@@ -17,6 +17,11 @@ public class TestClock extends Clock {
         offset.updateAndGet(current -> current.plus(duration));
     }
 
+    /** Jumps to a moment (the clock keeps ticking from there). */
+    public void setTo(Instant target) {
+        offset.set(Duration.between(Instant.now(), target));
+    }
+
     public void reset() {
         offset.set(Duration.ZERO);
     }

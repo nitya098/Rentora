@@ -12,6 +12,7 @@ import com.jayway.jsonpath.JsonPath;
 import com.rentora.TestcontainersConfiguration;
 import com.rentora.auth.otp.LoginCodeMailer;
 import com.rentora.inspection.InspectionMailer;
+import com.rentora.rent.RentMailer;
 import com.rentora.tenancy.invite.InviteMailer;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -62,6 +63,9 @@ public abstract class IntegrationTest {
     @MockitoBean
     protected InspectionMailer inspectionMailer;
 
+    @MockitoBean
+    protected RentMailer rentMailer;
+
     @Autowired
     protected MockMvc mvc;
 
@@ -80,6 +84,8 @@ public abstract class IntegrationTest {
         Path root = Files.createTempDirectory("rentora-photos");
         registry.add("rentora.storage.type", () -> "filesystem");
         registry.add("rentora.storage.filesystem.root", root::toString);
+        // Tests run the background jobs themselves, at the moments they choose.
+        registry.add("rentora.jobs.enabled", () -> "false");
     }
 
     @AfterEach
