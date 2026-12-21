@@ -203,7 +203,7 @@ export function TermsFields({
       <Field id={id("startDate")} label="Tenancy starts" error={errors.startDate}>
         <Input {...fieldAria(id("startDate"), errors.startDate)} type="date" value={value.startDate} onChange={set("startDate")} />
       </Field>
-      <Field id={id("endDate")} label="Tenancy ends" optional error={errors.endDate} hint="Leave empty for an open-ended tenancy.">
+      <Field id={id("endDate")} label="Tenancy ends" optional error={errors.endDate} hint="The last day of the tenancy. Leave empty if open-ended.">
         <Input {...fieldAria(id("endDate"), errors.endDate, true)} type="date" value={value.endDate} min={value.startDate || undefined} onChange={set("endDate")} />
       </Field>
       <Field id={id("rentDueDay")} label="Rent due on day" error={errors.rentDueDay}>
