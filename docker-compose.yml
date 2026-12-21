@@ -49,6 +49,9 @@ services:
       DATABASE_URL: jdbc:postgresql://postgres:5432/rentora
       DATABASE_USERNAME: rentora
       DATABASE_PASSWORD: rentora
+      REDIS_URL: redis://redis:6379
+      MAIL_HOST: mailpit
+      MAIL_PORT: "1025"
       RENTORA_ENV: docker
       RENTORA_CORS_ORIGINS: http://localhost:3000
     ports:
@@ -56,6 +59,10 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
 
   web:
     profiles: ["app"]

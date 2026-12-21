@@ -30,7 +30,7 @@ web/   Next.js 16 + TypeScript   (browser UI)
 api/   Spring Boot 4.2 on Java 21 (modular monolith)
   │
   ├── PostgreSQL 17   (system of record, Flyway migrations)
-  ├── Redis           (rate limits, short-lived codes)       — M1
+  ├── Redis           (rate limits)
   ├── S3-compatible   (inspection photos)                    — M3
   └── LLM provider    (agreement explainer, swappable)       — M8
 ```
@@ -58,6 +58,8 @@ npm run dev
 
 Open http://localhost:3000. The page should say **API connected**.
 
+Or run everything in containers: `docker compose --profile app up --build`.
+
 ### Using Java 21 without changing your global setup
 
 The build refuses to run on anything older than Java 21 and says so clearly. If another JDK is your default, select Java 21 for the current terminal only:
@@ -76,8 +78,6 @@ export JAVA_HOME=/path/to/jdk-21 && export PATH="$JAVA_HOME/bin:$PATH"
 
 In IntelliJ IDEA, set **Project Structure → Project → SDK** to 21; that also only affects this project.
 
-Or run everything in containers: `docker compose --profile app up --build`.
-
 ### Useful URLs
 
 | URL | What |
@@ -90,11 +90,49 @@ Or run everything in containers: `docker compose --profile app up --build`.
 
 **Ports:** the API defaults to **8081** and Docker PostgreSQL is published on host port **5433**, so neither clashes with a natively installed PostgreSQL (5432) or another app on 8080. The defaults already match `docker-compose.yml`, so no environment variables are needed locally. To use different ports, set `PORT` and `DATABASE_URL` for the API and `NEXT_PUBLIC_API_URL` in `web/.env.local`.
 
+### Trying the login API (M1)
+
+Login is passwordless: request a code, read it in Mailpit, then exchange it for tokens. In PowerShell:
+
+```powershell
+$api = "http://localhost:8081/api/v1"
+Invoke-RestMethod -Method Post "$api/auth/otp/request" -ContentType "application/json" -Body '{"email":"asha@example.com"}'
+# Open http://localhost:8025 and copy the 6-digit code from the email
+$session = Invoke-RestMethod -Method Post "$api/auth/otp/verify" -ContentType "application/json" -Body '{"email":"asha@example.com","code":"123456"}'
+Invoke-RestMethod "$api/me" -Headers @{ Authorization = "Bearer $($session.accessToken)" }
+```
+
+| Endpoint | Auth | Purpose |
+|---|---|---|
+| `POST /api/v1/auth/otp/request` | public | Email a 6-digit code. Always `202`, whether or not the account exists |
+| `POST /api/v1/auth/otp/verify` | public | Exchange the code for an access token (body) and refresh token (HttpOnly cookie) |
+| `POST /api/v1/auth/refresh` | cookie + `X-Rentora-Client: web` | Rotate the refresh token and get a new access token |
+| `POST /api/v1/auth/logout` | cookie + `X-Rentora-Client: web` | Revoke this device's session |
+| `GET` / `PATCH /api/v1/me` | Bearer | Read or update your profile |
+
+Design and security reasoning: [ADR 0004](docs/adr/0004-authentication.md).
+
+### Configuration
+
+Local defaults need no setup. A deployed environment must set at least:
+
+| Variable | Purpose |
+|---|---|
+| `RENTORA_ENV` | Environment name, e.g. `staging`, `prod` |
+| `RENTORA_JWT_SECRET` | 32+ random characters for signing access tokens |
+| `RENTORA_OTP_PEPPER` | 32+ random characters for hashing login codes |
+| `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` | PostgreSQL connection |
+| `REDIS_URL` | Redis connection, e.g. `rediss://user:pass@host:port` |
+| `MAIL_HOST`, `MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | SMTP for login emails |
+| `RENTORA_CORS_ORIGINS` | Web app origin(s), comma-separated |
+
+The API **refuses to start** outside `local`, `test` and `docker` if the dev-only secrets are still in use. Never commit real values; keep them in your host's secret settings.
+
 ### Tests
 
 ```bash
 cd api && mvn test      # unit and web-layer tests, no Docker needed
-cd api && mvn verify    # also integration tests against real Postgres (needs Docker)
+cd api && mvn verify    # also integration tests against real Postgres and Redis (needs Docker)
 cd web && npm run lint && npm run typecheck && npm run build
 ```
 
@@ -103,7 +141,7 @@ cd web && npm run lint && npm run typecheck && npm run build
 | Milestone | Scope | Status |
 |---|---|---|
 | **M0** Foundation | Monorepo, Docker Compose, migrations, error handling, CI | ✅ `v0.1` |
-| **M1** Accounts | Email OTP login, sessions with refresh, rate limiting | ⏳ |
+| **M1** Accounts | Email OTP login, sessions with refresh, rate limiting | 🚧 API done; web screens next |
 | **M2** Properties & tenancies | Properties, rooms, invites, two-party confirmation, audit log | |
 | **M3** Move-in inspection | Checklist, conditions, hashed photo uploads | |
 | **M4** Sign-off & report | Per-item accept/dispute, locked report, PDF, first deploy | |
