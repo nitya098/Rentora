@@ -41,10 +41,10 @@ export function errorMessage(error: unknown): string {
   return "Something went wrong. Please try again.";
 }
 
-type RequestOptions = Omit<RequestInit, "body"> & { json?: unknown; token?: string | null };
+type RequestOptions = Omit<RequestInit, "body"> & { json?: unknown; form?: FormData; token?: string | null };
 
 /** Low-level request. Adds JSON headers, sends cookies, and throws {@link ApiError} on non-2xx. */
-export async function request<T>(path: string, { json, token, headers, ...init }: RequestOptions = {}): Promise<T> {
+export async function request<T>(path: string, { json, form, token, headers, ...init }: RequestOptions = {}): Promise<T> {
   const response = await fetch(`${API_URL}${path}`, {
     credentials: "include",
     ...init,
@@ -54,7 +54,8 @@ export async function request<T>(path: string, { json, token, headers, ...init }
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...headers,
     },
-    body: json !== undefined ? JSON.stringify(json) : undefined,
+    // FormData sets its own multipart Content-Type with the boundary.
+    body: form ?? (json !== undefined ? JSON.stringify(json) : undefined),
   });
 
   if (!response.ok) {
@@ -69,6 +70,11 @@ export async function request<T>(path: string, { json, token, headers, ...init }
   }
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
+}
+
+/** Turns an API-relative URL (like a signed photo link) into an absolute one. */
+export function apiUrl(path: string): string {
+  return path.startsWith("http") ? path : `${API_URL}${path}`;
 }
 
 export function fetchMeta(signal?: AbortSignal): Promise<ApiMeta> {
