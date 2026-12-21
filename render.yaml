@@ -1,0 +1,65 @@
+# Render Blueprint for the Rentora API (https://render.com/docs/blueprint-spec).
+# The web app goes on Vercel and the database, Redis and photo storage on managed free tiers;
+# see docs/deploy.md for the full walkthrough.
+services:
+  - type: web
+    name: rentora-api
+    runtime: docker
+    rootDir: api
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: singapore
+    healthCheckPath: /actuator/health/readiness
+    autoDeploy: true
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: RENTORA_ENV
+        value: prod
+      - key: JAVA_TOOL_OPTIONS
+        value: "-XX:MaxRAMPercentage=70 -XX:+UseSerialGC -Xss512k"
+      # Secrets: fill these in on the Render dashboard (sync: false keeps them out of this file).
+      - key: RENTORA_JWT_SECRET
+        generateValue: true
+      - key: RENTORA_OTP_PEPPER
+        generateValue: true
+      - key: RENTORA_STORAGE_SIGNING_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_USERNAME
+        sync: false
+      - key: DATABASE_PASSWORD
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: MAIL_HOST
+        sync: false
+      - key: MAIL_PORT
+        value: "587"
+      - key: SPRING_MAIL_USERNAME
+        sync: false
+      - key: SPRING_MAIL_PASSWORD
+        sync: false
+      - key: MAIL_SMTP_AUTH
+        value: "true"
+      - key: MAIL_STARTTLS
+        value: "true"
+      - key: RENTORA_MAIL_FROM
+        sync: false
+      - key: RENTORA_WEB_URL
+        sync: false
+      - key: RENTORA_CORS_ORIGINS
+        sync: false
+      - key: RENTORA_STORAGE_TYPE
+        value: s3
+      - key: RENTORA_S3_ENDPOINT
+        sync: false
+      - key: RENTORA_S3_BUCKET
+        sync: false
+      - key: RENTORA_S3_ACCESS_KEY
+        sync: false
+      - key: RENTORA_S3_SECRET_KEY
+        sync: false
+      - key: RENTORA_S3_REGION
+        value: auto
