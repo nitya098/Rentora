@@ -16,6 +16,6 @@ WORKDIR /app
 RUN addgroup -S rentora && adduser -S rentora -G rentora
 COPY --from=build /src/app.jar app.jar
 USER rentora
-EXPOSE 8080
+EXPOSE 8081
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75"
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

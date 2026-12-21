@@ -8,7 +8,8 @@ spring:
     problemdetails:
       enabled: true
   datasource:
-    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/rentora}
+    # Local default matches docker-compose.yml (host port 5433). Deployments set DATABASE_URL.
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5433/rentora}
     username: ${DATABASE_USERNAME:rentora}
     password: ${DATABASE_PASSWORD:rentora}
   jpa:
@@ -18,7 +19,8 @@ spring:
       ddl-auto: validate
 
 server:
-  port: ${PORT:8080}
+  # 8081 locally to avoid the commonly taken 8080; hosting platforms inject PORT.
+  port: ${PORT:8081}
   shutdown: graceful
   error:
     include-stacktrace: never

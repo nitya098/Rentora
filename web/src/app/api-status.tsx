@@ -32,7 +32,7 @@ export function ApiStatus() {
   if (status.state === "down") {
     return (
       <p role="status">
-        API unreachable ({status.error}). Is the backend running on port 8080?
+        API unreachable ({status.error}). Is the backend running on port 8081?
       </p>
     );
   }

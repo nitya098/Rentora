@@ -1,5 +1,5 @@
 /** Base URL of the Rentora API. Set NEXT_PUBLIC_API_URL in web/.env.local; defaults to the local API. */
-export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8081";
 
 export type ApiMeta = {
   name: string;

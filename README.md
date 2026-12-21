@@ -45,7 +45,7 @@ Design decisions are recorded in [`docs/adr`](docs/adr).
 # 1. Start Postgres, Redis and Mailpit
 docker compose up -d
 
-# 2. Start the API on http://localhost:8080
+# 2. Start the API on http://localhost:8081
 cd api
 mvn spring-boot:run
 
@@ -65,9 +65,12 @@ Or run everything in containers: `docker compose --profile app up --build`.
 | URL | What |
 |---|---|
 | http://localhost:3000 | Web app |
-| http://localhost:8080/api/v1/meta | API name, version and environment |
-| http://localhost:8080/actuator/health | API and database health |
+| http://localhost:8081/api/v1/meta | API name, version and environment |
+| http://localhost:8081/actuator/health | API and database health |
 | http://localhost:8025 | Mailpit inbox (emails sent by the app) |
+| `localhost:5433` | Docker PostgreSQL (user, password and database: `rentora`) |
+
+**Ports:** the API defaults to **8081** and Docker PostgreSQL is published on host port **5433**, so neither clashes with a natively installed PostgreSQL (5432) or another app on 8080. The defaults already match `docker-compose.yml`, so no environment variables are needed locally. To use different ports, set `PORT` and `DATABASE_URL` for the API and `NEXT_PUBLIC_API_URL` in `web/.env.local`.
 
 ### Tests
 
