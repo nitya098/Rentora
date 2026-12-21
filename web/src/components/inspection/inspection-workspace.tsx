@@ -2,19 +2,18 @@
 
 import { useState, type FormEvent } from "react";
 import { useTenancy } from "@/components/tenancy/tenancy-context";
-import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input, Select } from "@/components/ui/field";
-import { apiUrl, errorMessage } from "@/lib/api";
+import { errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth/auth-context";
 import { cn } from "@/lib/cn";
-import { formatDateTime } from "@/lib/format";
-import { CONDITION_LABEL, type InspectionDetail, type InspectionItem, type Photo } from "@/lib/inspection/types";
+import { type InspectionDetail, type InspectionItem, type Photo } from "@/lib/inspection/types";
 import { ITEM_CATEGORIES } from "@/lib/tenancy/labels";
 import type { ItemCategory } from "@/lib/tenancy/types";
 import { addPhoto, removePhoto, replaceItem } from "./inspection-state";
-import { ConditionBadge, ItemCard, PhotoViewer } from "./item-card";
+import { AfterCompletion } from "./after-completion";
+import { ItemCard, PhotoViewer } from "./item-card";
 
 /** The room-by-room walkthrough, designed to be used on a phone while standing in each room. */
 export function InspectionWorkspace({
@@ -53,17 +52,7 @@ export function InspectionWorkspace({
   }
 
   if (!detail.editable) {
-    return (
-      <CompletedView
-        detail={detail}
-        onReopen={() => void finish("reopen")}
-        pending={pending}
-        error={error}
-        onOpenPhoto={(photo, item) => setViewing({ photo, item })}
-        viewing={viewing}
-        onCloseViewer={() => setViewing(null)}
-      />
-    );
+    return <AfterCompletion detail={detail} update={update} />;
   }
 
   return (
@@ -227,135 +216,5 @@ function AddItem({ base, roomName, onAdded }: { base: string; roomName: string; 
       <Button type="submit" className="h-10">Add</Button>
       {error && <p className="text-sm text-danger">{error}</p>}
     </form>
-  );
-}
-
-function CompletedView({
-  detail,
-  onReopen,
-  pending,
-  error,
-  onOpenPhoto,
-  viewing,
-  onCloseViewer,
-}: {
-  detail: InspectionDetail;
-  onReopen: () => void;
-  pending: boolean;
-  error: string | null;
-  onOpenPhoto: (photo: Photo, item: InspectionItem) => void;
-  viewing: { photo: Photo; item: InspectionItem } | null;
-  onCloseViewer: () => void;
-}) {
-  const { summary } = detail;
-  const items = detail.rooms.flatMap((r) => r.items.map((i) => ({ ...i, roomName: r.name })));
-  const counts = items.reduce<Record<string, number>>((acc, i) => ({ ...acc, [i.condition]: (acc[i.condition] ?? 0) + 1 }), {});
-  const flagged = items.filter((i) => i.condition !== "GOOD" && i.condition !== "NOT_APPLICABLE");
-
-  return (
-    <div className="space-y-6">
-      <Alert tone="success" title="Move-in inspection completed">
-        Completed by {summary.completedByName} on {summary.completedAt && formatDateTime(summary.completedAt)}. The record is
-        read-only; reopen it if something was missed.
-      </Alert>
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[
-          ["Items", summary.totalItems],
-          ["Photos", summary.photoCount],
-          [CONDITION_LABEL.GOOD, counts.GOOD ?? 0],
-          ["Needs attention", flagged.length],
-        ].map(([label, value]) => (
-          <div key={label} className="rounded-xl border border-line bg-paper px-4 py-3">
-            <dt className="text-sm text-ink-faint">{label}</dt>
-            <dd className="font-display text-3xl text-ink">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <Card>
-        <div className="border-b border-line px-6 py-4">
-          <h2 className="text-xl text-ink">Items noted as worn, damaged or missing</h2>
-          <p className="text-sm text-ink-soft">These matter most at move-out: they existed before the tenancy began.</p>
-        </div>
-        {flagged.length === 0 ? (
-          <p className="px-6 py-5 text-ink-soft">Everything was recorded as good.</p>
-        ) : (
-          <ul className="divide-y divide-line">
-            {flagged.map((item) => (
-              <li key={item.id} className="px-6 py-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="font-medium text-ink">{item.name}</p>
-                    <p className="text-sm text-ink-faint">{item.roomName}</p>
-                    {item.note && <p className="mt-1 text-sm text-ink-soft">{item.note}</p>}
-                  </div>
-                  <ConditionBadge condition={item.condition} />
-                </div>
-                {item.photos.length > 0 && (
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {item.photos.map((photo) => (
-                      <ItemCardThumb key={photo.id} photo={photo} onOpen={() => onOpenPhoto(photo, item)} />
-                    ))}
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
-      <Card>
-        <div className="border-b border-line px-6 py-4">
-          <h2 className="text-xl text-ink">Full record</h2>
-          <p className="text-sm text-ink-soft">Every item, room by room, with its photos.</p>
-        </div>
-        <div className="divide-y divide-line">
-          {detail.rooms.map((room) => (
-            <details key={room.name} className="group px-6 py-3">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-1">
-                <span className="font-display text-lg text-ink">{room.name}</span>
-                <span className="text-sm text-ink-faint">
-                  {room.items.length} items · {room.items.reduce((n, i) => n + i.photos.length, 0)} photos
-                  <span className="ml-2 inline-block transition-transform group-open:rotate-90" aria-hidden="true">›</span>
-                </span>
-              </summary>
-              <ul className="mt-2 space-y-3 pb-2">
-                {room.items.map((item) => (
-                  <li key={item.id} className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="min-w-0">
-                      <p className="text-ink">{item.name}</p>
-                      {item.note && <p className="text-sm text-ink-soft">{item.note}</p>}
-                      {item.photos.length > 0 && (
-                        <div className="mt-2 flex flex-wrap gap-2">
-                          {item.photos.map((photo) => (
-                            <ItemCardThumb key={photo.id} photo={photo} onOpen={() => onOpenPhoto(photo, item)} />
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                    <ConditionBadge condition={item.condition} />
-                  </li>
-                ))}
-              </ul>
-            </details>
-          ))}
-        </div>
-      </Card>
-      <div className="flex flex-col gap-3 rounded-xl border border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-ink-soft">Missed something? Reopening lets anyone in the tenancy make changes again, and is recorded in the activity log.</p>
-        <Button variant="secondary" loading={pending} onClick={onReopen} className="shrink-0">
-          Reopen inspection
-        </Button>
-      </div>
-      {error && <Alert tone="danger">{error}</Alert>}
-      {viewing && <PhotoViewer photo={viewing.photo} item={viewing.item} onClose={onCloseViewer} />}
-    </div>
-  );
-}
-
-function ItemCardThumb({ photo, onOpen }: { photo: Photo; onOpen: () => void }) {
-  return (
-    <button type="button" onClick={onOpen} className="block size-20 overflow-hidden rounded-lg border border-line" aria-label="Open photo">
-      {/* eslint-disable-next-line @next/next/no-img-element -- signed, short-lived API URLs */}
-      <img src={apiUrl(photo.url)} alt="" loading="lazy" className="size-full object-cover" />
-    </button>
   );
 }
