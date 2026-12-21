@@ -2,17 +2,24 @@ package com.rentora.inspection;
 
 import com.rentora.common.web.CurrentUser;
 import com.rentora.inspection.InspectionViews.AddItemRequest;
+import com.rentora.inspection.InspectionViews.AmendRequest;
 import com.rentora.inspection.InspectionViews.InspectionDetail;
 import com.rentora.inspection.InspectionViews.InspectionSummary;
 import com.rentora.inspection.InspectionViews.ItemView;
 import com.rentora.inspection.InspectionViews.PhotoView;
+import com.rentora.inspection.InspectionViews.ReviewRequest;
 import com.rentora.inspection.InspectionViews.StartRequest;
 import com.rentora.inspection.InspectionViews.UpdateItemRequest;
+import com.rentora.inspection.InspectionViews.VerificationView;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -20,6 +27,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -33,10 +41,15 @@ public class InspectionController {
 
     private final InspectionService inspections;
     private final PhotoService photos;
+    private final SignoffService signoffs;
+    private final InspectionReportService reports;
 
-    public InspectionController(InspectionService inspections, PhotoService photos) {
+    public InspectionController(InspectionService inspections, PhotoService photos, SignoffService signoffs,
+            InspectionReportService reports) {
         this.inspections = inspections;
         this.photos = photos;
+        this.signoffs = signoffs;
+        this.reports = reports;
     }
 
     @GetMapping
@@ -88,6 +101,55 @@ public class InspectionController {
     public InspectionDetail complete(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID tenancyId,
             @PathVariable UUID inspectionId) {
         return inspections.complete(tenancyId, inspectionId, CurrentUser.id(jwt));
+    }
+
+    @PutMapping("/{inspectionId}/items/{itemId}/review")
+    public InspectionDetail review(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID tenancyId,
+            @PathVariable UUID inspectionId, @PathVariable UUID itemId, @Valid @RequestBody ReviewRequest request) {
+        return signoffs.review(tenancyId, inspectionId, itemId, CurrentUser.id(jwt), request);
+    }
+
+    @PostMapping("/{inspectionId}/review/accept-remaining")
+    public InspectionDetail acceptRemaining(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID tenancyId,
+            @PathVariable UUID inspectionId) {
+        return signoffs.acceptRemaining(tenancyId, inspectionId, CurrentUser.id(jwt));
+    }
+
+    @PostMapping("/{inspectionId}/sign")
+    public InspectionDetail sign(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID tenancyId,
+            @PathVariable UUID inspectionId) {
+        return signoffs.sign(tenancyId, inspectionId, CurrentUser.id(jwt));
+    }
+
+    @PostMapping("/{inspectionId}/finalize")
+    public InspectionDetail finalizeReview(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID tenancyId,
+            @PathVariable UUID inspectionId) {
+        return signoffs.finalizeReview(tenancyId, inspectionId, CurrentUser.id(jwt));
+    }
+
+    @PostMapping("/{inspectionId}/amendments")
+    @ResponseStatus(HttpStatus.CREATED)
+    public InspectionDetail amend(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID tenancyId,
+            @PathVariable UUID inspectionId, @Valid @RequestBody AmendRequest request) {
+        return signoffs.amend(tenancyId, inspectionId, CurrentUser.id(jwt), request.itemId(), request.text());
+    }
+
+    @GetMapping("/{inspectionId}/verify")
+    public VerificationView verify(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID tenancyId,
+            @PathVariable UUID inspectionId) {
+        return signoffs.verify(tenancyId, inspectionId, CurrentUser.id(jwt));
+    }
+
+    @GetMapping(path = "/{inspectionId}/report.pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<byte[]> report(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID tenancyId,
+            @PathVariable UUID inspectionId) {
+        InspectionReportService.Report report = reports.generate(tenancyId, inspectionId, CurrentUser.id(jwt));
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename(report.filename()).build().toString())
+                .cacheControl(CacheControl.noStore())
+                .body(report.bytes());
     }
 
     @PostMapping("/{inspectionId}/reopen")
