@@ -17,4 +17,9 @@ public enum PaymentMethod {
     public String label() {
         return label;
     }
+
+    /** For use mid-sentence: "by UPI", "by bank transfer". */
+    public String inSentence() {
+        return this == UPI ? label : label.toLowerCase(java.util.Locale.ROOT);
+    }
 }

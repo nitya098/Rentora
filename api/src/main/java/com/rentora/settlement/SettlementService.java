@@ -337,7 +337,7 @@ public class SettlementService {
                 "Deposit refund · " + request.method().label() + (reference == null ? "" : " · ref " + reference),
                 List.of(Line.debit(Account.TENANT_RECEIVABLE, due), Line.credit(Account.LANDLORD_DIRECT, due)));
         settlement.refundSent(now);
-        String text = Money.format(due) + " by " + request.method().label().toLowerCase(Locale.ROOT)
+        String text = Money.format(due) + " by " + request.method().inSentence()
                 + " on " + DATE.format(request.paidOn()) + (reference == null ? "" : " (ref " + reference + ")");
         event(settlement, userId, SettlementEventKind.REFUND_SENT, text, now);
         audit.record(tenancyId, userId, "DEPOSIT_REFUND_SENT", name(userId) + " recorded a deposit refund of " + text);

@@ -223,7 +223,7 @@ public class PaymentService {
         } else {
             User tenant = users.findById(userId).orElseThrow();
             audit.record(tenancyId, userId, "RENT_PAYMENT_REPORTED", TenancyMapper.displayName(tenant) + " reported paying "
-                    + amount + " by " + payment.getMethod().label().toLowerCase() + ", waiting for the landlord to confirm");
+                    + amount + " by " + payment.getMethod().inSentence() + ", waiting for the landlord to confirm");
             landlord(tenancy).flatMap(m -> users.findById(m.getUserId())).ifPresent(l -> mailer.paymentReported(l.getEmail(),
                     TenancyMapper.displayName(l), TenancyMapper.displayName(tenant), tenancy.getProperty().getNickname(), amount,
                     links.rentUrl(tenancyId)));
@@ -288,7 +288,7 @@ public class PaymentService {
         String amount = Money.format(payment.getAmountPaise());
         User payer = users.findById(payment.getPayerId()).orElseThrow();
         audit.record(tenancyId, payment.getRecordedBy(), "RENT_PAYMENT_RECEIVED", amount + " from "
-                + TenancyMapper.displayName(payer) + " (" + payment.getMethod().label().toLowerCase() + "), receipt "
+                + TenancyMapper.displayName(payer) + " (" + payment.getMethod().inSentence() + "), receipt "
                 + receipt.getNumber());
         String nickname = tenancy.getProperty().getNickname();
         String link = links.rentUrl(tenancyId);
