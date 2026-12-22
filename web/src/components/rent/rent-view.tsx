@@ -50,6 +50,12 @@ export function RentView({ tenancyId, rent, setRent }: Props) {
   return (
     <div className="space-y-6">
       <Summary rent={rent} />
+      {rent.endsOn && (
+        <p className="text-sm text-ink-soft">
+          The tenancy ends on <span className="font-medium text-ink">{formatDate(rent.endsOn)}</span>. Rent is charged up to
+          and including that day; a part month is charged by the day.
+        </p>
+      )}
       {notice && (
         <Alert tone="success" title={notice.text}>
           {notice.paymentId && <ReceiptButton base={base} paymentId={notice.paymentId} variant="link" />}

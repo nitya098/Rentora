@@ -82,6 +82,8 @@ export type RentOverview = {
   };
   tenants: { userId: string; name: string }[];
   permissions: { canPayOnline: boolean; canRecordPayment: boolean; isLandlord: boolean };
+  /** Last day of the tenancy (agreed end date or notice), if known. Rent stops after it. */
+  endsOn: string | null;
 };
 
 export type CheckoutView = {

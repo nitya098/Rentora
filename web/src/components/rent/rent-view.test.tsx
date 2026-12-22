@@ -38,6 +38,7 @@ function overview(overrides: Partial<RentOverview> = {}): RentOverview {
     ledger: { balanced: true, entries: 1, totalDebitsPaise: 1_800_000, totalCreditsPaise: 1_800_000, balances: { TENANT_RECEIVABLE: 1_800_000, RENT_INCOME: -1_800_000 } },
     tenants: [{ userId: "u1", name: "Asha Rao" }],
     permissions: { canPayOnline: false, canRecordPayment: true, isLandlord: true },
+    endsOn: null,
     ...overrides,
   };
 }
