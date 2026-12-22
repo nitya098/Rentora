@@ -22,6 +22,10 @@ public class WebLinks {
         return tenancyUrl(tenancyId) + "/move-out";
     }
 
+    public String settlementUrl(UUID tenancyId) {
+        return tenancyUrl(tenancyId) + "/settlement";
+    }
+
     public String repairsUrl(UUID tenancyId) {
         return tenancyUrl(tenancyId) + "/repairs";
     }

@@ -127,6 +127,8 @@ public class RentService {
                 .map(id -> new Party(id, TenancyMapper.displayName(names.get(id))))
                 .toList();
 
+        // Once the deposit has been applied at settlement, nothing is held any more.
+        depositHeld = Math.min(depositHeld, Math.max(0, -books.balances().getOrDefault(Account.DEPOSIT_LIABILITY, 0L)));
         Totals totals = new Totals(Math.max(0, dueNow), Math.max(0, receivable), Math.max(0, -receivable), paid,
                 tenancy.terms().securityDepositPaise(), depositHeld, tenancy.terms().monthlyRentPaise());
         LedgerCheck check = new LedgerCheck(books.balanced(), books.entries(), books.totalDebits(), books.totalCredits(),
@@ -135,7 +137,7 @@ public class RentService {
                 active && myRole == TenancyRole.TENANT && gateway.mode() != GatewayMode.DISABLED && receivable > 0,
                 active, landlord);
         return new RentOverview(active, gateway.mode(), totals, nextDue, chargeViews, paymentViews, statement, check,
-                tenants, permissions, tenancyEnd.lastDay(tenancy));
+                tenants, permissions, tenancyEnd.lastDay(tenancy), tenancy.getStatus() == TenancyStatus.ENDED);
     }
 
     static ChargeStatus status(LocalDate due, Allocation.Covered covered, LocalDate today) {

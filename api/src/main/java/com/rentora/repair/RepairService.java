@@ -122,6 +122,12 @@ public class RepairService {
         return detail(tenancy, ticket, userId);
     }
 
+    /** All of a tenancy's tickets, for other features (settlement evidence). No access check. */
+    @Transactional(readOnly = true)
+    public List<RepairTicket> ticketsOf(UUID tenancyId) {
+        return tickets.findByTenancyId(tenancyId);
+    }
+
     // ---- changes ----
 
     @Transactional

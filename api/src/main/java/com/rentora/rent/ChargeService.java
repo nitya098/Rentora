@@ -100,6 +100,22 @@ public class ChargeService {
         return created;
     }
 
+    /** Serialises money changes within a tenancy until the transaction ends (see {@link TenancyBooks}). */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void lockBooks(UUID tenancyId) {
+        TenancyBooks.lock(jdbc, tenancyId);
+    }
+
+    /** Charges an agreed settlement deduction to the tenants. Call with the books locked. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public UUID addDeduction(UUID tenancyId, UUID referenceId, String label, long amountPaise) {
+        LocalDate today = today();
+        UUID id = insert(tenancyId, ChargeKind.DEDUCTION, null, today, amountPaise, label);
+        ledger.post(tenancyId, EntryKind.DEDUCTION_CHARGE, id, today, label,
+                List.of(Line.debit(Account.TENANT_RECEIVABLE, amountPaise), Line.credit(Account.DEDUCTIONS, amountPaise)));
+        return id;
+    }
+
     private record Adjustment(String period, long amountPaise, String label, String description) {}
 
     private record Work(List<PlannedCharge> missing, List<Adjustment> adjustments) {
@@ -120,7 +136,7 @@ public class ChargeService {
             if (c.getKind() != ChargeKind.RENT_ADJUSTMENT) {
                 keys.add(key(c.getKind(), c.getPeriod()));
             }
-            if (c.getKind() != ChargeKind.DEPOSIT) {
+            if (c.getKind() == ChargeKind.RENT || c.getKind() == ChargeKind.RENT_ADJUSTMENT) {
                 netByPeriod.merge(c.getPeriod(), c.getAmountPaise(), Long::sum);
             }
         }

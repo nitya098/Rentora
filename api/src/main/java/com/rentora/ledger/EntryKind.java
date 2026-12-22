@@ -7,5 +7,13 @@ public enum EntryKind {
     DEPOSIT_CHARGE,
     ONLINE_PAYMENT,
     OFFLINE_PAYMENT,
-    PAYMENT_VOID
+    PAYMENT_VOID,
+    /** An agreed settlement deduction, charged to the tenants. */
+    DEDUCTION_CHARGE,
+    /** At settlement, the deposit is set against everything the tenants owe. */
+    DEPOSIT_APPLIED,
+    /** The landlord pays back what's left. */
+    DEPOSIT_REFUND,
+    /** A refund the tenants say never arrived. */
+    REFUND_REVERSAL
 }

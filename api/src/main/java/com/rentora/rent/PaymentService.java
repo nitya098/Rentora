@@ -36,6 +36,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -65,11 +66,13 @@ public class PaymentService {
     private final JdbcClient jdbc;
     private final EntityManager entityManager;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
 
-    public PaymentService(TenancyAccess access, PaymentRepository payments, ReceiptRepository receipts,
+    public PaymentService(ApplicationEventPublisher events, TenancyAccess access, PaymentRepository payments, ReceiptRepository receipts,
             ChargeService chargeService, Ledger ledger, PaymentGateway gateway, RateLimiter rateLimiter,
             UserRepository users, RentMailer mailer, WebLinks links, AuditLog audit, JdbcClient jdbc,
             EntityManager entityManager, Clock clock) {
+        this.events = events;
         this.access = access;
         this.payments = payments;
         this.receipts = receipts;
@@ -292,6 +295,7 @@ public class PaymentService {
         mailer.receiptIssued(payer.getEmail(), TenancyMapper.displayName(payer), nickname, amount, receipt.getNumber(), link);
         landlord(tenancy).flatMap(m -> users.findById(m.getUserId())).ifPresent(l ->
                 mailer.receiptIssued(l.getEmail(), TenancyMapper.displayName(l), nickname, amount, receipt.getNumber(), link));
+        events.publishEvent(new PaymentSettledEvent(tenancyId, payment.getId()));
     }
 
     /** What tenants can pay now: everything charged so far (incl. the next upcoming charge) minus payments. */

@@ -13,6 +13,8 @@ public enum Account {
     DEPOSIT_LIABILITY,
     /** Money paid online and held by the payment gateway until it settles. */
     GATEWAY_CLEARING,
-    /** Money paid straight to the landlord (cash, UPI, bank transfer). */
-    LANDLORD_DIRECT
+    /** Money paid straight to the landlord (cash, UPI, bank transfer), or refunded by them. */
+    LANDLORD_DIRECT,
+    /** Deductions the landlord keeps at settlement (damage, cleaning...). */
+    DEDUCTIONS
 }

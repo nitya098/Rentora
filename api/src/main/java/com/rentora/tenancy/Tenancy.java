@@ -229,6 +229,15 @@ public class Tenancy {
 
     // ---- getters ----
 
+    /** The deposit is settled: the tenancy is over. */
+    public void end(Instant now) {
+        if (status != TenancyStatus.ACTIVE) {
+            throw new IllegalStateException("Only an active tenancy can end");
+        }
+        status = TenancyStatus.ENDED;
+        updatedAt = now;
+    }
+
     public UUID getId() {
         return id;
     }

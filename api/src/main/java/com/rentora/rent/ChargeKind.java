@@ -7,5 +7,7 @@ package com.rentora.rent;
 public enum ChargeKind {
     DEPOSIT,
     RENT,
-    RENT_ADJUSTMENT
+    RENT_ADJUSTMENT,
+    /** An agreed deduction from the deposit settlement. */
+    DEDUCTION
 }

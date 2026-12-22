@@ -79,7 +79,7 @@ public final class RentViews {
 
     public record RentOverview(boolean active, GatewayMode gateway, Totals totals, ChargeView nextDue,
             List<ChargeView> charges, List<PaymentView> payments, List<StatementRowView> statement, LedgerCheck ledger,
-            List<Party> tenants, Permissions permissions, LocalDate endsOn) {}
+            List<Party> tenants, Permissions permissions, LocalDate endsOn, boolean ended) {}
 
     /** Everything the browser needs to open checkout for one order. */
     public record CheckoutView(UUID paymentId, GatewayMode gateway, String keyId, String orderId, long amountPaise,
