@@ -42,9 +42,12 @@ public class PhotoUploads {
      */
     public Stored store(String keyPrefix, MultipartFile file) {
         byte[] bytes = read(file);
-        ImageInfo info = ImageInspector.inspect(bytes)
+        ImageInfo uploaded = ImageInspector.inspect(bytes)
                 .orElseThrow(() -> new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Unsupported file",
                         "Upload a JPEG, PNG or WebP photo."));
+        // Location, device and time metadata never reach storage; the fingerprint is of what's stored.
+        bytes = ImageMetadata.strip(bytes, uploaded.contentType());
+        ImageInfo info = ImageInspector.inspect(bytes).orElse(uploaded);
         UUID id = UUID.randomUUID();
         String key = "%s/%s.%s".formatted(keyPrefix, id, info.extension());
         storage.put(key, bytes, info.contentType());
