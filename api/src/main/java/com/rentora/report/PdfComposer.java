@@ -283,6 +283,61 @@ public final class PdfComposer implements AutoCloseable {
 
     // ---- finishing ----
 
+    /** A code anyone can check at {@code url}: printed with a QR code at the end and on every page. */
+    public record Verification(String code, String url) {
+        /** "ABCD-EFGH-JKMN". */
+        public String display() {
+            return code.substring(0, 4) + "-" + code.substring(4, 8) + "-" + code.substring(8);
+        }
+    }
+
+    /**
+     * Ends the document with a "check this copy" block (QR code, link and code), puts the code in every footer, and
+     * serialises it. The verification page then confirms the copy byte for byte (ADR 0014).
+     */
+    public byte[] finish(String footerLeft, Verification verification) {
+        float qr = 62;
+        ensure(qr + 18);
+        space(10);
+        float top = y();
+        float x = PAGE_WIDTH - MARGIN - qr;
+        qrCode(verification.url(), x, top, qr);
+        float textWidth = CONTENT_WIDTH - qr - 16;
+        float yy = top - 2;
+        write("CHECK THIS COPY IS GENUINE", semibold, 7.5f, SAGE, MARGIN, yy - 7.5f);
+        yy -= 14;
+        for (String line : wrapLines("Rentora keeps a fingerprint of every document it issues. Scan the code or open the link "
+                + "below, then choose this PDF: the page tells you whether it is exactly the copy Rentora issued, with nothing "
+                + "changed.", regular, 8.5f, textWidth)) {
+            write(line, regular, 8.5f, INK_SOFT, MARGIN, yy - 8.5f);
+            yy -= 11.5f;
+        }
+        write(verification.url(), semibold, 8.5f, INK, MARGIN, yy - 10);
+        y = Math.min(yy - 16, top - qr - 6);
+        return finish(footerLeft + " · Verify " + verification.display());
+    }
+
+    /** Draws a QR code as vector squares, so it stays sharp when printed. */
+    private void qrCode(String text, float x, float top, float size) {
+        try {
+            com.google.zxing.common.BitMatrix matrix = new com.google.zxing.qrcode.QRCodeWriter().encode(text,
+                    com.google.zxing.BarcodeFormat.QR_CODE, 0, 0, java.util.Map.of(com.google.zxing.EncodeHintType.MARGIN, 0,
+                            com.google.zxing.EncodeHintType.ERROR_CORRECTION, com.google.zxing.qrcode.decoder.ErrorCorrectionLevel.M));
+            float cell = size / matrix.getWidth();
+            stream.setNonStrokingColor(INK);
+            for (int row = 0; row < matrix.getHeight(); row++) {
+                for (int col = 0; col < matrix.getWidth(); col++) {
+                    if (matrix.get(col, row)) {
+                        stream.addRect(x + col * cell, top - (row + 1) * cell, cell + 0.05f, cell + 0.05f);
+                    }
+                }
+            }
+            stream.fill();
+        } catch (com.google.zxing.WriterException | IOException e) {
+            throw new IllegalStateException("Couldn't draw the verification QR code", e);
+        }
+    }
+
     /** Adds "page n of N" and a footer line to every page, then serialises the document. */
     public byte[] finish(String footerLeft) {
         try {

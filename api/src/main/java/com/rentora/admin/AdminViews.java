@@ -44,7 +44,11 @@ public final class AdminViews {
             String payments,
             String ai,
             boolean jobsEnabled,
-            boolean metricsEnabled) {}
+            boolean metricsEnabled,
+            Outbox outbox) {}
+
+    /** Emails waiting, given up on, sent in the last day, and when the oldest waiting one was written. */
+    public record Outbox(long pending, long dead, long sentLast24Hours, Instant oldestPendingSince) {}
 
     public record Component(boolean up, long latencyMillis, String detail) {}
 

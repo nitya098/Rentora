@@ -1,30 +1,23 @@
 package com.rentora.inspection;
 
-import com.rentora.auth.AuthProperties;
+import com.rentora.notify.Category;
+import com.rentora.notify.Notice;
+import com.rentora.notify.Notifier;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.mail.MailException;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Component;
 
 @Component
-class SmtpInspectionMailer implements InspectionMailer {
-
-    private static final Logger log = LoggerFactory.getLogger(SmtpInspectionMailer.class);
+class OutboxInspectionMailer implements InspectionMailer {
     private static final DateTimeFormatter DATE =
             DateTimeFormatter.ofPattern("d MMM yyyy, h:mm a", Locale.ENGLISH).withZone(ZoneId.of("Asia/Kolkata"));
 
-    private final JavaMailSender mailSender;
-    private final AuthProperties properties;
+    private final Notifier notifier;
 
-    SmtpInspectionMailer(JavaMailSender mailSender, AuthProperties properties) {
-        this.mailSender = mailSender;
-        this.properties = properties;
+    OutboxInspectionMailer(Notifier notifier) {
+        this.notifier = notifier;
     }
 
     @Override
@@ -59,17 +52,8 @@ class SmtpInspectionMailer implements InspectionMailer {
                 """.formatted(name, kind, propertyNickname, link));
     }
 
-    /** Notification emails are best-effort: a mail outage must not undo a signature or a lock. */
+    /** Written to the outbox in the caller's transaction; sent once it commits (ADR 0014). */
     private void send(String to, String subject, String body) {
-        try {
-            SimpleMailMessage message = new SimpleMailMessage();
-            message.setFrom(properties.mailFrom());
-            message.setTo(to);
-            message.setSubject(subject);
-            message.setText(body);
-            mailSender.send(message);
-        } catch (MailException e) {
-            log.warn("Could not send inspection email '{}'", subject, e);
-        }
+        notifier.notify(Notice.of(to, Category.INSPECTION, subject, body));
     }
 }

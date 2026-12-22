@@ -1,24 +1,17 @@
 package com.rentora.repair;
 
-import com.rentora.auth.AuthProperties;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.mail.MailException;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
+import com.rentora.notify.Category;
+import com.rentora.notify.Notice;
+import com.rentora.notify.Notifier;
 import org.springframework.stereotype.Component;
 
 @Component
-class SmtpRepairMailer implements RepairMailer {
+class OutboxRepairMailer implements RepairMailer {
 
-    private static final Logger log = LoggerFactory.getLogger(SmtpRepairMailer.class);
+    private final Notifier notifier;
 
-    private final JavaMailSender mailSender;
-    private final AuthProperties properties;
-
-    SmtpRepairMailer(JavaMailSender mailSender, AuthProperties properties) {
-        this.mailSender = mailSender;
-        this.properties = properties;
+    OutboxRepairMailer(Notifier notifier) {
+        this.notifier = notifier;
     }
 
     @Override
@@ -44,16 +37,8 @@ class SmtpRepairMailer implements RepairMailer {
                 """.formatted(name, ticket, raisedAgo, link));
     }
 
+    /** Written to the outbox in the caller's transaction; sent once it commits (ADR 0014). */
     private void send(String to, String subject, String body) {
-        try {
-            SimpleMailMessage message = new SimpleMailMessage();
-            message.setFrom(properties.mailFrom());
-            message.setTo(to);
-            message.setSubject(subject);
-            message.setText(body);
-            mailSender.send(message);
-        } catch (MailException e) {
-            log.warn("Could not send repair email '{}'", subject, e);
-        }
+        notifier.notify(Notice.of(to, Category.REPAIRS, subject, body));
     }
 }

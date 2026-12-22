@@ -1,24 +1,17 @@
 package com.rentora.moveout;
 
-import com.rentora.auth.AuthProperties;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.mail.MailException;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
+import com.rentora.notify.Category;
+import com.rentora.notify.Notice;
+import com.rentora.notify.Notifier;
 import org.springframework.stereotype.Component;
 
 @Component
-class SmtpMoveOutMailer implements MoveOutMailer {
+class OutboxMoveOutMailer implements MoveOutMailer {
 
-    private static final Logger log = LoggerFactory.getLogger(SmtpMoveOutMailer.class);
+    private final Notifier notifier;
 
-    private final JavaMailSender mailSender;
-    private final AuthProperties properties;
-
-    SmtpMoveOutMailer(JavaMailSender mailSender, AuthProperties properties) {
-        this.mailSender = mailSender;
-        this.properties = properties;
+    OutboxMoveOutMailer(Notifier notifier) {
+        this.notifier = notifier;
     }
 
     @Override
@@ -48,16 +41,8 @@ class SmtpMoveOutMailer implements MoveOutMailer {
                 """.formatted(name, withdrawnBy, propertyNickname, link));
     }
 
+    /** Written to the outbox in the caller's transaction; sent once it commits (ADR 0014). */
     private void send(String to, String subject, String body) {
-        try {
-            SimpleMailMessage message = new SimpleMailMessage();
-            message.setFrom(properties.mailFrom());
-            message.setTo(to);
-            message.setSubject(subject);
-            message.setText(body);
-            mailSender.send(message);
-        } catch (MailException e) {
-            log.warn("Could not send move-out email '{}'", subject, e);
-        }
+        notifier.notify(Notice.of(to, Category.MOVE_OUT, subject, body));
     }
 }

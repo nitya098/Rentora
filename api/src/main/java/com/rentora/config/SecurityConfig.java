@@ -74,6 +74,9 @@ public class SecurityConfig {
                         // Photo links carry an expiring HMAC signature instead of a token.
                         .requestMatchers(HttpMethod.GET, "/api/v1/photos/*")
                         .permitAll()
+                        // Document verification is public by design; it reveals no personal details (ADR 0014).
+                        .requestMatchers(HttpMethod.GET, "/api/v1/verify/*")
+                        .permitAll()
                         .anyRequest()
                         .authenticated())
                 .oauth2ResourceServer(resourceServer -> resourceServer.jwt(Customizer.withDefaults()));

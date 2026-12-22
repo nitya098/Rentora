@@ -145,7 +145,7 @@ public class AdminService {
                 Instant.ofEpochMilli(ManagementFactory.getRuntimeMXBean().getStartTime()), database, redisStatus,
                 database.up() ? database.detail().replace("schema V", "") : null,
                 storage.type().toString().toLowerCase(Locale.ROOT), payments.gateway().name(), aiMode, jobsEnabled,
-                !admin.metricsToken().isBlank());
+                !admin.metricsToken().isBlank(), outbox());
     }
 
     @Transactional(readOnly = true)
@@ -214,6 +214,16 @@ public class AdminService {
                 .query((rs, n) -> new ActionRow(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4),
                         rs.getString(5), rs.getTimestamp(6).toInstant()))
                 .list();
+    }
+
+    private AdminViews.Outbox outbox() {
+        return jdbc.sql("""
+                SELECT count(*) FILTER (WHERE status = 'PENDING'), count(*) FILTER (WHERE status = 'DEAD'),
+                       count(*) FILTER (WHERE status = 'SENT' AND sent_at >= ?), min(created_at) FILTER (WHERE status = 'PENDING')
+                FROM outbox_emails""")
+                .param(Timestamp.from(clock.instant().minus(Duration.ofDays(1))))
+                .query((rs, n) -> new AdminViews.Outbox(rs.getLong(1), rs.getLong(2), rs.getLong(3), instant(rs.getTimestamp(4))))
+                .single();
     }
 
     // ---- helpers ----

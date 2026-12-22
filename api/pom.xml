@@ -48,6 +48,12 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
+        <!-- QR codes on PDFs, linking to the public verification page (ADR 0014) -->
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>core</artifactId>
+            <version>3.5.3</version>
+        </dependency>
         <!-- Metrics in Prometheus format, scraped from a token-protected endpoint (ADR 0013) -->
         <dependency>
             <groupId>io.micrometer</groupId>

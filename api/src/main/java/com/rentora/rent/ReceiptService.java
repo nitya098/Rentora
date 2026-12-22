@@ -14,6 +14,7 @@ import com.rentora.common.money.Money;
 import com.rentora.common.web.ApiException;
 import com.rentora.property.PropertyDetails;
 import com.rentora.report.PdfComposer;
+import com.rentora.verify.IssuedDocuments;
 import com.rentora.tenancy.Tenancy;
 import com.rentora.tenancy.TenancyAccess;
 import com.rentora.tenancy.TenancyMapper;
@@ -48,8 +49,11 @@ public class ReceiptService {
     private final UserRepository users;
     private final Clock clock;
 
+    private final IssuedDocuments issued;
+
     public ReceiptService(TenancyAccess access, PaymentRepository payments, ReceiptRepository receipts,
-            UserRepository users, Clock clock) {
+            UserRepository users, Clock clock, IssuedDocuments issued) {
+        this.issued = issued;
         this.access = access;
         this.payments = payments;
         this.receipts = receipts;
@@ -126,8 +130,11 @@ public class ReceiptService {
             pdf.paragraph("Issued by Rentora on behalf of the landlord. Each payment is recorded once in the tenancy's "
                     + "double-entry ledger; the full statement is available to everyone in the tenancy in the app "
                     + "(Rent tab).", pdf.regular, 8.5f, INK_FAINT);
+            PdfComposer.Verification verification = issued.newVerification();
             byte[] bytes = pdf.finish("Rentora · Receipt " + receipt.getNumber() + " · Generated "
-                    + DATE_TIME.format(clock.instant()) + " IST");
+                    + DATE_TIME.format(clock.instant()) + " IST", verification);
+            issued.record(verification, IssuedDocuments.Kind.RENT_RECEIPT, tenancyId, userId,
+                    "Rent receipt " + receipt.getNumber() + (voided ? " (voided)" : ""), bytes, pdf.document().getNumberOfPages());
             return new ReceiptPdf("rentora-receipt-" + receipt.getNumber().toLowerCase(Locale.ROOT) + ".pdf", bytes);
         }
     }

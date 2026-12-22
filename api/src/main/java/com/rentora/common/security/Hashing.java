@@ -22,6 +22,15 @@ public final class Hashing {
         }
     }
 
+    /** SHA-256 of raw bytes, such as a finished PDF. */
+    public static String sha256Hex(byte[] value) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value));
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("SHA-256 not available", e);
+        }
+    }
+
     /**
      * Keyed hash. Used for low-entropy secrets such as 6-digit codes: without the key, a leaked hash
      * can't be brute-forced offline.

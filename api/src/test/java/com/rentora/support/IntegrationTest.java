@@ -82,6 +82,10 @@ public abstract class IntegrationTest {
     @MockitoBean
     protected SettlementMailer settlementMailer;
 
+    /** Outbox emails are "sent" here; nothing leaves the test. */
+    @MockitoBean
+    protected com.rentora.notify.MailTransport mailTransport;
+
     /** Off unless a test stubs it, so tests never call a real AI provider. */
     @MockitoBean
     protected ChatModel chatModel;
@@ -106,6 +110,8 @@ public abstract class IntegrationTest {
         registry.add("rentora.storage.filesystem.root", root::toString);
         // Tests run the background jobs themselves, at the moments they choose.
         registry.add("rentora.jobs.enabled", () -> "false");
+        // Tests dispatch the outbox themselves (OutboxDispatcher.dispatchDue) against the mocked mail sender.
+        registry.add("rentora.outbox.dispatch-enabled", () -> "false");
         registry.add("rentora.admin.admin-emails", () -> ADMIN_EMAIL);
         registry.add("rentora.admin.metrics-token", () -> METRICS_TOKEN);
     }

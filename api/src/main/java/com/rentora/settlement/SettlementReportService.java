@@ -14,6 +14,7 @@ import com.rentora.common.money.Money;
 import com.rentora.common.web.ApiException;
 import com.rentora.property.PropertyDetails;
 import com.rentora.report.PdfComposer;
+import com.rentora.verify.IssuedDocuments;
 import com.rentora.report.Thumbnails;
 import com.rentora.settlement.SettlementViews.ClaimView;
 import com.rentora.settlement.SettlementViews.EventView;
@@ -63,8 +64,11 @@ public class SettlementReportService {
     private final List<PhotoRecords> photoRecords;
     private final Clock clock;
 
+    private final IssuedDocuments issued;
+
     public SettlementReportService(SettlementService settlements, TenancyAccess access, UserRepository users,
-            PhotoStorage storage, List<PhotoRecords> photoRecords, Clock clock) {
+            PhotoStorage storage, List<PhotoRecords> photoRecords, Clock clock, IssuedDocuments issued) {
+        this.issued = issued;
         this.settlements = settlements;
         this.access = access;
         this.users = users;
@@ -134,8 +138,12 @@ public class SettlementReportService {
                 pdf.paragraph("SHA-256 over the agreed totals and every deduction with the tenants' response, computed by "
                         + "Rentora at agreement. The agreed deductions can't be changed afterwards.", pdf.regular, 8, INK_FAINT);
             }
+            PdfComposer.Verification verification = issued.newVerification();
             byte[] bytes = pdf.finish("Rentora · Deposit settlement · " + view.status().name().toLowerCase(Locale.ROOT).replace('_', ' ')
-                    + " · Generated " + DATE_TIME.format(clock.instant()) + " IST");
+                    + " · Generated " + DATE_TIME.format(clock.instant()) + " IST", verification);
+            issued.record(verification, IssuedDocuments.Kind.SETTLEMENT_STATEMENT, tenancyId, userId,
+                    "Deposit settlement statement (" + view.status().name().toLowerCase(Locale.ROOT).replace('_', ' ') + ")", bytes,
+                    pdf.document().getNumberOfPages());
             String slug = property.nickname().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("(^-|-$)", "");
             return new Pdf("rentora-deposit-settlement-" + slug + "-" + FILE_DATE.format(clock.instant()) + ".pdf", bytes);
         }

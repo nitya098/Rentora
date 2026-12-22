@@ -1,25 +1,18 @@
 package com.rentora.rent;
 
-import com.rentora.auth.AuthProperties;
+import com.rentora.notify.Category;
+import com.rentora.notify.Notice;
+import com.rentora.notify.Notifier;
 import java.util.List;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.mail.MailException;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Component;
 
 @Component
-class SmtpRentMailer implements RentMailer {
+class OutboxRentMailer implements RentMailer {
 
-    private static final Logger log = LoggerFactory.getLogger(SmtpRentMailer.class);
+    private final Notifier notifier;
 
-    private final JavaMailSender mailSender;
-    private final AuthProperties properties;
-
-    SmtpRentMailer(JavaMailSender mailSender, AuthProperties properties) {
-        this.mailSender = mailSender;
-        this.properties = properties;
+    OutboxRentMailer(Notifier notifier) {
+        this.notifier = notifier;
     }
 
     @Override
@@ -83,17 +76,8 @@ class SmtpRentMailer implements RentMailer {
                 """.formatted(landlordName, propertyNickname, "  • " + String.join("\n  • ", lines), link));
     }
 
-    /** Notification emails are best-effort: a mail outage must never undo a payment. */
+    /** Written to the outbox in the caller's transaction; sent once it commits (ADR 0014). */
     private void send(String to, String subject, String body) {
-        try {
-            SimpleMailMessage message = new SimpleMailMessage();
-            message.setFrom(properties.mailFrom());
-            message.setTo(to);
-            message.setSubject(subject);
-            message.setText(body);
-            mailSender.send(message);
-        } catch (MailException e) {
-            log.warn("Could not send rent email '{}'", subject, e);
-        }
+        notifier.notify(Notice.of(to, Category.RENT, subject, body));
     }
 }

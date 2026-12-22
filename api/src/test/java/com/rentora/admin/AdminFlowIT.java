@@ -44,9 +44,10 @@ class AdminFlowIT extends IntegrationTest {
         mvc.perform(get("/api/v1/admin/system").header("Authorization", admin.bearer())).andExpect(status().isOk())
                 .andExpect(jsonPath("$.database.up").value(true))
                 .andExpect(jsonPath("$.redis.up").value(true))
-                .andExpect(jsonPath("$.schemaVersion").value("10"))
+                .andExpect(jsonPath("$.schemaVersion").value("11"))
                 .andExpect(jsonPath("$.metricsEnabled").value(true))
-                .andExpect(jsonPath("$.ai").value("Built-in reader only"));
+                .andExpect(jsonPath("$.ai").value("Built-in reader only"))
+                .andExpect(jsonPath("$.outbox.dead").isNumber());
         // Search is by email or name, and wildcards in the query are taken literally.
         mvc.perform(get("/api/v1/admin/users").param("query", user.email()).header("Authorization", admin.bearer()))
                 .andExpect(jsonPath("$.total").value(1))
