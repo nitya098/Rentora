@@ -1,0 +1,86 @@
+name: E2E
+
+# Browser tests against the real API and web app: Postgres and Redis as services, the built jar, the
+# production web build, an email catcher and a stand-in AI provider. Runs on pushes to main and on demand.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: rentora
+          POSTGRES_USER: rentora
+          POSTGRES_PASSWORD: rentora
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U rentora" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: api/pom.xml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            e2e/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet aiosmtpd
+      - name: Build the API
+        run: mvn -B -q package -DskipTests
+        working-directory: api
+      - name: Build the web app
+        run: npm ci && npm run build
+        working-directory: web
+        env:
+          API_PROXY_TARGET: http://localhost:8081
+      - run: npm ci
+        working-directory: e2e
+      - name: Start the stack
+        run: e2e/support/start-stack.sh
+      - name: Run the browser tests
+        run: npm test
+        working-directory: e2e
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+      - name: Load test (short)
+        run: node load/run.mjs
+        env:
+          STAGES: "10:15,25:15"
+          PAIRS: "5"
+          MAIL_LOG: ${{ github.workspace }}/e2e/.run/mail.log
+      - name: Keep screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-run
+          path: |
+            e2e/.run/screenshots
+            e2e/.run/logs
+            load/last-report.md
+          retention-days: 7
