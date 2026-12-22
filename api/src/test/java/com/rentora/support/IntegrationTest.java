@@ -51,6 +51,9 @@ import org.springframework.test.web.servlet.MvcResult;
 @Import({TestcontainersConfiguration.class, IntegrationTest.ClockOverride.class})
 public abstract class IntegrationTest {
 
+    protected static final String ADMIN_EMAIL = "admin@rentora.test";
+    protected static final String METRICS_TOKEN = "test-metrics-token-0123456789abcdef-0123";
+
     /** Replaces the application clock with one tests can move forward. */
     @TestConfiguration(proxyBeanMethods = false)
     static class ClockOverride {
@@ -103,6 +106,8 @@ public abstract class IntegrationTest {
         registry.add("rentora.storage.filesystem.root", root::toString);
         // Tests run the background jobs themselves, at the moments they choose.
         registry.add("rentora.jobs.enabled", () -> "false");
+        registry.add("rentora.admin.admin-emails", () -> ADMIN_EMAIL);
+        registry.add("rentora.admin.metrics-token", () -> METRICS_TOKEN);
     }
 
     @AfterEach
