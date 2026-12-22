@@ -12,9 +12,9 @@ import java.util.zip.CRC32;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 
-class ImageMetadataTest {
+public class ImageMetadataTest {
 
-    static final String GPS_MARKER = "GPS-12.9716N-77.5946E";
+    public static final String GPS_MARKER = "GPS-12.9716N-77.5946E";
 
     @Test
     void jpegExifAndCommentsGoPixelsStayIdentical() throws Exception {
@@ -112,7 +112,7 @@ class ImageMetadataTest {
     }
 
     /** Inserts an APP1 Exif segment (orientation, plus a fake GPS string) and a comment right after SOI. */
-    static byte[] withExif(byte[] jpeg, int orientation, boolean little) {
+    public static byte[] withExif(byte[] jpeg, int orientation, boolean little) {
         byte[] tiff = tiff(orientation, little, true);
         byte[] exif = concat("Exif\0\0".getBytes(StandardCharsets.ISO_8859_1), tiff);
         byte[] app1 = concat(new byte[] {(byte) 0xFF, (byte) 0xE1}, be2(exif.length + 2), exif);

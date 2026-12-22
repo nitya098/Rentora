@@ -39,6 +39,15 @@ public class User {
     @Column(name = "suspended_reason", length = 300)
     private String suspendedReason;
 
+    @Column(name = "terms_version", length = 20)
+    private String termsVersion;
+
+    @Column(name = "terms_accepted_at")
+    private Instant termsAcceptedAt;
+
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
+
     protected User() {
         // for JPA
     }
@@ -74,6 +83,39 @@ public class User {
         this.suspendedAt = null;
         this.suspendedReason = null;
         this.updatedAt = now;
+    }
+
+    public void acceptTerms(String version, Instant now) {
+        this.termsVersion = version;
+        this.termsAcceptedAt = now;
+        this.updatedAt = now;
+    }
+
+    /** Erases the personal data on the account; what others share with it (tenancy records) stays. */
+    public void anonymise(Instant now) {
+        this.email = "deleted-" + id + "@deleted.rentora.invalid";
+        this.displayName = DELETED_NAME;
+        this.lastLoginAt = null;
+        this.deletedAt = now;
+        this.updatedAt = now;
+    }
+
+    public static final String DELETED_NAME = "Deleted user";
+
+    public boolean isDeleted() {
+        return deletedAt != null;
+    }
+
+    public String getTermsVersion() {
+        return termsVersion;
+    }
+
+    public Instant getTermsAcceptedAt() {
+        return termsAcceptedAt;
+    }
+
+    public Instant getDeletedAt() {
+        return deletedAt;
     }
 
     public boolean isSuspended() {

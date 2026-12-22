@@ -4,7 +4,9 @@
  * applied first, so the stored image looks the same as on the phone. iPhone HEIC photos decode in Safari
  * and come out as JPEG.
  *
- * If the browser can't decode the file, the original is uploaded unchanged and the server decides.
+ * If the browser can't decode the file, or re-encoding wouldn't make it smaller, the original is uploaded
+ * unchanged. That's safe for privacy: the server strips location, device and other metadata from every
+ * upload before storing it.
  */
 export async function compressPhoto(file: File, maxSide = 2048, quality = 0.85): Promise<Blob> {
   if (typeof createImageBitmap !== "function") return file;

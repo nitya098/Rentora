@@ -10,7 +10,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /**
- * Which accounts are suspended, for the per-request access-token check. Reloaded from the database at most
+ * Which accounts are suspended or deleted, for the per-request access-token check. Reloaded from the database at most
  * every {@link #MAX_AGE}, so a suspension made on another API instance applies within that time without a
  * database query on every request. Access tokens live 15 minutes; this closes that window to 30 seconds.
  */
@@ -59,7 +59,7 @@ public class SuspendedUsers {
     }
 
     private void load() {
-        suspended = Set.copyOf(new HashSet<>(jdbc.sql("SELECT id FROM users WHERE suspended_at IS NOT NULL").query(UUID.class).list()));
+        suspended = Set.copyOf(new HashSet<>(jdbc.sql("SELECT id FROM users WHERE suspended_at IS NOT NULL OR deleted_at IS NOT NULL").query(UUID.class).list()));
         loadedAt = clock.instant();
     }
 }

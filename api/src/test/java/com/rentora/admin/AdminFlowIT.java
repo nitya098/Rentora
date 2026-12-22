@@ -44,7 +44,7 @@ class AdminFlowIT extends IntegrationTest {
         mvc.perform(get("/api/v1/admin/system").header("Authorization", admin.bearer())).andExpect(status().isOk())
                 .andExpect(jsonPath("$.database.up").value(true))
                 .andExpect(jsonPath("$.redis.up").value(true))
-                .andExpect(jsonPath("$.schemaVersion").value("11"))
+                .andExpect(jsonPath("$.schemaVersion").value("12"))
                 .andExpect(jsonPath("$.metricsEnabled").value(true))
                 .andExpect(jsonPath("$.ai").value("Built-in reader only"))
                 .andExpect(jsonPath("$.outbox.dead").isNumber());
