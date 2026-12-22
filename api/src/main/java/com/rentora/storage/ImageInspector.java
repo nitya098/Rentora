@@ -1,4 +1,4 @@
-package com.rentora.inspection;
+package com.rentora.storage;
 
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
@@ -10,13 +10,13 @@ import javax.imageio.ImageIO;
  * Decides what an upload really is from its first bytes ("magic numbers"), ignoring the file name and the
  * Content-Type header, which the client controls. Only JPEG, PNG and WebP are accepted.
  */
-final class ImageInspector {
+public final class ImageInspector {
 
-    record ImageInfo(String contentType, String extension, Integer width, Integer height) {}
+    public record ImageInfo(String contentType, String extension, Integer width, Integer height) {}
 
     private ImageInspector() {}
 
-    static Optional<ImageInfo> inspect(byte[] bytes) {
+    public static Optional<ImageInfo> inspect(byte[] bytes) {
         if (bytes.length < 12) {
             return Optional.empty();
         }

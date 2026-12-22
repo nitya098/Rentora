@@ -103,7 +103,7 @@ class InspectionFlowIT extends IntegrationTest {
 
         MvcResult uploaded = upload(asha, tenancy, inspection, item, jpeg, "IMG_0001.jpg")
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.sha256").value(PhotoService.sha256(jpeg)))
+                .andExpect(jsonPath("$.sha256").value(com.rentora.storage.PhotoUploads.sha256(jpeg)))
                 .andExpect(jsonPath("$.sizeBytes").value(jpeg.length))
                 .andExpect(jsonPath("$.width").value(40))
                 .andExpect(jsonPath("$.receivedAt").exists())
@@ -116,7 +116,7 @@ class InspectionFlowIT extends IntegrationTest {
         mvc.perform(get(url))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Type", "image/jpeg"))
-                .andExpect(header().string("ETag", "\"" + PhotoService.sha256(jpeg) + "\""))
+                .andExpect(header().string("ETag", "\"" + com.rentora.storage.PhotoUploads.sha256(jpeg) + "\""))
                 .andExpect(content().bytes(jpeg));
 
         // Tampered or missing signatures get a plain 404.
@@ -125,7 +125,7 @@ class InspectionFlowIT extends IntegrationTest {
 
         mvc.perform(get(base(tenancy) + "/" + inspection).header("Authorization", asha.bearer()))
                 .andExpect(jsonPath("$.summary.photoCount").value(1))
-                .andExpect(jsonPath("$.rooms[0].items[0].photos[0].sha256").value(PhotoService.sha256(jpeg)));
+                .andExpect(jsonPath("$.rooms[0].items[0].photos[0].sha256").value(com.rentora.storage.PhotoUploads.sha256(jpeg)));
     }
 
     @Test

@@ -2,9 +2,10 @@ package com.rentora.inspection;
 
 import com.rentora.audit.AuditLog;
 import com.rentora.common.web.ApiException;
-import com.rentora.inspection.ImageInspector.ImageInfo;
 import com.rentora.inspection.InspectionViews.PhotoView;
+import com.rentora.storage.PhotoRecords;
 import com.rentora.storage.PhotoStorage;
+import com.rentora.storage.PhotoUploads;
 import com.rentora.storage.SignedPhotoLinks;
 import java.io.IOException;
 import java.io.InputStream;
@@ -33,7 +34,6 @@ public class PhotoService {
 
     private static final Logger log = LoggerFactory.getLogger(PhotoService.class);
 
-    static final long MAX_BYTES = 10L * 1024 * 1024;
     static final int MAX_PHOTOS_PER_ITEM = 12;
 
     private final InspectionService inspections;
@@ -43,9 +43,14 @@ public class PhotoService {
     private final SignedPhotoLinks links;
     private final AuditLog audit;
     private final Clock clock;
+    private final PhotoUploads uploads;
+    private final java.util.List<PhotoRecords> records;
 
     public PhotoService(InspectionService inspections, InspectionPhotoRepository photos, InspectionMapper mapper,
-            PhotoStorage storage, SignedPhotoLinks links, AuditLog audit, Clock clock) {
+            PhotoStorage storage, SignedPhotoLinks links, AuditLog audit, Clock clock, PhotoUploads uploads,
+            java.util.List<PhotoRecords> records) {
+        this.uploads = uploads;
+        this.records = records;
         this.inspections = inspections;
         this.photos = photos;
         this.mapper = mapper;
@@ -69,20 +74,10 @@ public class PhotoService {
                     "An item can have at most " + MAX_PHOTOS_PER_ITEM + " photos.");
         }
 
-        byte[] bytes = read(file);
-        ImageInfo info = ImageInspector.inspect(bytes)
-                .orElseThrow(() -> new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Unsupported file",
-                        "Upload a JPEG, PNG or WebP photo."));
-
-        UUID photoId = UUID.randomUUID();
-        String key = "inspections/%s/%s.%s".formatted(inspection.getId(), photoId, info.extension());
+        PhotoUploads.Stored stored = uploads.store("inspections/" + inspection.getId(), file);
         Instant now = clock.instant();
-        storage.put(key, bytes, info.contentType());
-        // If the database write fails after this point, remove the stored file so nothing is orphaned.
-        deleteFromStorageIfRolledBack(key);
-
-        InspectionPhoto photo = item.addPhoto(new InspectionPhoto(photoId, item, userId, key, info.contentType(),
-                bytes.length, sha256(bytes), info.width(), info.height(), now, purpose));
+        InspectionPhoto photo = item.addPhoto(new InspectionPhoto(stored.id(), item, userId, stored.key(),
+                stored.contentType(), stored.sizeBytes(), stored.sha256(), stored.width(), stored.height(), now, purpose));
         photos.save(photo);
         if (purpose == PhotoPurpose.RECORD) {
             inspection.touch(now);
@@ -126,16 +121,19 @@ public class PhotoService {
         });
     }
 
-    /** Serves a photo for a signed, unexpired link. Anything else gets a plain 404. */
+    /** Serves a photo (of any feature) for a signed, unexpired link. Anything else gets a plain 404. */
     @Transactional(readOnly = true)
     public StoredPhoto open(UUID photoId, long expires, String signature) {
         if (!links.isValid(photoId, expires, signature)) {
             throw notFound();
         }
-        InspectionPhoto photo = photos.findById(photoId).orElseThrow(PhotoService::notFound);
+        PhotoRecords.PhotoRecord photo = records.stream()
+                .map(r -> r.find(photoId))
+                .flatMap(java.util.Optional::stream)
+                .findFirst()
+                .orElseThrow(PhotoService::notFound);
         try {
-            return new StoredPhoto(storage.open(photo.getStorageKey()), photo.getContentType(), photo.getSizeBytes(),
-                    photo.getSha256());
+            return new StoredPhoto(storage.open(photo.storageKey()), photo.contentType(), photo.sizeBytes(), photo.sha256());
         } catch (PhotoStorage.StoredObjectNotFoundException e) {
             log.error("Photo {} is in the database but missing from storage", photoId);
             throw notFound();
@@ -143,43 +141,6 @@ public class PhotoService {
     }
 
     public record StoredPhoto(InputStream content, String contentType, long sizeBytes, String sha256) {}
-
-    private void deleteFromStorageIfRolledBack(String key) {
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCompletion(int status) {
-                if (status != STATUS_COMMITTED) {
-                    try {
-                        storage.delete(key);
-                    } catch (RuntimeException e) {
-                        log.warn("Could not clean up orphaned photo {}", key, e);
-                    }
-                }
-            }
-        });
-    }
-
-    private static byte[] read(MultipartFile file) {
-        if (file == null || file.isEmpty()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "No file", "Choose a photo to upload.");
-        }
-        if (file.getSize() > MAX_BYTES) {
-            throw new ApiException(HttpStatus.CONTENT_TOO_LARGE, "Photo too large", "Photos can be at most 10 MB.");
-        }
-        try {
-            return file.getBytes();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
-
-    static String sha256(byte[] bytes) {
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
-    }
 
     private static ApiException notFound() {
         return new ApiException(HttpStatus.NOT_FOUND, "Photo not found", "This photo link is invalid or has expired.");

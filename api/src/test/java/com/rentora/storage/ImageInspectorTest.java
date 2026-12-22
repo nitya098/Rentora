@@ -1,4 +1,6 @@
-package com.rentora.inspection;
+package com.rentora.storage;
+
+import com.rentora.inspection.TestImages;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
