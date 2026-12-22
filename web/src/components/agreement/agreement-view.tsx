@@ -133,11 +133,12 @@ function PrivacyNote({ agreement }: { agreement: Agreement }) {
   );
 }
 
-function PdfPicker({ base, onChange, label, variant = "primary" }: {
+function PdfPicker({ base, onChange, label, variant = "primary", size = "md" }: {
   base: string;
   onChange: (a: Agreement) => void;
   label: string;
   variant?: "primary" | "secondary";
+  size?: "md" | "sm";
 }) {
   const { api } = useAuth();
   const input = useRef<HTMLInputElement>(null);
@@ -168,7 +169,7 @@ function PdfPicker({ base, onChange, label, variant = "primary" }: {
   return (
     <div className="space-y-2">
       <input ref={input} type="file" accept="application/pdf,.pdf" className="sr-only" aria-label={label} onChange={pick} tabIndex={-1} />
-      <Button variant={variant} loading={pending} onClick={() => input.current?.click()}>
+      <Button variant={variant} size={size} loading={pending} onClick={() => input.current?.click()}>
         {pending ? "Reading the PDF" : label}
       </Button>
       {error && <Alert tone="danger">{error}</Alert>}
@@ -272,7 +273,7 @@ function DocumentBar({ base, agreement, onChange }: { base: string; agreement: A
               Download
             </Button>
           )}
-          {agreement.actions.upload && <PdfPicker base={base} onChange={onChange} label="Replace" variant="secondary" />}
+          {agreement.actions.upload && <PdfPicker base={base} onChange={onChange} label="Replace" variant="secondary" size="sm" />}
           {agreement.actions.delete &&
             (confirming ? (
               <>
