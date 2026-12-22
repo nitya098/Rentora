@@ -82,7 +82,8 @@ public class InspectionReportService {
         this.clock = clock;
     }
 
-    public record Report(String filename, byte[] bytes) {}
+    /** {@code code} is the verification code printed on the PDF. */
+    public record Report(String filename, byte[] bytes, String code) {}
 
     @Transactional(readOnly = true)
     public Report generate(UUID tenancyId, UUID inspectionId, UUID userId) {
@@ -132,7 +133,7 @@ public class InspectionReportService {
             String slug = property.nickname().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("(^-|-$)", "");
             String filename = "rentora-" + kind + "-" + (slug.isEmpty() ? "inspection" : slug) + (locked ? "" : "-draft") + "-"
                     + LocalDate.ofInstant(clock.instant(), IST) + ".pdf";
-            return new Report(filename, bytes);
+            return new Report(filename, bytes, verification.code());
         }
     }
 

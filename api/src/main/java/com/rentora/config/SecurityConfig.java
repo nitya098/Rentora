@@ -90,7 +90,7 @@ public class SecurityConfig {
         cors.setAllowedOrigins(properties.cors().allowedOrigins());
         cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         cors.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Rentora-Client", RequestIdFilter.HEADER));
-        cors.setExposedHeaders(List.of(RequestIdFilter.HEADER, "Retry-After"));
+        cors.setExposedHeaders(List.of(RequestIdFilter.HEADER, "Retry-After", "Content-Disposition", com.rentora.rent.RentController.DOCUMENT_CODE));
         cors.setAllowCredentials(true);
         cors.setMaxAge(3600L);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

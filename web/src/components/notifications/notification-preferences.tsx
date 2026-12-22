@@ -49,7 +49,7 @@ export function NotificationPreferences() {
                   onClick={() => void toggle(p)}
                   className={`relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-50 ${p.email ? "bg-sage-600" : "bg-line"}`}
                 >
-                  <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-transform ${p.email ? "translate-x-5.5" : "translate-x-0.5"}`} />
+                  <span className={`absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow transition-transform ${p.email ? "translate-x-5" : "translate-x-0"}`} />
                   <span className="sr-only">{p.email ? "Email on" : "Email off"}</span>
                 </button>
               </li>

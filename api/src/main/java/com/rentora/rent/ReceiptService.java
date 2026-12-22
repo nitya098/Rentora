@@ -61,7 +61,8 @@ public class ReceiptService {
         this.clock = clock;
     }
 
-    public record ReceiptPdf(String filename, byte[] bytes) {}
+    /** {@code code} is the verification code printed on the PDF. */
+    public record ReceiptPdf(String filename, byte[] bytes, String code) {}
 
     @Transactional(readOnly = true)
     public ReceiptPdf render(UUID tenancyId, UUID paymentId, UUID userId) {
@@ -135,7 +136,7 @@ public class ReceiptService {
                     + DATE_TIME.format(clock.instant()) + " IST", verification);
             issued.record(verification, IssuedDocuments.Kind.RENT_RECEIPT, tenancyId, userId,
                     "Rent receipt " + receipt.getNumber() + (voided ? " (voided)" : ""), bytes, pdf.document().getNumberOfPages());
-            return new ReceiptPdf("rentora-receipt-" + receipt.getNumber().toLowerCase(Locale.ROOT) + ".pdf", bytes);
+            return new ReceiptPdf("rentora-receipt-" + receipt.getNumber().toLowerCase(Locale.ROOT) + ".pdf", bytes, verification.code());
         }
     }
 

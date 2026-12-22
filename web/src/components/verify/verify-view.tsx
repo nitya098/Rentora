@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Alert, Badge } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -58,7 +58,8 @@ export function VerifyStart() {
 type Check = { state: "idle" } | { state: "checking"; name: string } | { state: "match"; name: string } | { state: "mismatch"; name: string; hash: string };
 
 /** What Rentora issued under a code, and an in-browser check of a copy. */
-export function VerifyResult({ code }: { code: string }) {
+export function VerifyResult() {
+  const { code } = useParams<{ code: string }>();
   const [doc, setDoc] = useState<VerifiedDocument | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [check, setCheck] = useState<Check>({ state: "idle" });

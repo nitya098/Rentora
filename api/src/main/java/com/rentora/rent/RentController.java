@@ -33,6 +33,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/tenancies/{tenancyId}/rent")
 public class RentController {
 
+    /** Response header with the verification code printed on a downloaded PDF (see /verify). */
+    public static final String DOCUMENT_CODE = "X-Rentora-Document-Code";
+
     private final RentService rent;
     private final PaymentService payments;
     private final ReceiptService receipts;
@@ -103,6 +106,7 @@ public class RentController {
                 .contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(pdf.filename()).build().toString())
                 .cacheControl(CacheControl.noStore())
+                .header(DOCUMENT_CODE, pdf.code())
                 .body(pdf.bytes());
     }
 }

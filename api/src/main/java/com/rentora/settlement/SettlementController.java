@@ -120,6 +120,7 @@ public class SettlementController {
                 .contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(pdf.filename()).build().toString())
                 .cacheControl(CacheControl.noStore())
+                .header(com.rentora.rent.RentController.DOCUMENT_CODE, pdf.code())
                 .body(pdf.bytes());
     }
 }

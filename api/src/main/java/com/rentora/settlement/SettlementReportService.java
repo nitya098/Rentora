@@ -77,7 +77,8 @@ public class SettlementReportService {
         this.clock = clock;
     }
 
-    public record Pdf(String filename, byte[] bytes) {}
+    /** {@code code} is the verification code printed on the PDF. */
+    public record Pdf(String filename, byte[] bytes, String code) {}
 
     @Transactional
     public Pdf render(UUID tenancyId, UUID userId) {
@@ -145,7 +146,7 @@ public class SettlementReportService {
                     "Deposit settlement statement (" + view.status().name().toLowerCase(Locale.ROOT).replace('_', ' ') + ")", bytes,
                     pdf.document().getNumberOfPages());
             String slug = property.nickname().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("(^-|-$)", "");
-            return new Pdf("rentora-deposit-settlement-" + slug + "-" + FILE_DATE.format(clock.instant()) + ".pdf", bytes);
+            return new Pdf("rentora-deposit-settlement-" + slug + "-" + FILE_DATE.format(clock.instant()) + ".pdf", bytes, verification.code());
         }
     }
 

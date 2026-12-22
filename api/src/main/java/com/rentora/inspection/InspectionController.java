@@ -149,6 +149,7 @@ public class InspectionController {
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.attachment().filename(report.filename()).build().toString())
                 .cacheControl(CacheControl.noStore())
+                .header(com.rentora.rent.RentController.DOCUMENT_CODE, report.code())
                 .body(report.bytes());
     }
 

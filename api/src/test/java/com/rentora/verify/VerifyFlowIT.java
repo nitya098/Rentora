@@ -47,8 +47,10 @@ class VerifyFlowIT extends IntegrationTest {
                 .header("Authorization", asha.bearer()).contentType(MediaType.APPLICATION_JSON).content("{\"type\":\"MOVE_IN\"}"))
                 .andExpect(status().isCreated()).andReturn()), "$.summary.id");
 
-        byte[] pdf = mvc.perform(get("/api/v1/tenancies/" + tenancy + "/inspections/" + inspection + "/report.pdf")
-                .header("Authorization", asha.bearer())).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        var response = mvc.perform(get("/api/v1/tenancies/" + tenancy + "/inspections/" + inspection + "/report.pdf")
+                .header("Authorization", asha.bearer())).andExpect(status().isOk()).andReturn().getResponse();
+        byte[] pdf = response.getContentAsByteArray();
+        String headerCode = response.getHeader("X-Rentora-Document-Code");
         String text;
         try (PDDocument document = Loader.loadPDF(pdf)) {
             text = new PDFTextStripper().getText(document);
@@ -56,6 +58,7 @@ class VerifyFlowIT extends IntegrationTest {
         Matcher m = Pattern.compile("Verify ([0-9A-Z]{4})-([0-9A-Z]{4})-([0-9A-Z]{4})").matcher(text);
         assertThat(m.find()).as(text).isTrue();
         String code = m.group(1) + m.group(2) + m.group(3);
+        assertThat(headerCode).isEqualTo(code);
         assertThat(text).contains("CHECK THIS COPY IS GENUINE").contains("/verify/" + code);
 
         // Anyone can look it up, without signing in, typing it however they like.
