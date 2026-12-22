@@ -27,6 +27,8 @@ const nextConfig: NextConfig = {
     ];
   },
   // Self-contained server bundle for Docker and Render deployments.
+  // Explaining an agreement with an AI model can take most of a minute; the default proxy timeout is 30 s.
+  experimental: { proxyTimeout: 120_000 },
   output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
