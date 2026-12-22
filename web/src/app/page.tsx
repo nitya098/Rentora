@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Badge } from "@/components/ui/alert";
 import { ButtonLink } from "@/components/ui/button";
 import { Logo } from "@/components/ui/logo";
@@ -72,6 +73,11 @@ export default function LandingPage() {
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-ink-faint sm:px-8">
           <span>© Rentora</span>
           <span>Rentora is not a legal service and does not hold deposits.</span>
+          <nav aria-label="Legal" className="flex gap-5">
+            <Link href="/privacy" className="hover:text-ink">Privacy</Link>
+            <Link href="/terms" className="hover:text-ink">Terms</Link>
+            <Link href="/verify" className="hover:text-ink">Verify a document</Link>
+          </nav>
         </div>
       </footer>
     </div>

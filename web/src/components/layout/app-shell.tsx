@@ -7,12 +7,14 @@ import { Logo } from "@/components/ui/logo";
 import { useAuth } from "@/lib/auth/auth-context";
 import { cn } from "@/lib/cn";
 import { NotificationBell } from "@/components/notifications/notification-bell";
+import { TermsGate } from "@/components/legal/terms-gate";
 
 const NAV = [{ href: "/app", label: "Home", exact: true }];
 
 /** Signed-in chrome: top bar with navigation and account menu, centered content column. */
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const { user } = useAuth();
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <header className="sticky top-0 z-20 border-b border-line bg-ivory/90 backdrop-blur supports-[backdrop-filter]:bg-ivory/75">
@@ -42,7 +44,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:px-8 sm:py-12">{children}</main>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:px-8 sm:py-12">
+        {user && !user.termsAccepted ? <TermsGate /> : children}
+      </main>
     </div>
   );
 }

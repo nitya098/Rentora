@@ -5,6 +5,11 @@ export type User = {
   createdAt: string;
   /** Can open the admin panel. */
   admin?: boolean;
+  /** Accepted the terms and privacy notice currently in force. */
+  termsAccepted: boolean;
+  termsVersion: string | null;
+  termsAcceptedAt: string | null;
+  currentTermsVersion: string;
 };
 
 export type Session = {

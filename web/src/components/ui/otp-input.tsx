@@ -12,6 +12,8 @@ type OtpInputProps = {
   invalid?: boolean;
   autoFocus?: boolean;
   describedBy?: string;
+  /** Accessible name of the group of boxes. */
+  label?: string;
 };
 
 /**
@@ -27,6 +29,7 @@ export function OtpInput({
   invalid,
   autoFocus,
   describedBy,
+  label = "Login code",
 }: OtpInputProps) {
   const refs = useRef<Array<HTMLInputElement | null>>([]);
   const digits = Array.from({ length }, (_, i) => value[i] ?? "");
@@ -62,7 +65,7 @@ export function OtpInput({
   }
 
   return (
-    <div className="flex gap-2 sm:gap-3" role="group" aria-label="Login code" aria-describedby={describedBy}>
+    <div className="flex gap-2 sm:gap-3" role="group" aria-label={label} aria-describedby={describedBy}>
       {digits.map((digit, index) => (
         <input
           key={index}

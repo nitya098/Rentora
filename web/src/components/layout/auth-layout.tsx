@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/ui/logo";
 
@@ -10,7 +11,11 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         <div className="flex flex-1 items-center justify-center py-12">
           <div className="w-full max-w-sm">{children}</div>
         </div>
-        <p className="text-xs text-ink-faint">Rentora records your deposit. It never holds your money.</p>
+        <p className="text-xs text-ink-faint">
+          Rentora records your deposit. It never holds your money. ·{" "}
+          <Link href="/privacy" className="underline-offset-2 hover:text-ink hover:underline">Privacy</Link> ·{" "}
+          <Link href="/terms" className="underline-offset-2 hover:text-ink hover:underline">Terms</Link>
+        </p>
       </div>
       <aside className="relative hidden overflow-hidden border-l border-line bg-parchment lg:flex lg:flex-col lg:justify-end lg:p-14">
         <LedgerLines />
