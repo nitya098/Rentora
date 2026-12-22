@@ -122,6 +122,7 @@ rentora:
     model: ${RENTORA_AI_MODEL:}
     timeout: ${RENTORA_AI_TIMEOUT:90s}
     reasoning-effort: ${RENTORA_AI_REASONING_EFFORT:}
+    json-mode: ${RENTORA_AI_JSON_MODE:true}
   jobs:
     # Daily rent job (charges and reminders, 9:00 India time) and payment reconciliation.
     enabled: ${RENTORA_JOBS_ENABLED:true}

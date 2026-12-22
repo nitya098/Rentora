@@ -73,3 +73,11 @@ services:
         sync: false
       - key: RAZORPAY_WEBHOOK_SECRET
         sync: false
+      # Agreement explainer. NONE uses Rentora's built-in reader only; set OPENAI_COMPATIBLE plus a key
+      # and model to add an AI reading (docs/deploy.md).
+      - key: RENTORA_AI_PROVIDER
+        value: NONE
+      - key: RENTORA_AI_API_KEY
+        sync: false
+      - key: RENTORA_AI_MODEL
+        sync: false

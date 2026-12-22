@@ -64,6 +64,17 @@ The API starts with online payments **disabled**; rent tracking, offline payment
 3. On Render set `RENTORA_PAYMENTS_GATEWAY=RAZORPAY`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET`, and redeploy. The log line `Online payments: Razorpay (test mode)` confirms it.
 4. Pay with Razorpay's test cards or test UPI ID (`success@razorpay`). No real money moves. Live keys (`rzp_live_…`) are refused by design.
 
+### Agreement explainer with AI (optional): Google Gemini
+
+Without this, agreements are explained by Rentora's built-in reader, which never sends text anywhere.
+
+1. Create an API key in Google AI Studio. Check its current free-tier limits and data-use terms, and tell your users which provider reads their agreement (the app shows the provider name before anything is sent).
+2. On Render set `RENTORA_AI_PROVIDER=OPENAI_COMPATIBLE`, `RENTORA_AI_API_KEY` and `RENTORA_AI_MODEL` (a current Gemini Flash model name from the Gemini docs), and redeploy. The log line `Agreement explainer: Google Gemini model …` confirms it.
+3. Another provider: also set `RENTORA_AI_BASE_URL` (any `https` OpenAI-style API) and `RENTORA_AI_PROVIDER_NAME`. If it rejects `response_format`, set `RENTORA_AI_JSON_MODE=false`.
+4. Before relying on a model, score it on the evaluation set: `RENTORA_EVAL_AI_API_KEY=… RENTORA_EVAL_AI_MODEL=… mvn test -Dtest=LiveAiEvalTest` (see docs/agreement-explainer.md).
+
+Explanations are limited to 10 per tenancy per day and questions to 30 per user per day (`rentora.ai.analyses-per-day`, `questions-per-day`). If the provider fails or times out, users get the built-in reading with a note.
+
 ## 6. Web: Vercel
 
 1. **Add New → Project**, import the repository, and set **Root Directory** to `web`.
@@ -82,6 +93,7 @@ The API starts with online payments **disabled**; rent tracking, offline payment
 - [ ] Repairs tab: as the tenant, report a repair with a photo; as the landlord, acknowledge it and mark it fixed; confirm as the tenant.
 - [ ] Move-out tab: give notice; the Rent tab shows the last day and a part-month charge. Withdraw it again.
 - [ ] Deposit tab (after a locked move-out): as the landlord, add a deduction linked to a worse item and send it; dispute it as the tenant with a counter-offer; meet it; record and confirm the refund. The tenancy shows **Ended**.
+- [ ] Agreement tab: upload a text PDF of an agreement and press **Explain it**; points cite clauses (C1, C2…) and a term you recorded differently in Rentora shows **Differs**. Ask a question.
 - [ ] With Razorpay test keys: as the tenant, pay online with a test card; the payment shows **Paid** with a receipt.
 
 ## Operating notes

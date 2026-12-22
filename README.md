@@ -13,7 +13,7 @@ In Indian cities, and Bengaluru in particular, tenants often lose a large part o
 | Stage | Feature |
 |---|---|
 | Setup | Landlord and tenant both confirm the property, rent, deposit and dates |
-| Agreement | Upload the rental agreement; AI extracts key terms and explains clauses with citations |
+| Agreement | Upload the rental agreement; key terms and risky clauses explained in plain English, each cited and checked against the text, and compared with what both sides recorded |
 | Move-in | Guided room-by-room inspection with photos; both sides accept or dispute each item; report is locked |
 | During the stay | Rent payments (online or recorded) with receipts and reminders, a shared double-entry ledger, and repair tickets |
 | Move-out | Same checklist again, with before/after photos side by side |
@@ -32,7 +32,7 @@ api/   Spring Boot 4.2 on Java 21 (modular monolith)
   ├── PostgreSQL 17   (system of record, Flyway migrations)
   ├── Redis           (rate limits)
   ├── Photo storage   (local disk, or S3-compatible such as Cloudflare R2)
-  └── LLM provider    (agreement explainer, swappable)       — M8
+  └── LLM provider    (optional; any OpenAI-compatible API, e.g. Gemini)
 ```
 
 Design decisions are recorded in [`docs/adr`](docs/adr).
@@ -204,6 +204,20 @@ At agreement, deductions become charges and the deposit is set against everythin
 
 Locally, online payments use a **simulated gateway** that signs results and webhooks exactly like Razorpay, so no account is needed. Every money event is a balanced, append-only double-entry journal entry. Reasoning: [ADR 0009](docs/adr/0009-rent-ledger-and-payments.md).
 
+### Agreement explainer (M8)
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/v1/tenancies/{id}/agreement` | The agreement's clauses, the latest explanation, the comparison with Rentora's terms, and your questions |
+| `POST …/agreement` (multipart `file`) | Upload a PDF (text PDFs up to 10 MB and 60 pages; scans and password-protected files are refused) |
+| `POST …/agreement/text` | Or paste the text `{ title?, text }` |
+| `DELETE …/agreement` | The uploader removes it (either party can replace it) |
+| `POST …/agreement/analysis` | Explain it: summary, key terms, watch-outs and gaps, each citing clauses `[C3]` |
+| `POST …/agreement/questions` | `{ question }`, answered only from the most relevant clauses |
+| `GET …/agreement/file` | The original PDF |
+
+A built-in reader (pattern rules, no network) always runs. With `RENTORA_AI_PROVIDER=OPENAI_COMPATIBLE`, an AI model's reading is added. Before the text leaves Rentora, ID numbers, phone numbers and emails are removed. Every quote and number the model gives is checked against the clause it cites, and anything that can't be confirmed is labelled as such. Measured on a labelled evaluation set: [docs/agreement-explainer.md](docs/agreement-explainer.md). Reasoning: [ADR 0012](docs/adr/0012-agreement-explainer.md).
+
 ### Design system
 
 The web app uses the **Calm Ledger** theme: warm ivory paper, deep navy ink, muted sage accents, Fraunces for display type and Inter for UI text (both self-hosted via Fontsource). Tokens live in `web/src/app/globals.css`; shared components in `web/src/components/ui`.
@@ -229,6 +243,9 @@ Local defaults need no setup. A deployed environment must set at least:
 | `RENTORA_STORAGE_TYPE` | `filesystem` (default, uses `RENTORA_STORAGE_ROOT`) or `s3` |
 | `RENTORA_PAYMENTS_GATEWAY` | `SIMULATED` (local default), `RAZORPAY` or `DISABLED` (production default) |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Razorpay test-mode keys and webhook secret (live keys are refused) |
+| `RENTORA_AI_PROVIDER` | `NONE` (default: built-in reader only) or `OPENAI_COMPATIBLE` |
+| `RENTORA_AI_API_KEY`, `RENTORA_AI_MODEL` | Required with an AI provider, e.g. a Google AI Studio key and a Gemini Flash model |
+| `RENTORA_AI_BASE_URL`, `RENTORA_AI_PROVIDER_NAME` | Defaults to Gemini's OpenAI-compatible endpoint and "Google Gemini"; any `https` OpenAI-style API works |
 | `RENTORA_JOBS_ENABLED` | Daily rent job and payment reconciliation (default `true`) |
 | `RENTORA_S3_ENDPOINT`, `RENTORA_S3_BUCKET`, `RENTORA_S3_ACCESS_KEY`, `RENTORA_S3_SECRET_KEY`, `RENTORA_S3_REGION` | S3-compatible storage, e.g. Cloudflare R2 (`region` = `auto`). Keep the bucket private |
 
@@ -264,7 +281,7 @@ cd api; mvn verify
 | **M5** Rent & ledger | Razorpay test payments, webhooks, double-entry ledger, receipts, reminders | ✅ `v1.1` |
 | **M6** Repairs & move-out | Repair tickets, notice to vacate, move-out inspection compared with move-in | ✅ `v1.2` |
 | **M7** Claims & settlement | Deductions with evidence, negotiation, ledger posting, refund, statement PDF | ✅ `v1.3` |
-| **M8** AI agreement explainer | Term extraction, cited explanations, evaluation set | |
+| **M8** AI agreement explainer | Term extraction, cited and verified explanations, comparison with recorded terms, evaluation set | ✅ `v1.4` |
 | **M9** Production hardening | Security and load tests, monitoring, admin panel | |
 
 ## Deploying

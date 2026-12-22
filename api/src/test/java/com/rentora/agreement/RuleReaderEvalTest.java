@@ -32,7 +32,11 @@ class RuleReaderEvalTest {
         AgreementEval.Report report = AgreementEval.run("Built-in reader, held-out set", AgreementEval.load("held-out"),
                 clauses -> AgreementExplainer.verify(RuleReader.read(clauses), clauses));
         write("rules-held-out.md", report);
-        System.out.println(report.markdown());
+        // Misses are expected here (that's what the AI reading is for); wrong or invented values are not.
+        assertThat(report.totals().wrong()).as(report.markdown()).isZero();
+        assertThat(report.totals().invented()).as(report.markdown()).isZero();
+        assertThat(report.totals().termAccuracy()).as(report.markdown()).isGreaterThanOrEqualTo(0.9);
+        assertThat(report.totals().citationAccuracy()).as(report.markdown()).isEqualTo(1.0);
     }
 
     static void write(String name, AgreementEval.Report report) throws Exception {
