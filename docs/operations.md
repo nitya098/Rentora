@@ -1,0 +1,79 @@
+# Operations runbook
+
+What to watch, where to look, and what to do when something goes wrong. Deployment itself is in
+[deploy.md](deploy.md).
+
+## Health and status
+
+| Where | What it tells you |
+|---|---|
+| `GET /actuator/health/readiness` | `UP` when the API is ready to serve requests. Use it for uptime checks (the admin panel shows database and Redis separately) |
+| `GET /actuator/health/liveness` | The process is alive (restart it if not) |
+| `/app/admin` (administrators) | Database and Redis latency, schema version, payment/AI/storage modes, jobs, usage counts, stuck payments |
+| `GET /actuator/prometheus` | All metrics, with `Authorization: Bearer $RENTORA_METRICS_TOKEN` |
+| Logs (JSON in `prod`) | Every line has the request ID that the client received in `X-Request-Id` |
+
+## Metrics
+
+Scrape `/actuator/prometheus` every 60 s. Grafana Cloud's free tier can do this with a "Metrics endpoint"
+integration: bearer-token auth, using the token above. The built-in metrics cover HTTP (`http_server_requests_seconds`,
+by URI template and status), the JVM, the Hikari pool (`hikaricp_connections_*`) and the system.
+
+Rentora's own:
+
+| Metric | Labels | Meaning |
+|---|---|---|
+| `rentora_logins_total` | `result` = success, wrong_code, suspended | Login code checks |
+| `rentora_payment_webhooks_total` | `outcome` = applied, ignored, duplicate, invalid_signature | Razorpay webhooks |
+| `rentora_payments_settled_total`, `…_rupees_total` | `method` | Rent payments settled |
+| `rentora_agreement_requests_seconds` | `kind`, `engine`, `outcome` = ok, fallback | Explanations and questions |
+| `rentora_ai_tokens_total` | `type` = prompt, completion | AI usage, for cost |
+| `rentora_jobs_seconds` | `job`, `outcome` | Background jobs |
+| `rentora_jobs_last_success_seconds` | `job` | When each job last succeeded (Unix time) |
+
+### Suggested alerts
+
+| Alert | Condition (PromQL sketch) | First steps |
+|---|---|---|
+| API errors | `sum(rate(http_server_requests_seconds_count{status=~"5.."}[5m])) / sum(rate(http_server_requests_seconds_count[5m])) > 0.02` | Search the logs for `ERROR`; take the request ID from a failing response |
+| Slow API | p95 of `http_server_requests_seconds` > 1 s for 10 min | Check `hikaricp_connections_pending`, database CPU, recent deploys |
+| Connection pool starved | `hikaricp_connections_pending > 0` for 5 min | Raise `DATABASE_POOL_SIZE` within the plan's limit; look for long transactions |
+| Webhook signatures failing | `increase(rentora_payment_webhooks_total{outcome="invalid_signature"}[1h]) > 3` | Webhook secret mismatch, or someone probing; compare `RAZORPAY_WEBHOOK_SECRET` with the dashboard |
+| AI falling back | `rate(rentora_agreement_requests_seconds_count{outcome="fallback"}[30m]) > 0` | Provider down, quota exhausted or key revoked; users still get the built-in reading |
+| Rent job missed | `time() - rentora_jobs_last_success_seconds{job="rent-daily"} > 26*3600` | The API was asleep at 9:00 IST (free plan) or the job failed; see logs. It catches up on the next run |
+| Login abuse | `increase(rentora_logins_total{result="wrong_code"}[15m]) > 50` | Rate limits already apply; check IPs in logs |
+
+## Common incidents
+
+**Payments stuck "open".** The admin panel shows open online orders older than the reconciliation window. The
+reconciler checks them with Razorpay every 5 minutes while the API is awake. If they stay, check the Razorpay
+dashboard for the order, and that `RAZORPAY_KEY_*` are the test keys of the same account.
+
+**A user reports a stolen or abused account.** In the admin panel, search the email and **Suspend** with a reason.
+That ends all their sessions at once, refuses new logins, and rejects their access tokens within 30 seconds on
+every instance. **Restore** undoes it. Both are written to the administrator log, which can't be edited.
+
+**The AI explainer is down or too expensive.** Set `RENTORA_AI_PROVIDER=NONE` and redeploy: explanations continue
+with the built-in reader. Past explanations stay as they were.
+
+**Rotating a secret.**
+
+| Secret | What rotating it does |
+|---|---|
+| `RENTORA_JWT_SECRET` | Everyone's access token stops working; they get a new one through refresh, and stay signed in |
+| `RENTORA_OTP_PEPPER` | Login codes already sent stop working |
+| `RENTORA_STORAGE_SIGNING_KEY` | Photo links already on screen expire; pages fetch new ones |
+| `RENTORA_METRICS_TOKEN` | Update the scraper too |
+| Razorpay keys or webhook secret | Change them in Razorpay and Render together |
+
+**Restore from backup.** Neon keeps point-in-time history: create a branch at a time before the incident, check it,
+then point `DATABASE_URL` at it. Photo keys are never reused, so an older database can't point at the wrong photo.
+Photos uploaded after the restore point remain in R2 unreferenced. Photos and agreements deleted after it will be
+missing, unless R2 object versioning is turned on. Migrations (Flyway) run forward automatically on start.
+
+## Administrators
+
+Set `RENTORA_ADMIN_EMAILS` (comma-separated) and redeploy. Administrators see `Admin` in their account menu. They
+see counts and system state, can search accounts and suspend or restore them, and can't open anyone's tenancy,
+photos, agreement or payments. Administrators can't be suspended from the panel; remove them from the variable
+instead.

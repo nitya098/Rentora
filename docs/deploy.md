@@ -75,6 +75,16 @@ Without this, agreements are explained by Rentora's built-in reader, which never
 
 Explanations are limited to 10 per tenancy per day and questions to 30 per user per day (`rentora.ai.analyses-per-day`, `questions-per-day`). If the provider fails or times out, users get the built-in reading with a note.
 
+### Administrators and monitoring
+
+1. Set `RENTORA_ADMIN_EMAILS` to your own email (comma-separate several) and redeploy. After logging in, **Admin**
+   appears in the account menu.
+2. The blueprint generates `RENTORA_METRICS_TOKEN`. To collect metrics, add `https://rentora-api.onrender.com/actuator/prometheus`
+   as a bearer-token scrape target in Grafana Cloud (free tier) or any Prometheus, using that token. Suggested
+   alerts: [operations.md](operations.md).
+3. Add an uptime check on `/actuator/health/readiness`. A free scheduler pinging it also keeps the free Render
+   instance awake for the daily jobs.
+
 ## 6. Web: Vercel
 
 1. **Add New → Project**, import the repository, and set **Root Directory** to `web`.
@@ -94,6 +104,9 @@ Explanations are limited to 10 per tenancy per day and questions to 30 per user 
 - [ ] Move-out tab: give notice; the Rent tab shows the last day and a part-month charge. Withdraw it again.
 - [ ] Deposit tab (after a locked move-out): as the landlord, add a deduction linked to a worse item and send it; dispute it as the tenant with a counter-offer; meet it; record and confirm the refund. The tenancy shows **Ended**.
 - [ ] Agreement tab: upload a text PDF of an agreement and press **Explain it**; points cite clauses (C1, C2…) and a term you recorded differently in Rentora shows **Differs**. Ask a question.
+- [ ] Admin: with your email in `RENTORA_ADMIN_EMAILS`, open **Admin**: database and Redis show **Up**. Suspend a test account and check its open session is signed out; restore it.
+- [ ] Offline: on a phone, start an inspection, turn on airplane mode, add a photo (it says **Saved on this device**), turn it off; the photo uploads.
+- [ ] `curl -i https://rentora-api.onrender.com/actuator/prometheus` answers 401; with `-H "Authorization: Bearer $RENTORA_METRICS_TOKEN"` it returns metrics.
 - [ ] With Razorpay test keys: as the tenant, pay online with a test card; the payment shows **Paid** with a receipt.
 
 ## Operating notes

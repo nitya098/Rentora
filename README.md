@@ -218,6 +218,27 @@ Locally, online payments use a **simulated gateway** that signs results and webh
 
 A built-in reader (pattern rules, no network) always runs. With `RENTORA_AI_PROVIDER=OPENAI_COMPATIBLE`, an AI model's reading is added. Before the text leaves Rentora, ID numbers, phone numbers and emails are removed. Every quote and number the model gives is checked against the clause it cites, and anything that can't be confirmed is labelled as such. Measured on a labelled evaluation set: [docs/agreement-explainer.md](docs/agreement-explainer.md). Reasoning: [ADR 0012](docs/adr/0012-agreement-explainer.md).
 
+### Production hardening (M9)
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/v1/admin/overview`, `/system`, `/users?query=`, `/actions` | Administrators: usage counts, system status, account search, administrator log |
+| `POST /api/v1/admin/users/{id}/suspend` `{ reason }`, `/restore` | Suspend (ends every session, blocks login and tokens) or restore an account |
+| `GET /actuator/prometheus` | Metrics, with `Authorization: Bearer $RENTORA_METRICS_TOKEN` |
+
+- **Security:** every registered endpoint is checked in CI (anonymous → 401, outsiders → nothing), along with
+  tampered tokens. Both apps send CSP and HSTS headers. CI fails on high-severity npm advisories, and Dependabot
+  opens update PRs.
+- **Monitoring:** Prometheus metrics for HTTP, the JVM, the connection pool, logins, webhooks, payments, AI usage
+  and background jobs. Alerts and incident steps are in [docs/operations.md](docs/operations.md).
+- **Admin panel** at `/app/admin`, for accounts listed in `RENTORA_ADMIN_EMAILS`. It shows no tenancy content.
+- **Offline photos:** inspection photos are kept on the phone and uploaded in order once there's signal, even
+  after a reload.
+- **Load:** 0 errors up to 100 concurrent users on a 2-core VM (p95 370 ms, about 550 requests per second). The
+  first run found a pool deadlock, which is now fixed ([docs/performance.md](docs/performance.md)).
+
+Reasoning: [ADR 0013](docs/adr/0013-production-hardening.md).
+
 ### Design system
 
 The web app uses the **Calm Ledger** theme: warm ivory paper, deep navy ink, muted sage accents, Fraunces for display type and Inter for UI text (both self-hosted via Fontsource). Tokens live in `web/src/app/globals.css`; shared components in `web/src/components/ui`.
@@ -246,6 +267,9 @@ Local defaults need no setup. A deployed environment must set at least:
 | `RENTORA_AI_PROVIDER` | `NONE` (default: built-in reader only) or `OPENAI_COMPATIBLE` |
 | `RENTORA_AI_API_KEY`, `RENTORA_AI_MODEL` | Required with an AI provider, e.g. a Google AI Studio key and a Gemini Flash model |
 | `RENTORA_AI_BASE_URL`, `RENTORA_AI_PROVIDER_NAME` | Defaults to Gemini's OpenAI-compatible endpoint and "Google Gemini"; any `https` OpenAI-style API works |
+| `RENTORA_ADMIN_EMAILS` | Comma-separated emails that can open the admin panel |
+| `RENTORA_METRICS_TOKEN` | 32+ random characters; enables `/actuator/prometheus` for a scraper with this bearer token |
+| `DATABASE_POOL_SIZE` | Database connections per API instance (default 10; stay within your plan's limit) |
 | `RENTORA_JOBS_ENABLED` | Daily rent job and payment reconciliation (default `true`) |
 | `RENTORA_S3_ENDPOINT`, `RENTORA_S3_BUCKET`, `RENTORA_S3_ACCESS_KEY`, `RENTORA_S3_SECRET_KEY`, `RENTORA_S3_REGION` | S3-compatible storage, e.g. Cloudflare R2 (`region` = `auto`). Keep the bucket private |
 
@@ -258,6 +282,16 @@ cd api && mvn test      # unit and web-layer tests, no Docker needed
 cd api && mvn verify    # also integration tests against real Postgres and Redis (needs Docker)
                         # set RENTORA_TEST_S3_ENDPOINT to also test the S3 adapter against an emulator
 cd web && npm run lint && npm run typecheck && npm test && npm run build
+```
+
+Browser tests and the load test run against the built API and web app (needs Postgres, Redis, Chrome, Python with `aiosmtpd`):
+
+```bash
+cd api && mvn -q package -DskipTests && cd ../web && npm run build && cd ..
+e2e/support/start-stack.sh            # email catcher, stand-in AI, API on :8081, web on :3000
+cd e2e && npm ci && npm test          # 8 specs, about 2 minutes; screenshots in e2e/.run/screenshots
+node ../load/run.mjs                  # staged load test; report in load/last-report.md
+../e2e/support/stop-stack.sh
 ```
 
 No Docker? Point the integration tests at running Postgres and Redis instead (use a throwaway database):
@@ -282,7 +316,7 @@ cd api; mvn verify
 | **M6** Repairs & move-out | Repair tickets, notice to vacate, move-out inspection compared with move-in | ✅ `v1.2` |
 | **M7** Claims & settlement | Deductions with evidence, negotiation, ledger posting, refund, statement PDF | ✅ `v1.3` |
 | **M8** AI agreement explainer | Term extraction, cited and verified explanations, comparison with recorded terms, evaluation set | ✅ `v1.4` |
-| **M9** Production hardening | Security and load tests, monitoring, admin panel | |
+| **M9** Production hardening | Endpoint-inventory security tests, metrics, admin panel and suspension, offline photo queue, e2e and load tests in CI | ✅ `v1.5` |
 
 ## Deploying
 
@@ -293,8 +327,11 @@ Rentora runs on free tiers: Vercel (web), Render (API), Neon (Postgres), Upstash
 ```
 api/                 Spring Boot backend
 web/                 Next.js frontend
+e2e/                 Browser tests (Puppeteer) with their test stack
+load/                Load test
+docs/                Deployment, operations, performance, agreement-explainer evaluation
 docs/adr/            Architecture decision records
 docker-compose.yml   Local services
 render.yaml          Render blueprint for the API
-.github/workflows/   CI
+.github/workflows/   CI and E2E
 ```

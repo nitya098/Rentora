@@ -73,6 +73,11 @@ services:
         sync: false
       - key: RAZORPAY_WEBHOOK_SECRET
         sync: false
+      # Administrators (comma-separated emails) and the Prometheus scrape token (32+ characters).
+      - key: RENTORA_ADMIN_EMAILS
+        sync: false
+      - key: RENTORA_METRICS_TOKEN
+        generateValue: true
       # Agreement explainer. NONE uses Rentora's built-in reader only; set OPENAI_COMPATIBLE plus a key
       # and model to add an AI reading (docs/deploy.md).
       - key: RENTORA_AI_PROVIDER
