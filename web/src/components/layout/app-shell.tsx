@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Logo } from "@/components/ui/logo";
 import { useAuth } from "@/lib/auth/auth-context";
 import { cn } from "@/lib/cn";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 
 const NAV = [{ href: "/app", label: "Home", exact: true }];
 
@@ -35,7 +36,8 @@ export function AppShell({ children }: { children: ReactNode }) {
               );
             })}
           </nav>
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-2">
+            <NotificationBell />
             <AccountMenu />
           </div>
         </div>

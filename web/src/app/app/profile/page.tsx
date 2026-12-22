@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { PageHeader } from "@/components/layout/app-shell";
+import { NotificationPreferences } from "@/components/notifications/notification-preferences";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -74,6 +75,9 @@ export default function ProfilePage() {
           </form>
         </CardBody>
       </Card>
+      <div className="mt-6">
+        <NotificationPreferences />
+      </div>
     </div>
   );
 }
