@@ -17,6 +17,10 @@ spring:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5433/rentora}
     username: ${DATABASE_USERNAME:rentora}
     password: ${DATABASE_PASSWORD:rentora}
+    hikari:
+      # Free Postgres tiers cap connections; requests hold one only briefly (see docs/performance.md).
+      maximum-pool-size: ${DATABASE_POOL_SIZE:10}
+      connection-timeout: 10000  # ms
   data:
     redis:
       # Managed Redis providers give a single URL (may include a password).
