@@ -1,0 +1,16 @@
+RENT AGREEMENT
+
+Between: Mr. Anil Kapoor, Aadhaar No. 4521 8834 1290, PAN ABCPK1234D, phone +91 98450 12345, email anil.kapoor@example.com ("Landlord")
+And: Ms. Meera Pillai, phone 9741234567 ("Tenant")
+
+1. The Landlord lets the flat at 18, Indiranagar 2nd Stage, Bengaluru to the Tenant for 11 months with effect from 1 August 2027.
+
+2. Rent: INR 42,000 per month, inclusive of maintenance, payable by the 3rd of every month.
+
+3. Security deposit: INR 2,00,000, refundable within 7 days of handing over the keys after deducting unpaid rent and bills.
+
+4. Late payment: Rent paid after the due date shall carry interest at 18% per annum on the amount due.
+
+5. Notice: Either party may end this agreement with 60 days' notice.
+
+6. The Tenant shall pay electricity and water bills.
