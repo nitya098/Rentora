@@ -46,6 +46,20 @@ public class RentCharge {
         // for JPA
     }
 
+    /** A month's rent with its adjustments folded in. Never persisted. */
+    RentCharge mergedWith(long netAmountPaise, String currentLabel) {
+        RentCharge merged = new RentCharge();
+        merged.id = id;
+        merged.tenancyId = tenancyId;
+        merged.kind = kind;
+        merged.period = period;
+        merged.dueDate = dueDate;
+        merged.amountPaise = netAmountPaise;
+        merged.label = currentLabel;
+        merged.createdAt = createdAt;
+        return merged;
+    }
+
     public UUID getId() {
         return id;
     }

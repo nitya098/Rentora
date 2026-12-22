@@ -16,6 +16,7 @@ import com.rentora.rent.gateway.GatewayMode;
 import com.rentora.rent.gateway.PaymentGateway;
 import com.rentora.tenancy.Tenancy;
 import com.rentora.tenancy.TenancyAccess;
+import com.rentora.tenancy.TenancyEnd;
 import com.rentora.tenancy.TenancyMapper;
 import com.rentora.tenancy.TenancyMember;
 import com.rentora.tenancy.TenancyRole;
@@ -46,9 +47,11 @@ public class RentService {
     private final Ledger ledger;
     private final PaymentGateway gateway;
     private final UserRepository users;
+    private final TenancyEnd tenancyEnd;
 
     public RentService(TenancyAccess access, ChargeService chargeService, PaymentRepository payments,
-            ReceiptRepository receipts, Ledger ledger, PaymentGateway gateway, UserRepository users) {
+            ReceiptRepository receipts, Ledger ledger, PaymentGateway gateway, UserRepository users, TenancyEnd tenancyEnd) {
+        this.tenancyEnd = tenancyEnd;
         this.access = access;
         this.chargeService = chargeService;
         this.payments = payments;
@@ -132,7 +135,7 @@ public class RentService {
                 active && myRole == TenancyRole.TENANT && gateway.mode() != GatewayMode.DISABLED && receivable > 0,
                 active, landlord);
         return new RentOverview(active, gateway.mode(), totals, nextDue, chargeViews, paymentViews, statement, check,
-                tenants, permissions);
+                tenants, permissions, tenancyEnd.lastDay(tenancy));
     }
 
     static ChargeStatus status(LocalDate due, Allocation.Covered covered, LocalDate today) {
