@@ -35,7 +35,9 @@ export default function TenancyLayout({ children }: { children: React.ReactNode 
   const tabs = [
     { href: base, label: "Overview" },
     { href: `${base}/rent`, label: "Rent" },
-    { href: `${base}/inspection`, label: "Move-in inspection" },
+    { href: `${base}/repairs`, label: "Repairs" },
+    { href: `${base}/inspection`, label: "Move-in" },
+    { href: `${base}/move-out`, label: "Move-out" },
     { href: `${base}/rooms`, label: `Rooms (${data.rooms.length})` },
     { href: `${base}/activity`, label: "Activity" },
   ];
