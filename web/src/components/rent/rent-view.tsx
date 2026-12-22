@@ -33,7 +33,7 @@ export function RentView({ tenancyId, rent, setRent }: Props) {
   const [notice, setNotice] = useState<{ text: string; paymentId?: string } | null>(null);
   const base = `/api/v1/tenancies/${tenancyId}/rent`;
 
-  if (!rent.active) {
+  if (!rent.active && !rent.ended) {
     return (
       <Card className="max-w-2xl">
         <CardBody className="py-8">
@@ -50,7 +50,12 @@ export function RentView({ tenancyId, rent, setRent }: Props) {
   return (
     <div className="space-y-6">
       <Summary rent={rent} />
-      {rent.endsOn && (
+      {rent.ended && (
+        <Alert tone="info" title="This tenancy has ended">
+          The deposit has been settled. The statement below is the final record.
+        </Alert>
+      )}
+      {rent.endsOn && !rent.ended && (
         <p className="text-sm text-ink-soft">
           The tenancy ends on <span className="font-medium text-ink">{formatDate(rent.endsOn)}</span>. Rent is charged up to
           and including that day; a part month is charged by the day.

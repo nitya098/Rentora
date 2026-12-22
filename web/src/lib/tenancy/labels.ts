@@ -7,6 +7,7 @@ export const STATUS_LABEL: Record<TenancyStatus, string> = {
   PENDING_CONFIRMATION: "Awaiting confirmation",
   ACTIVE: "Active",
   CANCELLED: "Cancelled",
+  ENDED: "Ended",
 };
 
 export const STATUS_TONE: Record<TenancyStatus, "info" | "warning" | "success" | "neutral"> = {
@@ -14,6 +15,7 @@ export const STATUS_TONE: Record<TenancyStatus, "info" | "warning" | "success" |
   PENDING_CONFIRMATION: "warning",
   ACTIVE: "success",
   CANCELLED: "neutral",
+  ENDED: "neutral",
 };
 
 export const PROPERTY_TYPES: Array<[PropertyType, string]> = [

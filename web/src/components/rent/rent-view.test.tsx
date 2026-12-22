@@ -39,6 +39,7 @@ function overview(overrides: Partial<RentOverview> = {}): RentOverview {
     tenants: [{ userId: "u1", name: "Asha Rao" }],
     permissions: { canPayOnline: false, canRecordPayment: true, isLandlord: true },
     endsOn: null,
+    ended: false,
     ...overrides,
   };
 }

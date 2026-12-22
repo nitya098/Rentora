@@ -1,4 +1,4 @@
-export type TenancyStatus = "DRAFT" | "PENDING_CONFIRMATION" | "ACTIVE" | "CANCELLED";
+export type TenancyStatus = "DRAFT" | "PENDING_CONFIRMATION" | "ACTIVE" | "CANCELLED" | "ENDED";
 export type TenancyRole = "LANDLORD" | "TENANT";
 export type PropertyType = "APARTMENT" | "INDEPENDENT_HOUSE" | "BUILDER_FLOOR" | "PG_ROOM" | "OTHER";
 export type RoomType =

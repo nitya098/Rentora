@@ -84,6 +84,8 @@ export type RentOverview = {
   permissions: { canPayOnline: boolean; canRecordPayment: boolean; isLandlord: boolean };
   /** Last day of the tenancy (agreed end date or notice), if known. Rent stops after it. */
   endsOn: string | null;
+  /** The deposit is settled and the tenancy is over: everything is read-only. */
+  ended: boolean;
 };
 
 export type CheckoutView = {

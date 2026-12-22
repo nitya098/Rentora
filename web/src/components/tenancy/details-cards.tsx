@@ -218,6 +218,13 @@ export function NextStep() {
     }
   }
 
+  if (tenancy.status === "ENDED") {
+    return (
+      <Alert tone="info" title="This tenancy has ended">
+        The deposit is settled. Everything stays here for both of you, read-only.
+      </Alert>
+    );
+  }
   if (tenancy.status === "CANCELLED") {
     return <Alert tone="info" title="This tenancy was cancelled">Nothing more can be changed here.</Alert>;
   }
