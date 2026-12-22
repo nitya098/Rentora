@@ -93,9 +93,6 @@ export function LoginFlow() {
           <h1 className="text-[34px] leading-tight text-ink">Log in or sign up</h1>
           <p className="mt-2 text-ink-soft">No password needed. We&apos;ll email you a 6-digit code.</p>
         </div>
-        {params.get("deleted") === "1" && (
-          <Alert tone="success">Your account has been deleted. You can create a new one with the same email any time.</Alert>
-        )}
         <Field id="email" label="Email address" error={error}>
           <Input
             {...fieldAria("email", error)}

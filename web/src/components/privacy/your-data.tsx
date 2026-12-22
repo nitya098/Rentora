@@ -65,7 +65,7 @@ export function YourData() {
 type Step = "idle" | "checking" | "confirm" | "code";
 
 function DeleteAccount({ email }: { email: string }) {
-  const { api, signOut } = useAuth();
+  const { api } = useAuth();
   const router = useRouter();
   const [step, setStep] = useState<Step>("idle");
   const [preview, setPreview] = useState<DeletionPreview | null>(null);
@@ -113,12 +113,8 @@ function DeleteAccount({ email }: { email: string }) {
       setPending(false);
       return;
     }
-    try {
-      await signOut();
-    } catch {
-      // The sessions are already gone on the server; nothing left to sign out of.
-    }
-    router.replace("/login?deleted=1");
+    // The goodbye page signs out, away from the signed-in pages and their redirect to login.
+    router.replace("/goodbye");
   }
 
   function cancel() {

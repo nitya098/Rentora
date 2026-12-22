@@ -33,6 +33,8 @@ async function login(page, email, name) {
   await page.keyboard.type(lastCode(email), { delay: 40 });
   await page.waitForSelector("#displayName", { timeout: 15000 });
   await page.type("#displayName", name);
+  // Consent to the terms, asked once on the welcome step.
+  if (await page.$('input[type="checkbox"]')) await page.click('input[type="checkbox"]');
   await clickText(page, "Continue");
 }
 const textHas = (page, t, timeout = 15000) => page.waitForFunction((x) => document.body.innerText.includes(x), { timeout }, t);

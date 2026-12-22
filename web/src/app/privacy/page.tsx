@@ -6,7 +6,7 @@ import { PRIVACY_CONTACT } from "@/lib/legal";
 export const metadata: Metadata = { title: "Privacy notice" };
 
 const retention: [string, string][] = [
-  ["Tenancy records: inspections, photos, payments, receipts, repairs, settlement", "Kept while the account of either party exists, as the shared evidence they were made to be. Deleting your account removes your name and email from them."],
+  ["Tenancy records: inspections, photos, payments, receipts, repairs, settlement", "Kept as the shared evidence they were made to be, also after an account is deleted. Deleting your account removes your name and email from them."],
   ["Login code requests (your email and IP address)", "1 day"],
   ["Sessions (device and IP address that signed in)", "30 days after the session expires"],
   ["Emails waiting to be sent, and sent emails", "30 days; login codes and invite links are erased as soon as they are sent"],

@@ -3,6 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { E2E } from "../env.mjs";
 
+const TERMS_VERSION = "2026-12";
+
 const BASE = E2E.baseUrl;
 const shots = E2E.shots;
 fs.mkdirSync(shots, { recursive: true });
@@ -34,6 +36,8 @@ async function login(page, email, name) {
   await page.keyboard.type(lastCode(email), { delay: 40 });
   await page.waitForSelector("#displayName", { timeout: 15000 });
   await page.type("#displayName", name);
+  // Consent to the terms, asked once on the welcome step.
+  if (await page.$('input[type="checkbox"]')) await page.click('input[type="checkbox"]');
   await clickText(page, "Continue");
 }
 
@@ -51,6 +55,7 @@ async function apiLogin(email, name) {
   const session = await (await post("/api/v1/auth/otp/verify", { email, code: lastCode(email) })).json();
   await fetch(`${E2E.apiUrl}/api/v1/me`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.accessToken}` },
     body: JSON.stringify({ displayName: name }) });
+  await post("/api/v1/me/terms", { version: TERMS_VERSION }, session.accessToken);
   return session.accessToken;
 }
 async function api(method, path, token, body) {

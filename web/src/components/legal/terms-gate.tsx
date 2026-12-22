@@ -46,7 +46,7 @@ export function TermsGate() {
             <Link href="/terms" target="_blank" className="text-sage-700 underline underline-offset-2">terms of use</Link>{" "}
             and the{" "}
             <Link href="/privacy" target="_blank" className="text-sage-700 underline underline-offset-2">privacy notice</Link>{" "}
-            (version {TERMS_VERSION}, in force from {TERMS_EFFECTIVE}). They explain what Rentora records, who sees it,
+            (<span className="whitespace-nowrap">version {TERMS_VERSION}</span>, in force from {TERMS_EFFECTIVE}). They explain what Rentora records, who sees it,
             how long it is kept, and how to download or delete your data.
           </p>
           {error && <Alert tone="danger">{error}</Alert>}

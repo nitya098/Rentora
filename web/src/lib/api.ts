@@ -69,7 +69,9 @@ export async function request<T>(path: string, { json, form, token, headers, ...
     throw new ApiError(problem, retryAfter ? Number(retryAfter) : null);
   }
   if (response.status === 204) return undefined as T;
-  return (await response.json()) as T;
+  // Some successes carry no body (202 Accepted); return undefined rather than fail to parse.
+  const text = await response.text();
+  return (text ? JSON.parse(text) : undefined) as T;
 }
 
 /** Turns an API-relative URL (like a signed photo link) into an absolute one. */

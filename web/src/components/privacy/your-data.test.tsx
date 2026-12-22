@@ -48,13 +48,12 @@ describe("YourData", () => {
     expect(api).toHaveBeenCalledTimes(1);
   });
 
-  it("deletes after the emailed code, then signs out", async () => {
+  it("deletes after the emailed code, then leaves for the goodbye page", async () => {
     api
       .mockResolvedValueOnce({ allowed: true, blocking: [], draftsToCancel: [{ tenancyId: "d1", property: "HSR 2BHK", status: "DRAFT" }] })
       .mockResolvedValueOnce(undefined) // request code
       .mockRejectedValueOnce(new ApiError({ status: 400, title: "Invalid code", detail: "That code is invalid or has expired. Request a new one." }))
       .mockResolvedValueOnce(undefined); // delete
-    signOut.mockResolvedValue(undefined);
     render(<YourData />);
     await userEvent.click(screen.getByRole("button", { name: "Delete my account…" }));
     expect(await screen.findByText(/HSR 2BHK\) will be cancelled/)).toBeInTheDocument();
@@ -64,11 +63,10 @@ describe("YourData", () => {
     const first = await screen.findByLabelText(/digit 1/i);
     await userEvent.type(first, "111111");
     expect(await screen.findByText(/invalid or has expired/)).toBeInTheDocument();
-    expect(signOut).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
 
     await userEvent.click(screen.getByRole("button", { name: "Delete my account" }));
     expect(api).toHaveBeenLastCalledWith("/api/v1/me/delete", { method: "POST", json: { code: "111111" } });
-    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/login?deleted=1"));
-    expect(signOut).toHaveBeenCalled();
+    await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/goodbye"));
   });
 });
