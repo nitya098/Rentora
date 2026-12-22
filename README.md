@@ -170,6 +170,22 @@ While reviewing, a reviewer's photo uploads are stored as dispute evidence. Reas
 | `POST /api/v1/webhooks/razorpay` | Gateway webhook, authenticated by its HMAC signature |
 | `POST /api/v1/payments/simulator/{orderId}` | Simulated checkout (local development only) |
 
+### Repairs and move-out (M6)
+
+| Endpoint | Purpose |
+|---|---|
+| `GET` / `POST /api/v1/tenancies/{id}/repairs` | List tickets (open first, with counts) / report one `{ title, description, category, urgency, roomName? }` |
+| `GET …/repairs/{ticketId}` | Ticket with its full history and what the viewer can do next |
+| `POST …/repairs/{ticketId}/comments`, `/photos` (multipart `file`) | Comment, or add a fingerprinted photo |
+| `POST …/acknowledge`, `/start`, `/resolve` | Landlord; resolve can record `costPaise` and `costBorneBy` |
+| `POST …/close`, `/reopen` | Tenant confirms the fix, or reopens with a reason |
+| `POST …/cancel` | Reporter, before work starts |
+| `GET /api/v1/tenancies/{id}/move-out` | Notice, last day, and whether the move-out inspection can start |
+| `POST …/notice` `{ moveOutDate, note? }`, `POST …/notice/withdraw` | Give or withdraw notice; rent is adjusted to the last day |
+| `POST …/inspections` `{ "type": "MOVE_OUT" }` | Start the move-out inspection (items copied from the locked move-in record) |
+
+Move-out items carry their move-in condition and photos (`baseline`) and a change (`WORSE`, `BETTER`, `SAME`, `CHANGED`, `NEW`). The move-out PDF lists everything worse than at move-in, with photos from both. Reasoning: [ADR 0010](docs/adr/0010-repairs-and-move-out.md).
+
 Locally, online payments use a **simulated gateway** that signs results and webhooks exactly like Razorpay, so no account is needed. Every money event is a balanced, append-only double-entry journal entry. Reasoning: [ADR 0009](docs/adr/0009-rent-ledger-and-payments.md).
 
 ### Design system
@@ -230,7 +246,7 @@ cd api; mvn verify
 | **M3** Move-in inspection | Checklist, conditions, hashed photo uploads | ✅ `v0.4` |
 | **M4** Sign-off & report | Per-item accept/dispute, locked report, PDF, deployment setup | ✅ `v1.0` |
 | **M5** Rent & ledger | Razorpay test payments, webhooks, double-entry ledger, receipts, reminders | ✅ `v1.1` |
-| **M6** Repairs & move-out | Repair tickets, before/after comparison | |
+| **M6** Repairs & move-out | Repair tickets, notice to vacate, move-out inspection compared with move-in | ✅ `v1.2` |
 | **M7** Claims & settlement | Claim workflow, refund calculation, evidence PDF | |
 | **M8** AI agreement explainer | Term extraction, cited explanations, evaluation set | |
 | **M9** Production hardening | Security and load tests, monitoring, admin panel | |

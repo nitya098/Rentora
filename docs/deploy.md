@@ -79,12 +79,15 @@ The API starts with online payments **disabled**; rent tracking, offline payment
 - [ ] As the second user, dispute one item and sign; the record locks and both receive an email.
 - [ ] Download the PDF; run **Verify integrity**.
 - [ ] Rent tab: as the landlord, record a cash payment and download its receipt; the books show **Balanced**.
+- [ ] Repairs tab: as the tenant, report a repair with a photo; as the landlord, acknowledge it and mark it fixed; confirm as the tenant.
+- [ ] Move-out tab: give notice; the Rent tab shows the last day and a part-month charge. Withdraw it again.
 - [ ] With Razorpay test keys: as the tenant, pay online with a test card; the payment shows **Paid** with a receipt.
 
 ## Operating notes
 
 - **Logs:** the `prod` profile writes JSON logs. Every response carries `X-Request-Id`; search the Render logs for it.
 - **Cold starts:** the free Render instance sleeps. Upgrade the plan or ping `/actuator/health` on a schedule if that matters for a pilot.
+- **Repair reminders** (overdue responses, auto-close after a week) run hourly while the API is awake.
 - **Rent reminders** go out from a daily job at 9:00 India time, which only runs while the API is awake. On the free plan, have a free scheduler (e.g. cron-job.org) call `/actuator/health` at about 8:55 IST.
 - **Backups:** Neon keeps point-in-time history on its free tier; R2 objects are never overwritten by the app.
 - **Uploads through the proxy:** photos are resized in the browser to about 0.3–1 MB, well within proxy request limits.
