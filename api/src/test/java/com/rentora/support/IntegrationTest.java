@@ -12,7 +12,9 @@ import com.jayway.jsonpath.JsonPath;
 import com.rentora.TestcontainersConfiguration;
 import com.rentora.auth.otp.LoginCodeMailer;
 import com.rentora.inspection.InspectionMailer;
+import com.rentora.moveout.MoveOutMailer;
 import com.rentora.rent.RentMailer;
+import com.rentora.repair.RepairMailer;
 import com.rentora.tenancy.invite.InviteMailer;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -65,6 +67,12 @@ public abstract class IntegrationTest {
 
     @MockitoBean
     protected RentMailer rentMailer;
+
+    @MockitoBean
+    protected MoveOutMailer moveOutMailer;
+
+    @MockitoBean
+    protected RepairMailer repairMailer;
 
     @Autowired
     protected MockMvc mvc;
