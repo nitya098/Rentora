@@ -85,9 +85,11 @@ try {
   console.log("payment recorded, receipt", payment.receiptNumber);
 
   // The receipt email reached the mail server through the outbox.
-  for (let i = 0; i < 40 && !fs.readFileSync(E2E.mailLog, "utf8").includes("Receipt"); i++) await sleep(250);
-  const receiptMail = fs.readFileSync(E2E.mailLog, "utf8").trim().split("\n").map((l) => JSON.parse(l))
+  // Wait for Asha's receipt specifically: earlier specs leave other receipts in the same mail log.
+  const receiptsToAsha = () => fs.readFileSync(E2E.mailLog, "utf8").trim().split("\n").map((l) => JSON.parse(l))
     .filter((m) => m.to.includes(ashaEmail) && m.body.includes("Receipt"));
+  for (let i = 0; i < 40 && receiptsToAsha().length === 0; i++) await sleep(250);
+  const receiptMail = receiptsToAsha();
   if (receiptMail.length !== 1) throw new Error(`expected one receipt email to Asha, found ${receiptMail.length}`);
   // Login code emails are wiped from the outbox once sent (checked in the API tests); here, the code mail arrived.
   console.log("receipt email: delivered");
