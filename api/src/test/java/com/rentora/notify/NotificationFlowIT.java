@@ -13,6 +13,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import com.rentora.support.IntegrationTest;
+import java.sql.Timestamp;
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -85,6 +87,7 @@ class NotificationFlowIT extends IntegrationTest {
 
     @Test
     void rolledBackChangesSendNothingAndFailuresRetryThenGiveUp() {
+        databaseClockAhead();
         String email = "outbox." + UUID.randomUUID() + "@example.com";
         // A change that rolls back takes its email with it.
         tx.executeWithoutResult(s -> {
@@ -105,7 +108,7 @@ class NotificationFlowIT extends IntegrationTest {
 
         Mockito.reset(mailTransport);
         doNothing().when(mailTransport).send(any(SimpleMailMessage.class));
-        jdbc.update("UPDATE outbox_emails SET next_attempt_at = now() WHERE recipient = ?", email);
+        jdbc.update("UPDATE outbox_emails SET next_attempt_at = ? WHERE recipient = ?", appTime(Duration.ZERO), email);
         assertThat(dispatcher.dispatchDue()).isGreaterThanOrEqualTo(1);
         ArgumentCaptor<SimpleMailMessage> sent = ArgumentCaptor.forClass(SimpleMailMessage.class);
         Mockito.verify(mailTransport, Mockito.atLeastOnce()).send(sent.capture());
@@ -119,7 +122,7 @@ class NotificationFlowIT extends IntegrationTest {
         notifier.notify(Notice.of(doomed, Category.REPAIRS, "Repair update", "Hi,\n\nUpdate."));
         doThrow(new MailSendException("mailbox unavailable")).when(mailTransport).send(any(SimpleMailMessage.class));
         for (int i = 0; i < OutboxDispatcher.MAX_ATTEMPTS; i++) {
-            jdbc.update("UPDATE outbox_emails SET next_attempt_at = now() WHERE recipient = ?", doomed);
+            jdbc.update("UPDATE outbox_emails SET next_attempt_at = ? WHERE recipient = ?", appTime(Duration.ZERO), doomed);
             dispatcher.dispatchDue();
         }
         assertThat(jdbc.queryForObject("SELECT status FROM outbox_emails WHERE recipient = ?", String.class, doomed)).isEqualTo("DEAD");
@@ -129,17 +132,35 @@ class NotificationFlowIT extends IntegrationTest {
 
     @Test
     void claimedRowsAreSkippedByOtherDispatchers() {
+        databaseClockAhead();
         String email = "claimed." + UUID.randomUUID() + "@example.com";
         notifier.notify(Notice.of(email, Category.RENT, "Claimed elsewhere", "Hi,\n\nBody."));
         // Another instance has it leased for two minutes.
-        jdbc.update("UPDATE outbox_emails SET claimed_until = now() + interval '2 minutes' WHERE recipient = ?", email);
+        jdbc.update("UPDATE outbox_emails SET claimed_until = ? WHERE recipient = ?", appTime(Duration.ofMinutes(2)), email);
         doNothing().when(mailTransport).send(any(SimpleMailMessage.class));
         dispatcher.dispatchDue();
         assertThat(jdbc.queryForObject("SELECT status FROM outbox_emails WHERE recipient = ?", String.class, email)).isEqualTo("PENDING");
         // Its lease runs out (that instance crashed): this one sends it.
-        jdbc.update("UPDATE outbox_emails SET claimed_until = now() - interval '1 second' WHERE recipient = ?", email);
+        jdbc.update("UPDATE outbox_emails SET claimed_until = ? WHERE recipient = ?", appTime(Duration.ofSeconds(-1)), email);
         dispatcher.dispatchDue();
         assertThat(jdbc.queryForObject("SELECT status FROM outbox_emails WHERE recipient = ?", String.class, email)).isEqualTo("SENT");
+    }
+
+    /**
+     * The dispatcher decides what is due by the application's clock, never the database's, so the times this test
+     * writes come from that clock too. Writing them with SQL {@code now()} made the test fail whenever the database's
+     * clock ran ahead of the JVM's (common with Docker on Windows and macOS, where Postgres runs in a VM).
+     */
+    private Timestamp appTime(Duration fromNow) {
+        return Timestamp.from(clock.instant().plus(fromNow));
+    }
+
+    /**
+     * Puts the application clock 2 seconds behind the database's, as a drifting Docker VM can, so these tests fail
+     * if anything in the outbox starts comparing database time with application time.
+     */
+    private void databaseClockAhead() {
+        clock.advance(Duration.ofSeconds(-2));
     }
 
     private int outbox(String email, String status) {
