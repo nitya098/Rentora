@@ -54,7 +54,14 @@ public final class InspectionViews {
             String updatedByName,
             Instant updatedAt,
             List<PhotoView> photos,
-            List<ReviewView> reviews) {}
+            List<ReviewView> reviews,
+            BaselineView baseline) {}
+
+    /** On a move-out item: the same item as recorded at move-in, and how it changed. */
+    public record BaselineView(ItemCondition condition, String note, List<PhotoView> photos, ItemChange change) {}
+
+    /** Move-out only: how many items changed since move-in. */
+    public record ComparisonSummary(int worse, int better, int same, int changed, int added, int pending) {}
 
     public record RoomGroup(String name, RoomType roomType, int checkedItems, List<ItemView> items) {}
 
@@ -96,7 +103,8 @@ public final class InspectionViews {
             List<RoomGroup> rooms,
             ReviewState review,
             List<SignoffView> signoffs,
-            List<AmendmentView> amendments) {}
+            List<AmendmentView> amendments,
+            ComparisonSummary comparison) {}
 
     public record VerificationView(
             String storedFingerprint,

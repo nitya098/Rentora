@@ -29,32 +29,34 @@ class SmtpInspectionMailer implements InspectionMailer {
 
     @Override
     public void reviewRequested(String email, String reviewerName, String completedBy, String propertyNickname,
-            Instant deadline, String link) {
-        send(email, "Please review the move-in inspection for " + propertyNickname, """
+            Instant deadline, String link, InspectionType type) {
+        String kind = InspectionService.label(type);
+        send(email, "Please review the " + kind + " inspection for " + propertyNickname, """
                 Hi %s,
 
-                %s has completed the move-in inspection for %s on Rentora.
+                %s has completed the %s inspection for %s on Rentora.
 
                 Please go through each item and accept it or dispute it, then sign. Disputes stay on the
-                record with your reason and photos, so they matter at move-out.
+                record with your reason and photos, so they matter later.
 
                 Review by %s IST:
                 %s
 
                 If you don't respond by then, the report is locked showing "no response" from you. It is
                 never treated as agreement.
-                """.formatted(reviewerName, completedBy, propertyNickname, DATE.format(deadline), link));
+                """.formatted(reviewerName, completedBy, kind, propertyNickname, DATE.format(deadline), link));
     }
 
     @Override
-    public void locked(String email, String name, String propertyNickname, String link) {
-        send(email, "The move-in report for " + propertyNickname + " is locked", """
+    public void locked(String email, String name, String propertyNickname, String link, InspectionType type) {
+        String kind = InspectionService.label(type);
+        send(email, "The " + kind + " report for " + propertyNickname + " is locked", """
                 Hi %s,
 
-                The move-in inspection for %s is now locked. Nobody can change it; later corrections are added
+                The %s inspection for %s is now locked. Nobody can change it; later corrections are added
                 as dated amendments. You can download the signed report as a PDF here:
                 %s
-                """.formatted(name, propertyNickname, link));
+                """.formatted(name, kind, propertyNickname, link));
     }
 
     /** Notification emails are best-effort: a mail outage must not undo a signature or a lock. */

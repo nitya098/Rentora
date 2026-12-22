@@ -12,4 +12,6 @@ public interface InspectionRepository extends JpaRepository<Inspection, UUID> {
     Optional<Inspection> findByIdAndTenancyId(UUID id, UUID tenancyId);
 
     boolean existsByTenancyIdAndType(UUID tenancyId, InspectionType type);
+
+    Optional<Inspection> findByTenancyIdAndType(UUID tenancyId, InspectionType type);
 }

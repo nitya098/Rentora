@@ -14,8 +14,16 @@ public class WebLinks {
         this.properties = properties;
     }
 
-    public String inspectionUrl(UUID tenancyId) {
-        return tenancyUrl(tenancyId) + "/inspection";
+    public String inspectionUrl(UUID tenancyId, InspectionType type) {
+        return tenancyUrl(tenancyId) + (type == InspectionType.MOVE_IN ? "/inspection" : "/move-out");
+    }
+
+    public String moveOutUrl(UUID tenancyId) {
+        return tenancyUrl(tenancyId) + "/move-out";
+    }
+
+    public String repairsUrl(UUID tenancyId) {
+        return tenancyUrl(tenancyId) + "/repairs";
     }
 
     public String rentUrl(UUID tenancyId) {

@@ -97,8 +97,8 @@ public class SignoffService {
         long disputes = inspection.getItems().stream()
                 .filter(i -> i.reviewBy(userId).map(r -> r.getDecision() == ReviewDecision.DISPUTED).orElse(false))
                 .count();
-        audit.record(tenancyId, userId, "INSPECTION_SIGNED", "%s signed the move-in inspection%s".formatted(
-                inspections.name(userId), disputes == 0 ? ", accepting every item" : " with " + disputes + " disputed "
+        audit.record(tenancyId, userId, "INSPECTION_SIGNED", "%s signed the %s inspection%s".formatted(
+                inspections.name(userId), InspectionService.label(inspection.getType()), disputes == 0 ? ", accepting every item" : " with " + disputes + " disputed "
                         + (disputes == 1 ? "item" : "items")));
         if (tenancy.hasRole(TenancyRole.LANDLORD) && tenancy.hasRole(TenancyRole.TENANT)
                 && inspection.everyoneSigned(memberRoles(tenancy).keySet())) {
@@ -173,9 +173,10 @@ public class SignoffService {
         String fingerprint = RecordFingerprint.of(inspection);
         inspection.lock(memberRoles(tenancy), fingerprint, now);
         audit.record(tenancy.getId(), actorId, "INSPECTION_LOCKED", summary + " Record fingerprint " + fingerprint.substring(0, 16) + "…");
-        String link = links.inspectionUrl(tenancy.getId());
+        String link = links.inspectionUrl(tenancy.getId(), inspection.getType());
         tenancy.getMembers().forEach(m -> users.findById(m.getUserId()).ifPresent(u ->
-                mailer.locked(u.getEmail(), TenancyMapper.displayName(u), tenancy.getProperty().getNickname(), link)));
+                mailer.locked(u.getEmail(), TenancyMapper.displayName(u), tenancy.getProperty().getNickname(), link,
+                        inspection.getType())));
     }
 
     private static Map<UUID, TenancyRole> memberRoles(Tenancy tenancy) {

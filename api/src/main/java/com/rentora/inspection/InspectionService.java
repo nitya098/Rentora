@@ -23,7 +23,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Move-in inspections: snapshot the checklist, record each item's condition, complete or reopen. */
+/** Inspections (move-in and move-out): start, record each item's condition, complete or reopen. */
 @Service
 public class InspectionService {
 
@@ -39,10 +39,12 @@ public class InspectionService {
     private final InspectionProperties properties;
     private final InspectionMailer mailer;
     private final WebLinks links;
+    private final MoveOutRules moveOutRules;
 
     public InspectionService(InspectionRepository inspections, TenancyAccess access, InspectionMapper mapper,
             UserRepository users, AuditLog audit, Clock clock, InspectionProperties properties, InspectionMailer mailer,
-            WebLinks links) {
+            WebLinks links, MoveOutRules moveOutRules) {
+        this.moveOutRules = moveOutRules;
         this.inspections = inspections;
         this.access = access;
         this.mapper = mapper;
@@ -63,22 +65,36 @@ public class InspectionService {
     @Transactional
     public InspectionDetail start(UUID tenancyId, UUID userId, InspectionType type) {
         Tenancy tenancy = access.requireMember(tenancyId, userId);
-        if (type != InspectionType.MOVE_IN) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Not available yet", "Move-out inspections arrive in a later version.");
-        }
         if (tenancy.getStatus() == TenancyStatus.CANCELLED) {
             throw new ApiException(HttpStatus.CONFLICT, "Tenancy cancelled", "This tenancy has been cancelled.");
         }
         if (inspections.existsByTenancyIdAndType(tenancyId, type)) {
-            throw new ApiException(HttpStatus.CONFLICT, "Already started", "The move-in inspection has already been started.");
+            throw new ApiException(HttpStatus.CONFLICT, "Already started", "The " + label(type) + " inspection has already been started.");
         }
+        Instant now = clock.instant();
+        Inspection inspection = new Inspection(tenancyId, type, userId, now);
+        int rooms;
+        if (type == InspectionType.MOVE_IN) {
+            rooms = copyChecklist(tenancy, inspection, now);
+        } else {
+            MoveOutRules.Eligibility eligibility = moveOutRules.check(tenancy);
+            if (!eligibility.allowed()) {
+                throw new ApiException(HttpStatus.CONFLICT, "Not yet", eligibility.reason());
+            }
+            rooms = copyMoveIn(inspections.findByTenancyIdAndType(tenancyId, InspectionType.MOVE_IN).orElseThrow(), inspection, now);
+        }
+        inspections.save(inspection);
+        audit.record(tenancyId, userId, "INSPECTION_STARTED", "%s started the %s inspection (%d items in %d rooms)"
+                .formatted(name(userId), label(type), inspection.getItems().size(), rooms));
+        return mapper.detail(inspection, userId);
+    }
+
+    /** Move-in: the property's room checklist as it stands now. */
+    private static int copyChecklist(Tenancy tenancy, Inspection inspection, Instant now) {
         List<Room> rooms = tenancy.getProperty().getRooms();
         if (rooms.stream().allMatch(r -> r.getItems().isEmpty())) {
             throw new ApiException(HttpStatus.CONFLICT, "No checklist", "Add rooms and items before starting the inspection.");
         }
-
-        Instant now = clock.instant();
-        Inspection inspection = new Inspection(tenancyId, type, userId, now);
         int roomPosition = 0;
         for (Room room : rooms) {
             int position = 0;
@@ -88,10 +104,27 @@ public class InspectionService {
             }
             roomPosition++;
         }
-        inspections.save(inspection);
-        audit.record(tenancyId, userId, "INSPECTION_STARTED", "%s started the move-in inspection (%d items in %d rooms)"
-                .formatted(name(userId), inspection.getItems().size(), rooms.size()));
-        return mapper.detail(inspection, userId);
+        return rooms.size();
+    }
+
+    /**
+     * Move-out: exactly the items of the locked move-in record (including any added during that walkthrough),
+     * each linked to its move-in counterpart for the before/after comparison.
+     */
+    private static int copyMoveIn(Inspection moveIn, Inspection inspection, Instant now) {
+        List<InspectionItem> items = moveIn.getItems().stream()
+                .sorted(java.util.Comparator.comparingInt(InspectionItem::getRoomPosition).thenComparingInt(InspectionItem::getPosition))
+                .toList();
+        for (InspectionItem before : items) {
+            inspection.addItem(new ItemSnapshot(before.getRoomName(), before.getRoomType(), before.getRoomPosition(),
+                    before.getName(), before.getCategory(), before.getQuantity(), before.getPosition()), now)
+                    .linkBaseline(before.getId());
+        }
+        return (int) items.stream().map(InspectionItem::getRoomName).distinct().count();
+    }
+
+    static String label(InspectionType type) {
+        return type == InspectionType.MOVE_IN ? "move-in" : "move-out";
     }
 
     @Transactional(readOnly = true)
@@ -146,20 +179,20 @@ public class InspectionService {
                 .count();
         int photos = inspection.getItems().stream().mapToInt(i -> i.getPhotos().size()).sum();
         audit.record(tenancyId, userId, "INSPECTION_COMPLETED",
-                "%s marked the move-in inspection complete: %d items, %d noted as worn, damaged or missing, %d photos"
-                        .formatted(name(userId), inspection.getItems().size(), problems, photos));
+                "%s marked the %s inspection complete: %d items, %d noted as worn, damaged or missing, %d photos"
+                        .formatted(name(userId), label(inspection.getType()), inspection.getItems().size(), problems, photos));
         notifyReviewers(tenancy, inspection, userId);
         return mapper.detail(inspection, userId);
     }
 
     private void notifyReviewers(Tenancy tenancy, Inspection inspection, UUID completerId) {
         String completer = name(completerId);
-        String link = links.inspectionUrl(tenancy.getId());
+        String link = links.inspectionUrl(tenancy.getId(), inspection.getType());
         tenancy.getMembers().stream()
                 .filter(m -> !m.getUserId().equals(completerId))
                 .forEach(m -> users.findById(m.getUserId()).ifPresent(u -> mailer.reviewRequested(
                         u.getEmail(), TenancyMapper.displayName(u), completer, tenancy.getProperty().getNickname(),
-                        inspection.getReviewDeadline(), link)));
+                        inspection.getReviewDeadline(), link, inspection.getType())));
     }
 
     @Transactional
@@ -167,8 +200,8 @@ public class InspectionService {
         Inspection inspection = load(tenancyId, inspectionId, userId);
         inspection.reopen(clock.instant());
         audit.record(tenancyId, userId, "INSPECTION_REOPENED",
-                "%s reopened the move-in inspection for changes; any reviews and signatures were cleared"
-                        .formatted(name(userId)));
+                "%s reopened the %s inspection for changes; any reviews and signatures were cleared"
+                        .formatted(name(userId), label(inspection.getType())));
         return mapper.detail(inspection, userId);
     }
 

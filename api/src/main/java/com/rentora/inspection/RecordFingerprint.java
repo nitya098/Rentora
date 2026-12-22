@@ -32,6 +32,10 @@ final class RecordFingerprint {
         for (InspectionItem item : items) {
             line(out, "item", item.getId(), item.getRoomName(), item.getName(), item.getCategory(), item.getQuantity(),
                     item.getCondition(), item.getNote(), item.getUpdatedBy(), t(item.getUpdatedAt()));
+            if (item.getBaselineItemId() != null) {
+                // Move-out only, so move-in fingerprints computed before M6 are unchanged.
+                line(out, "baseline", item.getBaselineItemId());
+            }
             item.getPhotos().stream()
                     .sorted(Comparator.comparing((InspectionPhoto p) -> p.getId().toString()))
                     .forEach(p -> line(out, "photo", p.getId(), p.getSha256(), p.getSizeBytes(), t(p.getReceivedAt()),

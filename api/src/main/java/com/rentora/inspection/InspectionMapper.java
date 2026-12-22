@@ -1,6 +1,8 @@
 package com.rentora.inspection;
 
 import com.rentora.inspection.InspectionViews.AmendmentView;
+import com.rentora.inspection.InspectionViews.BaselineView;
+import com.rentora.inspection.InspectionViews.ComparisonSummary;
 import com.rentora.inspection.InspectionViews.InspectionDetail;
 import com.rentora.inspection.InspectionViews.InspectionSummary;
 import com.rentora.inspection.InspectionViews.ItemView;
@@ -39,8 +41,11 @@ class InspectionMapper {
     private final AmendmentRepository amendments;
     private final Clock clock;
 
+    private final InspectionRepository inspections;
+
     InspectionMapper(UserRepository users, SignedPhotoLinks links, TenancyRepository tenancies,
-            AmendmentRepository amendments, Clock clock) {
+            AmendmentRepository amendments, Clock clock, InspectionRepository inspections) {
+        this.inspections = inspections;
         this.users = users;
         this.links = links;
         this.tenancies = tenancies;
@@ -56,7 +61,8 @@ class InspectionMapper {
     InspectionDetail detail(Inspection inspection, UUID viewerId) {
         Tenancy tenancy = tenancies.findById(inspection.getTenancyId()).orElseThrow();
         List<Amendment> notes = amendments.findByInspectionIdOrderByCreatedAtAsc(inspection.getId());
-        Map<UUID, User> people = people(List.of(inspection),
+        Map<UUID, InspectionItem> baseline = baseline(inspection);
+        Map<UUID, User> people = people(baselineInspections(inspection, baseline),
                 java.util.stream.Stream.concat(
                         tenancy.getMembers().stream().map(TenancyMember::getUserId),
                         notes.stream().map(Amendment::getAuthorId)).toList());
@@ -69,7 +75,7 @@ class InspectionMapper {
                         items.get(0).getRoomName(),
                         items.get(0).getRoomType(),
                         (int) items.stream().filter(i -> i.getCondition() != ItemCondition.NOT_CHECKED).count(),
-                        items.stream().map(i -> item(i, people, viewerId)).toList()))
+                        items.stream().map(i -> item(i, people, viewerId, baseline)).toList()))
                 .toList();
 
         Map<UUID, String> itemNames = inspection.getItems().stream()
@@ -85,11 +91,43 @@ class InspectionMapper {
                 notes.stream()
                         .map(a -> new AmendmentView(a.getId(), a.getItemId(), a.getItemId() == null ? null : itemNames.get(a.getItemId()),
                                 name(people, a.getAuthorId()), a.getText(), a.getCreatedAt()))
-                        .toList());
+                        .toList(),
+                inspection.getType() == InspectionType.MOVE_OUT ? comparison(inspection, baseline) : null);
     }
 
     ItemView item(InspectionItem item, UUID viewerId) {
-        return item(item, people(List.of(item.getInspection()), List.of()), viewerId);
+        Map<UUID, InspectionItem> baseline = baseline(item.getInspection());
+        return item(item, people(baselineInspections(item.getInspection(), baseline), List.of()), viewerId, baseline);
+    }
+
+    /** For a move-out inspection, the move-in items its items point at, by ID. Empty for move-in. */
+    private Map<UUID, InspectionItem> baseline(Inspection inspection) {
+        if (inspection.getType() != InspectionType.MOVE_OUT) {
+            return Map.of();
+        }
+        return inspections.findByTenancyIdAndType(inspection.getTenancyId(), InspectionType.MOVE_IN)
+                .map(moveIn -> moveIn.getItems().stream().collect(Collectors.toMap(InspectionItem::getId, Function.identity())))
+                .orElse(Map.of());
+    }
+
+    private static List<Inspection> baselineInspections(Inspection inspection, Map<UUID, InspectionItem> baseline) {
+        return baseline.isEmpty()
+                ? List.of(inspection)
+                : List.of(inspection, baseline.values().iterator().next().getInspection());
+    }
+
+    static ItemChange change(InspectionItem item, Map<UUID, InspectionItem> baseline) {
+        InspectionItem before = item.getBaselineItemId() == null ? null : baseline.get(item.getBaselineItemId());
+        return ItemChange.between(before == null ? null : before.getCondition(), item.getCondition());
+    }
+
+    private static ComparisonSummary comparison(Inspection inspection, Map<UUID, InspectionItem> baseline) {
+        Map<ItemChange, Long> counts = inspection.getItems().stream()
+                .collect(Collectors.groupingBy(i -> change(i, baseline), Collectors.counting()));
+        java.util.function.ToIntFunction<ItemChange> n = c -> counts.getOrDefault(c, 0L).intValue();
+        return new ComparisonSummary(n.applyAsInt(ItemChange.WORSE), n.applyAsInt(ItemChange.BETTER),
+                n.applyAsInt(ItemChange.SAME), n.applyAsInt(ItemChange.CHANGED), n.applyAsInt(ItemChange.NEW),
+                n.applyAsInt(ItemChange.PENDING));
     }
 
     PhotoView photo(InspectionPhoto photo, UUID viewerId) {
@@ -121,7 +159,12 @@ class InspectionMapper {
                 inReview);
     }
 
-    private ItemView item(InspectionItem item, Map<UUID, User> people, UUID viewerId) {
+    private ItemView item(InspectionItem item, Map<UUID, User> people, UUID viewerId, Map<UUID, InspectionItem> baseline) {
+        InspectionItem before = item.getBaselineItemId() == null ? null : baseline.get(item.getBaselineItemId());
+        BaselineView baselineView = item.getInspection().getType() != InspectionType.MOVE_OUT ? null : before == null
+                ? new BaselineView(null, null, List.of(), ItemChange.NEW)
+                : new BaselineView(before.getCondition(), before.getNote(),
+                        before.getPhotos().stream().map(p -> photo(p, people, viewerId)).toList(), change(item, baseline));
         return new ItemView(
                 item.getId(),
                 item.getName(),
@@ -135,7 +178,8 @@ class InspectionMapper {
                 item.getReviews().stream()
                         .map(r -> new ReviewView(name(people, r.getReviewerId()), r.getDecision(), r.getComment(),
                                 r.getDecidedAt(), r.getReviewerId().equals(viewerId)))
-                        .toList());
+                        .toList(),
+                baselineView);
     }
 
     private PhotoView photo(InspectionPhoto photo, Map<UUID, User> people, UUID viewerId) {

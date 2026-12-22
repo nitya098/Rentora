@@ -77,9 +77,21 @@ public class InspectionItem {
     @OrderBy("receivedAt ASC")
     private List<InspectionPhoto> photos = new ArrayList<>();
 
+    /** On a move-out inspection: the same item in the locked move-in record. */
+    @Column(name = "baseline_item_id")
+    private UUID baselineItemId;
+
     @OneToMany(mappedBy = "item", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("decidedAt ASC")
     private List<ItemReview> reviews = new ArrayList<>();
+
+    void linkBaseline(UUID moveInItemId) {
+        this.baselineItemId = moveInItemId;
+    }
+
+    public UUID getBaselineItemId() {
+        return baselineItemId;
+    }
 
     protected InspectionItem() {
         // for JPA

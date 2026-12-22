@@ -44,7 +44,8 @@ class SignoffFlowIT extends IntegrationTest {
     @Test
     void reviewerDisputesAcceptsAndSigningLocksTheRecord() throws Exception {
         Scenario s = activeTenancyWithCompletedInspection();
-        verify(inspectionMailer).reviewRequested(eq(s.ravi.email()), eq("Ravi Kumar"), eq("Asha Rao"), anyString(), any(), anyString());
+        verify(inspectionMailer).reviewRequested(eq(s.ravi.email()), eq("Ravi Kumar"), eq("Asha Rao"), anyString(), any(), anyString(),
+                eq(com.rentora.inspection.InspectionType.MOVE_IN));
 
         detail(s.asha, s).andExpect(jsonPath("$.summary.status").value("COMPLETED"))
                 .andExpect(jsonPath("$.summary.reviewDeadline").exists())
@@ -74,7 +75,7 @@ class SignoffFlowIT extends IntegrationTest {
                 .andExpect(jsonPath("$.summary.recordHash").value(org.hamcrest.Matchers.matchesPattern("[0-9a-f]{64}")))
                 .andExpect(jsonPath("$.signoffs.length()").value(2))
                 .andExpect(jsonPath("$.signoffs[1].outcome").value("SIGNED"));
-        verify(inspectionMailer, times(2)).locked(anyString(), anyString(), anyString(), anyString());
+        verify(inspectionMailer, times(2)).locked(anyString(), anyString(), anyString(), anyString(), any());
 
         // Locked: nothing can change through the API...
         mvc.perform(patch(base(s) + "/items/" + s.items.get(0))

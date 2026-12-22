@@ -73,9 +73,12 @@ public class InspectionReportService {
     private final UserRepository users;
     private final PhotoStorage storage;
     private final Clock clock;
+    private final InspectionRepository repository;
 
     public InspectionReportService(InspectionService inspections, TenancyAccess access,
-            AmendmentRepository amendments, UserRepository users, PhotoStorage storage, Clock clock) {
+            AmendmentRepository amendments, UserRepository users, PhotoStorage storage, Clock clock,
+            InspectionRepository repository) {
+        this.repository = repository;
         this.inspections = inspections;
         this.access = access;
         this.amendments = amendments;
@@ -91,11 +94,17 @@ public class InspectionReportService {
         Tenancy tenancy = access.requireMember(tenancyId, userId);
         Inspection inspection = inspections.load(tenancyId, inspectionId, userId);
         List<Amendment> notes = amendments.findByInspectionIdOrderByCreatedAtAsc(inspection.getId());
+        Inspection moveIn = inspection.getType() == InspectionType.MOVE_OUT
+                ? repository.findByTenancyIdAndType(tenancyId, InspectionType.MOVE_IN).orElse(null)
+                : null;
+        Map<UUID, InspectionItem> baseline = moveIn == null ? Map.of()
+                : moveIn.getItems().stream().collect(Collectors.toMap(InspectionItem::getId, Function.identity()));
         Map<UUID, User> people = users.findAllById(Stream.of(
                         tenancy.getMembers().stream().map(TenancyMember::getUserId),
                         inspection.getItems().stream().flatMap(i -> Stream.concat(
                                 Stream.concat(Stream.of(i.getUpdatedBy()), i.getPhotos().stream().map(InspectionPhoto::getUploadedBy)),
                                 i.getReviews().stream().map(ItemReview::getReviewerId))),
+                        baseline.values().stream().flatMap(i -> i.getPhotos().stream().map(InspectionPhoto::getUploadedBy)),
                         notes.stream().map(Amendment::getAuthorId),
                         Stream.of(inspection.getStartedBy(), inspection.getCompletedBy()))
                 .flatMap(Function.identity())
@@ -106,19 +115,23 @@ public class InspectionReportService {
 
         PropertyDetails property = tenancy.getProperty().details();
         boolean locked = inspection.getStatus() == InspectionStatus.LOCKED;
-        String title = "Move-in inspection: " + property.nickname();
+        String kind = InspectionService.label(inspection.getType());
+        String title = (moveIn == null ? "Move-in" : "Move-out") + " inspection: " + property.nickname();
         try (PdfComposer pdf = new PdfComposer(title, "Rentora inspection report")) {
             header(pdf, inspection, property, locked);
             summary(pdf, inspection, tenancy.terms());
             parties(pdf, inspection, tenancy, people);
             fingerprint(pdf, inspection, locked);
-            rooms(pdf, inspection, people);
+            if (moveIn != null) {
+                changes(pdf, inspection, moveIn, baseline);
+            }
+            rooms(pdf, inspection, people, baseline);
             amendmentsSection(pdf, inspection, notes, people);
             String footer = "Rentora · " + (locked ? "Locked record " + inspection.getRecordHash().substring(0, 16) + "…" : "DRAFT")
                     + " · Generated " + DATE_TIME.format(clock.instant()) + " IST";
             byte[] bytes = pdf.finish(footer);
             String slug = property.nickname().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("(^-|-$)", "");
-            String filename = "rentora-move-in-" + (slug.isEmpty() ? "inspection" : slug) + (locked ? "" : "-draft") + "-"
+            String filename = "rentora-" + kind + "-" + (slug.isEmpty() ? "inspection" : slug) + (locked ? "" : "-draft") + "-"
                     + LocalDate.ofInstant(clock.instant(), IST) + ".pdf";
             return new Report(filename, bytes);
         }
@@ -127,7 +140,8 @@ public class InspectionReportService {
     // ---- sections ----
 
     private void header(PdfComposer pdf, Inspection inspection, PropertyDetails property, boolean locked) {
-        pdf.write("RENTORA · MOVE-IN INSPECTION REPORT", pdf.semibold, 8, SAGE, 48, pdf.y() - 8);
+        pdf.write("RENTORA · " + InspectionService.label(inspection.getType()).toUpperCase(Locale.ROOT) + " INSPECTION REPORT",
+                pdf.semibold, 8, SAGE, 48, pdf.y() - 8);
         pdf.space(18);
         pdf.paragraph(property.nickname(), pdf.serif, 24, INK);
         String address = Stream.of(property.addressLine1(), property.addressLine2(), property.locality(), property.city(),
@@ -213,19 +227,47 @@ public class InspectionReportService {
         pdf.space(8);
     }
 
-    private void rooms(PdfComposer pdf, Inspection inspection, Map<UUID, User> people) {
+    /** Move-out only: every item that is worse than at move-in, before and after, up front. */
+    private void changes(PdfComposer pdf, Inspection inspection, Inspection moveIn, Map<UUID, InspectionItem> baseline) {
+        sectionTitle(pdf, "Changes since move-in");
+        pdf.paragraph("Compared item by item with the move-in record" + (moveIn.getRecordHash() != null
+                ? " locked on " + DATE_TIME.format(moveIn.getLockedAt()) + " IST (fingerprint "
+                        + moveIn.getRecordHash().substring(0, 16) + "…)"
+                : "") + ". Conditions rank Good < Worn < Damaged / Not working < Missing.", pdf.regular, 8.5f, INK_SOFT);
+        pdf.space(6);
+        List<InspectionItem> worse = inspection.getItems().stream()
+                .filter(i -> InspectionMapper.change(i, baseline) == ItemChange.WORSE)
+                .toList();
+        if (worse.isEmpty()) {
+            pdf.paragraph("No item is in a worse condition than at move-in.", pdf.semibold, 9.5f, SAGE);
+            pdf.space(6);
+            return;
+        }
+        for (InspectionItem item : worse) {
+            InspectionItem before = baseline.get(item.getBaselineItemId());
+            pdf.ensure(18);
+            float top = pdf.y();
+            pdf.write(truncate(pdf, item.getName() + " · " + item.getRoomName(), 300), pdf.semibold, 9.5f, INK, 48, top - 10);
+            String delta = conditionLabel(before.getCondition()) + "  →  " + conditionLabel(item.getCondition());
+            pdf.write(delta, pdf.semibold, 9, DANGER, 547 - pdf.width(delta, pdf.semibold, 9), top - 10);
+            pdf.space(16);
+        }
+        pdf.space(6);
+    }
+
+    private void rooms(PdfComposer pdf, Inspection inspection, Map<UUID, User> people, Map<UUID, InspectionItem> baseline) {
         Map<String, List<InspectionItem>> byRoom = new LinkedHashMap<>();
         inspection.getItems().forEach(i -> byRoom.computeIfAbsent(i.getRoomName(), k -> new ArrayList<>()).add(i));
         for (Map.Entry<String, List<InspectionItem>> room : byRoom.entrySet()) {
             pdf.ensure(80);
             sectionTitle(pdf, room.getKey());
             for (InspectionItem item : room.getValue()) {
-                item(pdf, item, people);
+                item(pdf, item, people, baseline);
             }
         }
     }
 
-    private void item(PdfComposer pdf, InspectionItem item, Map<UUID, User> people) {
+    private void item(PdfComposer pdf, InspectionItem item, Map<UUID, User> people, Map<UUID, InspectionItem> baseline) {
         // Keep an item's heading on the same page as its first row of photos.
         pdf.ensure(item.getPhotos().isEmpty() ? 40 : 40 + photoRowHeight());
         float top = pdf.y();
@@ -250,7 +292,28 @@ public class InspectionReportService {
                 pdf.paragraph("Accepted by " + reviewer, pdf.regular, 7.5f, SAGE, 48, 499);
             }
         }
-        photos(pdf, item, people);
+        InspectionItem before = item.getBaselineItemId() == null ? null : baseline.get(item.getBaselineItemId());
+        ItemChange change = item.getInspection().getType() == InspectionType.MOVE_OUT ? InspectionMapper.change(item, baseline) : null;
+        if (change == ItemChange.NEW) {
+            pdf.paragraph("Not on the move-in record (added at move-out)", pdf.regular, 8.5f, INK_SOFT, 48, 499);
+        } else if (before != null) {
+            String text = "At move-in: " + conditionLabel(before.getCondition())
+                    + (before.getNote() != null ? ". " + before.getNote() : "")
+                    + switch (change) {
+                        case WORSE -> "  (worse now)";
+                        case BETTER -> "  (better now)";
+                        default -> "";
+                    };
+            pdf.paragraph(text, change == ItemChange.WORSE ? pdf.semibold : pdf.regular, 8.5f,
+                    change == ItemChange.WORSE ? DANGER : INK_SOFT, 48, 499);
+            if (change == ItemChange.WORSE && !before.getPhotos().isEmpty()) {
+                pdf.space(2);
+                pdf.paragraph("Move-in photos", pdf.semibold, 7.5f, INK_SOFT, 48, 499);
+                photos(pdf, before.getPhotos(), people);
+                pdf.paragraph("Move-out photos", pdf.semibold, 7.5f, INK_SOFT, 48, 499);
+            }
+        }
+        photos(pdf, item.getPhotos(), people);
         pdf.space(4);
         pdf.rule(LINE);
     }
@@ -259,8 +322,7 @@ public class InspectionReportService {
         return (499 - THUMB_GAP * (THUMBS_PER_ROW - 1)) / THUMBS_PER_ROW + 40;
     }
 
-    private void photos(PdfComposer pdf, InspectionItem item, Map<UUID, User> people) {
-        List<InspectionPhoto> photos = item.getPhotos();
+    private void photos(PdfComposer pdf, List<InspectionPhoto> photos, Map<UUID, User> people) {
         if (photos.isEmpty()) {
             return;
         }
