@@ -186,6 +186,22 @@ While reviewing, a reviewer's photo uploads are stored as dispute evidence. Reas
 
 Move-out items carry their move-in condition and photos (`baseline`) and a change (`WORSE`, `BETTER`, `SAME`, `CHANGED`, `NEW`). The move-out PDF lists everything worse than at move-in, with photos from both. Reasoning: [ADR 0010](docs/adr/0010-repairs-and-move-out.md).
 
+### Deposit settlement (M7)
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/v1/tenancies/{id}/settlement` | The settlement (or whether it can start), with live or frozen totals, deductions with evidence, and history |
+| `POST …/settlement` | Landlord starts it (after the move-out inspection is locked, or after the last day) |
+| `POST …/settlement/claims`, `PUT` / `DELETE …/claims/{claimId}` | Draft deductions `{ kind, description, amountPaise, inspectionItemId?, repairTicketId? }` |
+| `POST …/settlement/propose` | Send to the tenants (7 days to answer); with no deductions it's agreed at once |
+| `POST …/claims/{claimId}/respond` | Tenant: `{ decision: ACCEPT }` or `{ decision: DISPUTE, reason, counterPaise? }` |
+| `POST …/claims/{claimId}/revise`, `/withdraw` | Landlord lowers (meeting the counter-offer settles it) or withdraws |
+| `POST …/settlement/finalize` | After the deadline: unanswered deductions are treated as accepted |
+| `POST …/settlement/refund`, `/refund/confirm`, `/refund/not-received` | Landlord records the refund; a tenant confirms it or reports it missing |
+| `GET …/settlement/statement.pdf` | Statement with totals, every deduction with evidence and both positions, history and fingerprint |
+
+At agreement, deductions become charges and the deposit is set against everything owed, so the refund (or remaining balance) comes straight from the books. Settling ends the tenancy. Reasoning: [ADR 0011](docs/adr/0011-deposit-settlement.md).
+
 Locally, online payments use a **simulated gateway** that signs results and webhooks exactly like Razorpay, so no account is needed. Every money event is a balanced, append-only double-entry journal entry. Reasoning: [ADR 0009](docs/adr/0009-rent-ledger-and-payments.md).
 
 ### Design system
@@ -247,7 +263,7 @@ cd api; mvn verify
 | **M4** Sign-off & report | Per-item accept/dispute, locked report, PDF, deployment setup | ✅ `v1.0` |
 | **M5** Rent & ledger | Razorpay test payments, webhooks, double-entry ledger, receipts, reminders | ✅ `v1.1` |
 | **M6** Repairs & move-out | Repair tickets, notice to vacate, move-out inspection compared with move-in | ✅ `v1.2` |
-| **M7** Claims & settlement | Claim workflow, refund calculation, evidence PDF | |
+| **M7** Claims & settlement | Deductions with evidence, negotiation, ledger posting, refund, statement PDF | ✅ `v1.3` |
 | **M8** AI agreement explainer | Term extraction, cited explanations, evaluation set | |
 | **M9** Production hardening | Security and load tests, monitoring, admin panel | |
 

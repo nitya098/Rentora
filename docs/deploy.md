@@ -81,6 +81,7 @@ The API starts with online payments **disabled**; rent tracking, offline payment
 - [ ] Rent tab: as the landlord, record a cash payment and download its receipt; the books show **Balanced**.
 - [ ] Repairs tab: as the tenant, report a repair with a photo; as the landlord, acknowledge it and mark it fixed; confirm as the tenant.
 - [ ] Move-out tab: give notice; the Rent tab shows the last day and a part-month charge. Withdraw it again.
+- [ ] Deposit tab (after a locked move-out): as the landlord, add a deduction linked to a worse item and send it; dispute it as the tenant with a counter-offer; meet it; record and confirm the refund. The tenancy shows **Ended**.
 - [ ] With Razorpay test keys: as the tenant, pay online with a test card; the payment shows **Paid** with a receipt.
 
 ## Operating notes
