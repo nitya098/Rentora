@@ -7,6 +7,7 @@ import { apiUrl } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { formatDateTime } from "@/lib/format";
 import type { InspectionDetail, InspectionItem, Photo } from "@/lib/inspection/types";
+import { BaselineStrip } from "./baseline";
 import { ConditionBadge } from "./item-card";
 
 /**
@@ -64,6 +65,9 @@ export function RecordView({
                       </div>
                       <ConditionBadge condition={item.condition} />
                     </div>
+                    {item.baseline && (
+                      <BaselineStrip baseline={item.baseline} onOpenPhoto={(photo) => onOpenPhoto(photo, item)} />
+                    )}
                     {item.photos.length > 0 && (
                       <div className="mt-3 flex flex-wrap gap-2">
                         {item.photos.map((photo) => (

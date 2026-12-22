@@ -8,12 +8,13 @@ import { Input, Select } from "@/components/ui/field";
 import { errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth/auth-context";
 import { cn } from "@/lib/cn";
-import { type InspectionDetail, type InspectionItem, type Photo } from "@/lib/inspection/types";
+import { comparisonOf, type InspectionDetail, type InspectionItem, type Photo } from "@/lib/inspection/types";
 import { ITEM_CATEGORIES } from "@/lib/tenancy/labels";
 import type { ItemCategory } from "@/lib/tenancy/types";
 import { addPhoto, removePhoto, replaceItem } from "./inspection-state";
 import { AfterCompletion } from "./after-completion";
 import { ItemCard, PhotoViewer } from "./item-card";
+import { ComparisonCard } from "./baseline";
 
 /** The room-by-room walkthrough, designed to be used on a phone while standing in each room. */
 export function InspectionWorkspace({
@@ -55,8 +56,11 @@ export function InspectionWorkspace({
     return <AfterCompletion detail={detail} update={update} />;
   }
 
+  const comparison = comparisonOf(detail);
+
   return (
     <div className="space-y-5">
+      {comparison && <ComparisonCard comparison={comparison} />}
       <div className="sticky top-16 z-10 -mx-5 border-b border-line bg-ivory/95 px-5 py-3 backdrop-blur sm:mx-0 sm:rounded-xl sm:border sm:px-5">
         <div className="flex items-center justify-between gap-4 text-sm">
           <p className="text-ink">

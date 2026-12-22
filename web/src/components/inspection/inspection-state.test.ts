@@ -3,7 +3,7 @@ import type { InspectionDetail, InspectionItem } from "@/lib/inspection/types";
 import { addPhoto, removePhoto, replaceItem } from "./inspection-state";
 
 const item = (id: string, condition: InspectionItem["condition"] = "NOT_CHECKED"): InspectionItem => ({
-  id, name: id, category: "WALLS", quantity: 1, condition, note: null, updatedByName: null, updatedAt: null, photos: [], reviews: [],
+  id, name: id, category: "WALLS", quantity: 1, condition, note: null, updatedByName: null, updatedAt: null, photos: [], reviews: [], baseline: null,
 });
 
 const detail: InspectionDetail = {
@@ -15,6 +15,7 @@ const detail: InspectionDetail = {
   review: { iAmReviewer: false, iHaveSigned: false, itemsAwaitingMyReview: 0, disputedItems: 0, awaitingSignatureFrom: [], canFinalize: false, canReopen: false },
   signoffs: [],
   amendments: [],
+  comparison: null,
   rooms: [
     { name: "Kitchen", roomType: "KITCHEN", checkedItems: 0, items: [item("a"), item("b")] },
     { name: "Bedroom", roomType: "BEDROOM", checkedItems: 0, items: [item("c")] },

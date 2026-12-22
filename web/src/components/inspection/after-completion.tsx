@@ -11,8 +11,9 @@ import { errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth/auth-context";
 import { formatDateTime } from "@/lib/format";
 import { compressPhoto } from "@/lib/inspection/compress";
-import type { InspectionDetail, InspectionItem, Photo, Verification } from "@/lib/inspection/types";
+import { comparisonOf, inspectionLabel, type InspectionDetail, type InspectionItem, type Photo, type Verification } from "@/lib/inspection/types";
 import { ROLE_LABEL } from "@/lib/tenancy/labels";
+import { ComparisonCard } from "./baseline";
 import { PhotoViewer } from "./item-card";
 import { RecordView } from "./record-view";
 
@@ -25,8 +26,14 @@ type Props = {
 export function AfterCompletion({ detail, update }: Props) {
   const [viewing, setViewing] = useState<{ photo: Photo; item: InspectionItem } | null>(null);
   const open = (photo: Photo, item: InspectionItem) => setViewing({ photo, item });
+  const comparison = comparisonOf(detail);
   return (
     <>
+      {comparison && (
+        <div className="mb-6">
+          <ComparisonCard comparison={comparison} />
+        </div>
+      )}
       {detail.summary.status === "LOCKED" ? (
         <LockedView detail={detail} update={update} onOpenPhoto={open} />
       ) : detail.review.iAmReviewer ? (
@@ -67,7 +74,7 @@ function useInspectionActions(detail: InspectionDetail, update: Props["update"])
     setPending("pdf");
     setError(null);
     try {
-      await download(`${base}/report.pdf`, "rentora-move-in-report.pdf");
+      await download(`${base}/report.pdf`, `rentora-${inspectionLabel(detail.summary.type)}-report.pdf`);
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -92,8 +99,9 @@ function ReviewView({ detail, update, onOpenPhoto }: ViewProps) {
       <div className="rounded-xl border border-warning/25 bg-warning-soft px-5 py-4">
         <p className="font-medium text-warning">Your review is needed</p>
         <p className="mt-1 text-sm text-ink-soft">
-          {summary.completedByName} completed the move-in inspection. Go through each item and accept it, or dispute it
-          with a reason and your own photos. Disputes stay on the record permanently, which protects you at move-out.
+          {summary.completedByName} completed the {inspectionLabel(summary.type)} inspection. Go through each item and accept
+          it, or dispute it with a reason and your own photos. Disputes stay on the record permanently, which protects you
+          later.
           {summary.reviewDeadline && (
             <>
               {" "}
@@ -413,7 +421,9 @@ function LockedView({ detail, update, onOpenPhoto }: ViewProps) {
       <div className="rounded-xl border border-sage-300/60 bg-sage-50 px-5 py-4">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <p className="font-medium text-sage-900">Move-in record locked</p>
+            <p className="font-medium text-sage-900">
+              {summary.type === "MOVE_IN" ? "Move-in" : "Move-out"} record locked
+            </p>
             <p className="mt-1 text-sm text-sage-900/80">
               Locked {summary.lockedAt && formatDateTime(summary.lockedAt)}. Nobody, including Rentora, can change it now;
               later corrections are added below as dated amendments.

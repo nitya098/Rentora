@@ -35,7 +35,15 @@ export type InspectionItem = {
   updatedAt: string | null;
   photos: Photo[];
   reviews: Review[];
+  /** Move-out only: the same item as recorded at move-in. */
+  baseline: Baseline | null;
 };
+
+export type ItemChange = "SAME" | "WORSE" | "BETTER" | "CHANGED" | "NEW" | "PENDING";
+
+export type Baseline = { condition: ItemCondition | null; note: string | null; photos: Photo[]; change: ItemChange };
+
+export type ComparisonSummary = { worse: number; better: number; same: number; changed: number; added: number; pending: number };
 
 export type RoomGroup = { name: string; roomType: RoomType; checkedItems: number; items: InspectionItem[] };
 
@@ -83,7 +91,13 @@ export type InspectionDetail = {
   review: ReviewState;
   signoffs: Signoff[];
   amendments: Amendment[];
+  /** Move-out only. */
+  comparison: ComparisonSummary | null;
 };
+
+export function inspectionLabel(type: InspectionSummary["type"]): string {
+  return type === "MOVE_IN" ? "move-in" : "move-out";
+}
 
 export type Verification = {
   storedFingerprint: string;
@@ -117,4 +131,19 @@ export const CONDITION_LABEL: Record<ItemCondition, string> = {
 /** Mirrors the server rule: these need a note before the inspection can be completed. */
 export function needsNote(condition: ItemCondition): boolean {
   return condition === "DAMAGED" || condition === "NOT_WORKING" || condition === "MISSING";
+}
+
+/** Move-out only: counts of how items changed since move-in, worked out from the items themselves. */
+export function comparisonOf(detail: InspectionDetail): ComparisonSummary | null {
+  if (detail.summary.type !== "MOVE_OUT") return null;
+  const counts: ComparisonSummary = { worse: 0, better: 0, same: 0, changed: 0, added: 0, pending: 0 };
+  const key: Record<ItemChange, keyof ComparisonSummary> = {
+    WORSE: "worse", BETTER: "better", SAME: "same", CHANGED: "changed", NEW: "added", PENDING: "pending",
+  };
+  for (const room of detail.rooms) {
+    for (const item of room.items) {
+      if (item.baseline) counts[key[item.baseline.change]]++;
+    }
+  }
+  return counts;
 }

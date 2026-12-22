@@ -12,6 +12,7 @@ import { formatDateTime } from "@/lib/format";
 import { compressPhoto } from "@/lib/inspection/compress";
 import { CONDITIONS, CONDITION_LABEL, needsNote, type InspectionItem, type ItemCondition, type Photo } from "@/lib/inspection/types";
 import { ITEM_CATEGORY_LABEL } from "@/lib/tenancy/labels";
+import { BaselineStrip } from "./baseline";
 
 type Upload = { key: string; name: string; state: "uploading" | "failed"; file: File; error?: string };
 
@@ -128,6 +129,8 @@ export function ItemCard({
         </div>
         {saving ? <Spinner className="size-4 text-sage-600" label="Saving" /> : !editable && <ConditionBadge condition={item.condition} />}
       </header>
+
+      {item.baseline && <BaselineStrip baseline={item.baseline} onOpenPhoto={(photo) => onOpenPhoto(photo, item)} />}
 
       {editable && (
         <div className="mt-3 flex flex-wrap gap-1.5" role="radiogroup" aria-label={`Condition of ${item.name}`}>
