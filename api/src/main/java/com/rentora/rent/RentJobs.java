@@ -17,7 +17,10 @@ public class RentJobs {
     private final RentReminders reminders;
     private final PaymentReconciler reconciler;
 
-    public RentJobs(RentReminders reminders, PaymentReconciler reconciler) {
+    private final com.rentora.monitoring.RentoraMetrics metrics;
+
+    public RentJobs(RentReminders reminders, PaymentReconciler reconciler, com.rentora.monitoring.RentoraMetrics metrics) {
+        this.metrics = metrics;
         this.reminders = reminders;
         this.reconciler = reconciler;
     }
@@ -25,12 +28,12 @@ public class RentJobs {
     /** Every morning, India time: create newly due charges and send reminders. */
     @Scheduled(cron = "${rentora.jobs.rent-cron:0 0 9 * * *}", zone = "Asia/Kolkata")
     public void dailyRent() {
-        reminders.run();
+        metrics.job("rent-daily", reminders::run);
     }
 
     /** Look up orders whose webhook may have been missed. */
     @Scheduled(fixedDelayString = "${rentora.jobs.reconcile-interval:PT5M}", initialDelayString = "PT1M")
     public void reconcilePayments() {
-        reconciler.reconcile();
+        metrics.job("payment-reconcile", reconciler::reconcile);
     }
 }

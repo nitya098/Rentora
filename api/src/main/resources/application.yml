@@ -55,7 +55,8 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        # prometheus needs RENTORA_METRICS_TOKEN (SecurityConfig); without it the endpoint refuses everyone.
+        include: health,info,prometheus
   endpoint:
     health:
       probes:
@@ -123,6 +124,11 @@ rentora:
     timeout: ${RENTORA_AI_TIMEOUT:90s}
     reasoning-effort: ${RENTORA_AI_REASONING_EFFORT:}
     json-mode: ${RENTORA_AI_JSON_MODE:true}
+  admin:
+    # Comma-separated emails that can open the admin panel (/admin). Empty: no administrators.
+    admin-emails: ${RENTORA_ADMIN_EMAILS:}
+    # Bearer token (32+ characters) for scraping /actuator/prometheus. Empty: metrics endpoint closed.
+    metrics-token: ${RENTORA_METRICS_TOKEN:}
   jobs:
     # Daily rent job (charges and reminders, 9:00 India time) and payment reconciliation.
     enabled: ${RENTORA_JOBS_ENABLED:true}

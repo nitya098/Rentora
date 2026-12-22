@@ -21,12 +21,19 @@ public class RepairJobs {
 
     private final RepairService repairs;
 
-    public RepairJobs(RepairService repairs) {
+    private final com.rentora.monitoring.RentoraMetrics metrics;
+
+    public RepairJobs(RepairService repairs, com.rentora.monitoring.RentoraMetrics metrics) {
+        this.metrics = metrics;
         this.repairs = repairs;
     }
 
     @Scheduled(fixedDelayString = "${rentora.jobs.repair-interval:PT1H}", initialDelayString = "PT2M")
     public void run() {
+        metrics.job("repair-reminders", this::runOnce);
+    }
+
+    private void runOnce() {
         int reminded = repairs.notifyOverdue();
         int closed = repairs.autoClose(AUTO_CLOSE_AFTER);
         if (reminded + closed > 0) {

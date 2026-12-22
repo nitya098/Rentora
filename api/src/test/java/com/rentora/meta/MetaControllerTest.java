@@ -22,7 +22,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(MetaController.class)
 @Import(SecurityConfig.class)
-@EnableConfigurationProperties(RentoraProperties.class)
+@EnableConfigurationProperties({RentoraProperties.class, com.rentora.config.AdminProperties.class})
 @TestPropertySource(properties = {"rentora.environment=test", "rentora.cors.allowed-origins=http://localhost:3000"})
 class MetaControllerTest {
 

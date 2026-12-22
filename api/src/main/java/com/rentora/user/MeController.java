@@ -24,7 +24,10 @@ public class MeController {
     private final UserRepository users;
     private final Clock clock;
 
-    public MeController(UserRepository users, Clock clock) {
+    private final com.rentora.config.AdminProperties admin;
+
+    public MeController(UserRepository users, Clock clock, com.rentora.config.AdminProperties admin) {
+        this.admin = admin;
         this.users = users;
         this.clock = clock;
     }
@@ -32,7 +35,8 @@ public class MeController {
     @GetMapping
     @Transactional(readOnly = true)
     public UserResponse me(@AuthenticationPrincipal Jwt jwt) {
-        return UserResponse.from(load(jwt));
+        User user = load(jwt);
+        return UserResponse.from(user, admin.isAdmin(user.getEmail()));
     }
 
     @PatchMapping
@@ -40,7 +44,7 @@ public class MeController {
     public UserResponse update(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody UpdateProfileRequest request) {
         User user = load(jwt);
         user.changeDisplayName(request.displayName().strip(), clock.instant());
-        return UserResponse.from(user);
+        return UserResponse.from(user, admin.isAdmin(user.getEmail()));
     }
 
     private User load(Jwt jwt) {

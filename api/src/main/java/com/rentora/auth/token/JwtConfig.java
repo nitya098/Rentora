@@ -32,13 +32,30 @@ public class JwtConfig {
     }
 
     @Bean
-    JwtDecoder jwtDecoder(SecretKey jwtSigningKey, AuthProperties auth) {
+    JwtDecoder jwtDecoder(SecretKey jwtSigningKey, AuthProperties auth, com.rentora.user.SuspendedUsers suspended) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(jwtSigningKey)
                 .macAlgorithm(MacAlgorithm.HS256)
                 .build();
         // Checks expiry and not-before (with a small clock skew) and that we issued the token.
-        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(auth.issuer()));
+        // Also refuses tokens of suspended accounts (ADR 0013).
+        decoder.setJwtValidator(new org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator<>(
+                JwtValidators.createDefaultWithIssuer(auth.issuer()), notSuspended(suspended)));
         return decoder;
+    }
+
+    static org.springframework.security.oauth2.core.OAuth2TokenValidator<org.springframework.security.oauth2.jwt.Jwt> notSuspended(
+            com.rentora.user.SuspendedUsers suspended) {
+        org.springframework.security.oauth2.core.OAuth2Error error =
+                new org.springframework.security.oauth2.core.OAuth2Error("invalid_token", "Account suspended", null);
+        return jwt -> {
+            try {
+                return suspended.isSuspended(java.util.UUID.fromString(jwt.getSubject()))
+                        ? org.springframework.security.oauth2.core.OAuth2TokenValidatorResult.failure(error)
+                        : org.springframework.security.oauth2.core.OAuth2TokenValidatorResult.success();
+            } catch (IllegalArgumentException | NullPointerException e) {
+                return org.springframework.security.oauth2.core.OAuth2TokenValidatorResult.failure(error);
+            }
+        };
     }
 
     /** Fails startup rather than run a deployed environment with secrets that are public on GitHub. */

@@ -23,9 +23,37 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @Configuration(proxyBeanMethods = false)
 public class SecurityConfig {
 
+    /**
+     * Prometheus scrape endpoint: only with the configured bearer token, compared in constant time. With no token
+     * configured, it's closed to everyone.
+     */
     @Bean
+    @org.springframework.core.annotation.Order(1)
+    SecurityFilterChain metricsSecurity(HttpSecurity http, AdminProperties admin) throws Exception {
+        http.securityMatcher("/actuator/prometheus")
+                .csrf(csrf -> csrf.disable())
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth.anyRequest().access((authentication, context) -> {
+                    String header = context.getRequest().getHeader("Authorization");
+                    boolean ok = !admin.metricsToken().isBlank() && header != null
+                            && com.rentora.common.security.Hashing.constantTimeEquals(header, "Bearer " + admin.metricsToken());
+                    return new org.springframework.security.authorization.AuthorizationDecision(ok);
+                }))
+                .exceptionHandling(e -> e.authenticationEntryPoint((request, response, ex) -> response.sendError(401))
+                        .accessDeniedHandler((request, response, ex) -> response.sendError(401)));
+        return http.build();
+    }
+
+    @Bean
+    @org.springframework.core.annotation.Order(2)
     SecurityFilterChain apiSecurity(HttpSecurity http) throws Exception {
         http.csrf(csrf -> csrf.disable())
+                // The API serves JSON, PDFs and images, never pages: nothing it returns may run scripts or be framed.
+                .headers(headers -> headers
+                        .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'none'; frame-ancestors 'none'; sandbox"))
+                        .referrerPolicy(referrer -> referrer.policy(
+                                org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER))
+                        .httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).maxAgeInSeconds(31_536_000)))
                 .cors(Customizer.withDefaults())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth

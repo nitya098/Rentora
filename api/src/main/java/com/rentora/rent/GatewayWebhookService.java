@@ -32,10 +32,12 @@ public class GatewayWebhookService {
     private final PaymentService paymentService;
     private final JdbcClient jdbc;
     private final JsonMapper json;
+    private final com.rentora.monitoring.RentoraMetrics metrics;
     private final Clock clock;
 
     public GatewayWebhookService(PaymentGateway gateway, PaymentService paymentService, JdbcClient jdbc, JsonMapper json,
-            Clock clock) {
+            Clock clock, com.rentora.monitoring.RentoraMetrics metrics) {
+        this.metrics = metrics;
         this.gateway = gateway;
         this.paymentService = paymentService;
         this.jdbc = jdbc;
@@ -48,6 +50,7 @@ public class GatewayWebhookService {
     public String handle(byte[] body, String signature, String eventIdHeader) {
         if (!gateway.webhookSignatureValid(body, signature)) {
             log.warn("Rejected a payment webhook with a missing or invalid signature");
+            metrics.webhook("invalid_signature");
             throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid signature", "Webhook signature did not match.");
         }
         String eventId = eventIdHeader != null && !eventIdHeader.isBlank()
@@ -58,6 +61,7 @@ public class GatewayWebhookService {
                 .query(Boolean.class)
                 .single();
         if (seen) {
+            metrics.webhook("duplicate");
             return "duplicate";
         }
         JsonNode event;
@@ -84,6 +88,7 @@ public class GatewayWebhookService {
                 .param("outcome", outcome)
                 .update();
         log.info("Payment webhook {} ({}): {}", eventId, type, outcome);
+        metrics.webhook(outcome.startsWith("ignored") ? "ignored" : "applied");
         return outcome;
     }
 }

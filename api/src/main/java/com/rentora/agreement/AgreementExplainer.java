@@ -24,9 +24,24 @@ public class AgreementExplainer {
     private final ChatModel model;
     private final JsonMapper json;
 
-    public AgreementExplainer(ChatModel model, JsonMapper json) {
+    private final com.rentora.monitoring.RentoraMetrics metrics;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public AgreementExplainer(ChatModel model, JsonMapper json, com.rentora.monitoring.RentoraMetrics metrics) {
         this.model = model;
         this.json = json;
+        this.metrics = metrics;
+    }
+
+    /** For tests and tools that run without Spring. */
+    public AgreementExplainer(ChatModel model, JsonMapper json) {
+        this(model, json, null);
+    }
+
+    private void record(String kind, String engine, String outcome, long startNanos) {
+        if (metrics != null) {
+            metrics.ai(kind, engine, outcome, java.time.Duration.ofNanos(System.nanoTime() - startNanos));
+        }
     }
 
     public record Explanation(Analysis analysis, String promptVersion, long latencyMillis, int promptTokens, int completionTokens) {}
@@ -40,8 +55,10 @@ public class AgreementExplainer {
     }
 
     public Explanation explain(List<Clause> clauses) {
+        long started = System.nanoTime();
         Analysis rules = verify(RuleReader.read(clauses), clauses);
         if (!model.enabled()) {
+            record("explain", "rules", "ok", started);
             return new Explanation(rules, null, 0, 0, 0);
         }
         try {
@@ -51,10 +68,15 @@ public class AgreementExplainer {
             log.info("Agreement explained by {}: {} terms ({} verified), {} watch-outs, {} ms", result.reply().model(),
                     merged.terms().size(), merged.terms().stream().filter(Term::verified).count(), merged.watchOuts().size(),
                     result.reply().latencyMillis());
+            record("explain", "ai", "ok", started);
+            if (metrics != null) {
+                metrics.aiTokens(result.reply().promptTokens(), result.reply().completionTokens());
+            }
             return new Explanation(merged, Prompts.VERSION, result.reply().latencyMillis(), result.reply().promptTokens(),
                     result.reply().completionTokens());
         } catch (AiException e) {
             log.warn("AI explanation failed, using the built-in reader: {}", e.getMessage());
+            record("explain", "ai", "fallback", started);
             List<String> notes = new ArrayList<>(rules.notes());
             notes.addFirst(AI_UNAVAILABLE);
             return new Explanation(new Analysis(rules.engine(), null, rules.summary(), rules.terms(), rules.watchOuts(), notes),
@@ -63,14 +85,19 @@ public class AgreementExplainer {
     }
 
     public QuestionAnswerer.Answer answer(List<Clause> clauses, String question) {
+        long started = System.nanoTime();
         List<Clause> relevant = ClauseSearch.top(clauses, question, QuestionAnswerer.RELEVANT);
         if (!model.enabled() || relevant.isEmpty()) {
+            record("question", "rules", "ok", started);
             return QuestionAnswerer.withoutAi(relevant);
         }
         try {
-            return QuestionAnswerer.withAi(model, json, clauses, relevant, question);
+            QuestionAnswerer.Answer answer = QuestionAnswerer.withAi(model, json, clauses, relevant, question);
+            record("question", "ai", "ok", started);
+            return answer;
         } catch (AiException e) {
             log.warn("AI answer failed, returning relevant clauses: {}", e.getMessage());
+            record("question", "ai", "fallback", started);
             return QuestionAnswerer.withoutAi(relevant);
         }
     }

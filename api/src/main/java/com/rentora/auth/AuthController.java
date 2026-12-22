@@ -47,13 +47,16 @@ public class AuthController {
     private final RefreshTokenService refreshTokens;
     private final UserRepository users;
     private final AuthProperties properties;
+    private final com.rentora.config.AdminProperties admin;
 
     public AuthController(
             OtpService otpService,
             AccessTokenService accessTokens,
             RefreshTokenService refreshTokens,
             UserRepository users,
-            AuthProperties properties) {
+            AuthProperties properties,
+            com.rentora.config.AdminProperties admin) {
+        this.admin = admin;
         this.otpService = otpService;
         this.accessTokens = accessTokens;
         this.refreshTokens = refreshTokens;
@@ -116,7 +119,7 @@ public class AuthController {
                 .header(HttpHeaders.SET_COOKIE, cookie.toString())
                 .header(HttpHeaders.CACHE_CONTROL, "no-store")
                 .body(new SessionResponse(
-                        access.value(), "Bearer", access.expiresInSeconds(), isNewUser, UserResponse.from(user)));
+                        access.value(), "Bearer", access.expiresInSeconds(), isNewUser, UserResponse.from(user, admin.isAdmin(user.getEmail()))));
     }
 
     private ResponseCookie refreshCookie(String value, Duration maxAge) {

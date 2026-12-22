@@ -32,6 +32,7 @@ public class OtpService {
     private final AuthProperties properties;
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
+    private final com.rentora.monitoring.RentoraMetrics metrics;
 
     public OtpService(
             LoginChallengeRepository challenges,
@@ -39,7 +40,9 @@ public class OtpService {
             LoginCodeMailer mailer,
             RateLimiter rateLimiter,
             AuthProperties properties,
-            Clock clock) {
+            Clock clock,
+            com.rentora.monitoring.RentoraMetrics metrics) {
+        this.metrics = metrics;
         this.challenges = challenges;
         this.users = users;
         this.mailer = mailer;
@@ -58,6 +61,11 @@ public class OtpService {
 
         Instant now = clock.instant();
         challenges.invalidateOpenChallenges(email, now);
+        if (users.findByEmail(email).map(User::isSuspended).orElse(false)) {
+            // Same response as for anyone else, so suspension can't be probed; just no code.
+            log.info("Login code not sent: account suspended");
+            return;
+        }
 
         String code = "%06d".formatted(random.nextInt(1_000_000));
         challenges.save(new LoginChallenge(email, hashOf(email, code), now.plus(otp.ttl()), clientIp, now));
@@ -91,17 +99,24 @@ public class OtpService {
 
         if (!Hashing.constantTimeEquals(challenge.getCodeHash(), hashOf(email, code))) {
             challenge.recordFailedAttempt();
+            metrics.login("wrong_code");
             throw invalidCode();
         }
         challenge.consume(now);
 
         boolean isNewUser = false;
         User user = users.findByEmail(email).orElse(null);
+        if (user != null && user.isSuspended()) {
+            metrics.login("suspended");
+            throw new ApiException(HttpStatus.FORBIDDEN, "Account suspended",
+                    "This account has been suspended. Contact support if you think this is a mistake.");
+        }
         if (user == null) {
             user = users.save(new User(email, now));
             isNewUser = true;
         }
         user.recordLogin(now);
+        metrics.login("success");
         return new VerifiedLogin(user, isNewUser);
     }
 

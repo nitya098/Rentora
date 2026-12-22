@@ -33,7 +33,11 @@ public class RefreshTokenService {
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
 
-    public RefreshTokenService(RefreshTokenRepository tokens, AuthProperties properties, Clock clock) {
+    private final com.rentora.user.SuspendedUsers suspended;
+
+    public RefreshTokenService(RefreshTokenRepository tokens, AuthProperties properties, Clock clock,
+            com.rentora.user.SuspendedUsers suspended) {
+        this.suspended = suspended;
         this.tokens = tokens;
         this.properties = properties;
         this.clock = clock;
@@ -58,6 +62,10 @@ public class RefreshTokenService {
         Instant now = clock.instant();
         RefreshToken current = tokens.findByTokenHash(Hashing.sha256Hex(rawToken))
                 .orElseThrow(RefreshTokenService::sessionExpired);
+        if (suspended.isSuspended(current.getUserId())) {
+            tokens.revokeFamily(current.getFamilyId(), now);
+            throw sessionExpired();
+        }
 
         if (current.wasJustReplaced(now, REUSE_GRACE)) {
             // Benign race: issue another token in the same family instead of logging the user out.
@@ -76,6 +84,12 @@ public class RefreshTokenService {
         IssuedRefreshToken next = issue(current.getUserId(), current.getFamilyId(), userAgent, ip, now);
         current.markReplacedBy(next.id(), now);
         return next;
+    }
+
+    /** Ends every session of a user (used when an account is suspended). */
+    @Transactional
+    public int revokeAll(UUID userId) {
+        return tokens.revokeAllForUser(userId, clock.instant());
     }
 
     /** Logs out this device by revoking its token family. Unknown tokens are ignored. */

@@ -33,6 +33,12 @@ public class User {
     @Column(name = "last_login_at")
     private Instant lastLoginAt;
 
+    @Column(name = "suspended_at")
+    private Instant suspendedAt;
+
+    @Column(name = "suspended_reason", length = 300)
+    private String suspendedReason;
+
     protected User() {
         // for JPA
     }
@@ -56,6 +62,30 @@ public class User {
     public void changeDisplayName(String displayName, Instant now) {
         this.displayName = displayName;
         this.updatedAt = now;
+    }
+
+    public void suspend(String reason, Instant now) {
+        this.suspendedAt = now;
+        this.suspendedReason = reason;
+        this.updatedAt = now;
+    }
+
+    public void restore(Instant now) {
+        this.suspendedAt = null;
+        this.suspendedReason = null;
+        this.updatedAt = now;
+    }
+
+    public boolean isSuspended() {
+        return suspendedAt != null;
+    }
+
+    public Instant getSuspendedAt() {
+        return suspendedAt;
+    }
+
+    public String getSuspendedReason() {
+        return suspendedReason;
     }
 
     public UUID getId() {
