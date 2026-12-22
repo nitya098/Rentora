@@ -19,6 +19,7 @@ In Indian cities, and Bengaluru in particular, tenants often lose a large part o
 | Move-out | Same checklist again, with before/after photos side by side |
 | Settlement | Itemised claims with evidence, counter-offers, agreed refund, and an evidence PDF if they disagree |
 | Throughout | In-app notifications and email (with preferences); every PDF carries a code and QR anyone can use to check a copy is genuine |
+| Your data | Download everything as a ZIP, delete your account (shared evidence stays, anonymised), recorded consent, photos stored without location metadata |
 
 Rentora **records** the deposit but never holds it.
 
@@ -261,6 +262,29 @@ Reasoning: [ADR 0013](docs/adr/0013-production-hardening.md).
 
 Reasoning: [ADR 0014](docs/adr/0014-outbox-notifications-verifiable-documents.md).
 
+### Privacy and data rights (M11)
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /api/v1/me/terms {version}` | Accept the terms and privacy notice in force (`Terms.CURRENT_VERSION`) |
+| `GET /api/v1/me/export` | ZIP of your data (`data.json`) and the photos you uploaded; 3 an hour |
+| `GET /api/v1/me/delete` | What blocks deletion, and which drafts it would cancel |
+| `POST /api/v1/me/delete/request` | Email a 6-digit confirmation code |
+| `POST /api/v1/me/delete {code}` | Delete: anonymise the account, end every session |
+
+- **Consent:** new users agree on the welcome step; anyone who hasn't accepted the current version sees a gate
+  first. The version and time are stored.
+- **Deletion keeps the evidence:** your email and name are erased and your own data (notifications, settings,
+  questions, sessions) deleted. Shared tenancy records stay for the other party as "Deleted user", so their hashes
+  still verify. Refused while a tenancy is being confirmed or active.
+- **Photos without location:** EXIF/GPS, XMP and comments are stripped from JPEG, PNG and WebP uploads without
+  re-encoding (sideways JPEGs are turned upright).
+- **Retention:** a daily job deletes login code requests after a day, expired sessions after 30 days and
+  notifications after a year.
+
+Public pages: `/privacy`, `/terms`. Reasoning: [ADR 0015](docs/adr/0015-privacy-and-account-lifecycle.md);
+DPDP mapping and retention table: [docs/privacy.md](docs/privacy.md).
+
 ### Design system
 
 The web app uses the **Calm Ledger** theme: warm ivory paper, deep navy ink, muted sage accents, Fraunces for display type and Inter for UI text (both self-hosted via Fontsource). Tokens live in `web/src/app/globals.css`; shared components in `web/src/components/ui`.
@@ -292,7 +316,8 @@ Local defaults need no setup. A deployed environment must set at least:
 | `RENTORA_ADMIN_EMAILS` | Comma-separated emails that can open the admin panel |
 | `RENTORA_METRICS_TOKEN` | 32+ random characters; enables `/actuator/prometheus` for a scraper with this bearer token |
 | `DATABASE_POOL_SIZE` | Database connections per API instance (default 10; stay within your plan's limit) |
-| `RENTORA_JOBS_ENABLED` | Daily rent job and payment reconciliation (default `true`) |
+| `RENTORA_JOBS_ENABLED` | Daily rent, repair and retention jobs, and payment reconciliation (default `true`) |
+| `NEXT_PUBLIC_PRIVACY_CONTACT` | (web) Email shown on `/privacy` and `/terms` for data requests and grievances |
 | `RENTORA_S3_ENDPOINT`, `RENTORA_S3_BUCKET`, `RENTORA_S3_ACCESS_KEY`, `RENTORA_S3_SECRET_KEY`, `RENTORA_S3_REGION` | S3-compatible storage, e.g. Cloudflare R2 (`region` = `auto`). Keep the bucket private |
 
 The API **refuses to start** outside `local`, `test` and `docker` if the dev-only secrets are still in use. Never commit real values; keep them in your host's secret settings.
@@ -311,7 +336,7 @@ Browser tests and the load test run against the built API and web app (needs Pos
 ```bash
 cd api && mvn -q package -DskipTests && cd ../web && npm run build && cd ..
 e2e/support/start-stack.sh            # email catcher, stand-in AI, API on :8081, web on :3000
-cd e2e && npm ci && npm test          # 9 specs, about 2½ minutes; screenshots in e2e/.run/screenshots
+cd e2e && npm ci && npm test          # 10 specs, about 2½ minutes; screenshots in e2e/.run/screenshots
 node ../load/run.mjs                  # staged load test; report in load/last-report.md
 ../e2e/support/stop-stack.sh
 ```
@@ -340,6 +365,9 @@ cd api; mvn verify
 | **M8** AI agreement explainer | Term extraction, cited and verified explanations, comparison with recorded terms, evaluation set | ✅ `v1.4` |
 | **M9** Production hardening | Endpoint-inventory security tests, metrics, admin panel and suspension, offline photo queue, e2e and load tests in CI | ✅ `v1.5` |
 | **M10** Notifications & trust | Transactional email outbox, in-app notifications and preferences, verifiable PDFs with QR codes and a public check page | ✅ `v1.6` |
+| **M11** Privacy & data rights | Data export, account deletion by anonymisation, recorded consent, privacy notice and terms, photo metadata stripping, retention job | ✅ `v1.7` |
+| **M12** API contract & quality | OpenAPI spec and generated web types checked in CI, automated accessibility checks, code clean-up | Planned `v1.8` |
+| **M13** Launch | One-click demo mode, verified production deployment, installable web app, final write-up | Planned `v2.0` |
 
 ## Deploying
 

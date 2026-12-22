@@ -91,8 +91,9 @@ Explanations are limited to 10 per tenancy per day and questions to 30 per user 
 ## 6. Web: Vercel
 
 1. **Add New → Project**, import the repository, and set **Root Directory** to `web`.
-2. Add one environment variable: `API_PROXY_TARGET` = `https://rentora-api.onrender.com` (your Render URL, no trailing slash).
+2. Add the environment variable `API_PROXY_TARGET` = `https://rentora-api.onrender.com` (your Render URL, no trailing slash).
    Leave `NEXT_PUBLIC_API_URL` unset: with the proxy on, the app uses same-origin `/api/...` calls automatically.
+   Set `NEXT_PUBLIC_PRIVACY_CONTACT` to the address that answers data requests; it appears on `/privacy` and `/terms`.
 3. Deploy, then open the site, log in with your email and check the code arrives.
 
 ## Smoke test
@@ -112,12 +113,18 @@ Explanations are limited to 10 per tenancy per day and questions to 30 per user 
 - [ ] Admin: with your email in `RENTORA_ADMIN_EMAILS`, open **Admin**: database and Redis show **Up**. Suspend a test account and check its open session is signed out; restore it.
 - [ ] Offline: on a phone, start an inspection, turn on airplane mode, add a photo (it says **Saved on this device**), turn it off; the photo uploads.
 - [ ] `curl -i https://rentora-api.onrender.com/actuator/prometheus` answers 401; with `-H "Authorization: Bearer $RENTORA_METRICS_TOKEN"` it returns metrics.
+- [ ] Privacy: a new account must tick the terms box on the welcome step. On the profile, **Download my data** gives a
+      ZIP; upload a phone photo and check the stored copy has no location (e.g. `exiftool` shows no GPS). Delete a
+      test account that has no active tenancy: the code arrives by email, the app signs out, and the other party sees
+      "Deleted user".
 - [ ] With Razorpay test keys: as the tenant, pay online with a test card; the payment shows **Paid** with a receipt.
 
 ## Operating notes
 
 - **Logs:** the `prod` profile writes JSON logs. Every response carries `X-Request-Id`; search the Render logs for it.
 - **Cold starts:** the free Render instance sleeps. Upgrade the plan or ping `/actuator/health` on a schedule if that matters for a pilot.
+- **Retention** (old login code requests, expired sessions, year-old notifications) runs daily at 03:17 IST while the
+  API is awake; missed days catch up on the next run.
 - **Repair reminders** (overdue responses, auto-close after a week) run hourly while the API is awake.
 - **Rent reminders** go out from a daily job at 9:00 India time, which only runs while the API is awake. On the free plan, have a free scheduler (e.g. cron-job.org) call `/actuator/health` at about 8:55 IST.
 - **Backups:** Neon keeps point-in-time history on its free tier; R2 objects are never overwritten by the app.

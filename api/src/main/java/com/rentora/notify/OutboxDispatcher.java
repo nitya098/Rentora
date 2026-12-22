@@ -37,7 +37,7 @@ public class OutboxDispatcher {
     static final Duration LEASE = Duration.ofMinutes(2);
     static final Duration FIRST_RETRY = Duration.ofSeconds(30);
     static final Duration MAX_RETRY = Duration.ofHours(6);
-    static final String CLEARED = "[Removed after sending: it contained a login code or invite link.]";
+    static final String CLEARED = "[Removed after sending: it contained a one-time code or an invite link.]";
 
     private final JdbcClient jdbc;
     private final MailTransport mail;

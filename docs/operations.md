@@ -67,6 +67,16 @@ changed, or it's a different download (each download has its own code).
 That ends all their sessions at once, refuses new logins, and rejects their access tokens within 30 seconds on
 every instance. **Restore** undoes it. Both are written to the administrator log, which can't be edited.
 
+**Someone asks for their data, or to be deleted.** Both are self-service on the profile (**Your data**). If they
+can't sign in any more (lost access to the email), don't act on an email from another address: you can't confirm
+it's them. If deletion is refused, it's because a tenancy is being confirmed or active; they need to cancel or end
+it first. Answer within 30 days, as the privacy notice promises. Details: [privacy.md](privacy.md).
+
+**A personal data breach.** Contain it first (rotate secrets, suspend accounts). Then record what happened, which
+data and how many people were affected, and notify the people affected and the Data Protection Board of India as
+the DPDP rules require. `users`, `refresh_tokens` and `login_challenges` show who signed in from where;
+`audit_events` and `admin_actions` show what changed.
+
 **The AI explainer is down or too expensive.** Set `RENTORA_AI_PROVIDER=NONE` and redeploy: explanations continue
 with the built-in reader. Past explanations stay as they were.
 
