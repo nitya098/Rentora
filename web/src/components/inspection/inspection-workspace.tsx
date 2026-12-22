@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useTenancy } from "@/components/tenancy/tenancy-context";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input, Select } from "@/components/ui/field";
@@ -9,14 +10,36 @@ import { errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth/auth-context";
 import { cn } from "@/lib/cn";
 import { comparisonOf, type InspectionDetail, type InspectionItem, type Photo } from "@/lib/inspection/types";
+import type { QueuedUpload } from "@/lib/inspection/upload-queue";
 import { ITEM_CATEGORIES } from "@/lib/tenancy/labels";
 import type { ItemCategory } from "@/lib/tenancy/types";
 import { addPhoto, removePhoto, replaceItem } from "./inspection-state";
 import { AfterCompletion } from "./after-completion";
 import { ItemCard, PhotoViewer } from "./item-card";
+import { useUploadQueue } from "./use-upload-queue";
 import { ComparisonCard } from "./baseline";
 
 /** The room-by-room walkthrough, designed to be used on a phone while standing in each room. */
+function QueueBanner({ online, uploads }: { online: boolean; uploads: QueuedUpload[] }) {
+  const failed = uploads.filter((u) => u.state === "failed").length;
+  const waiting = uploads.length - failed;
+  const photos = (n: number) => `${n} ${n === 1 ? "photo" : "photos"}`;
+  if (failed > 0) {
+    return (
+      <Alert tone="danger" title={`${photos(failed)} couldn't be uploaded`}>
+        Rentora refused {failed === 1 ? "it" : "them"}. Retry or discard {failed === 1 ? "it" : "each one"} on the item.
+      </Alert>
+    );
+  }
+  return (
+    <Alert tone={online ? "info" : "warning"} title={online ? `Uploading ${photos(waiting)}` : "You're offline"}>
+      {online
+        ? "Photos are saved on this device until they reach Rentora. Keep this page open."
+        : `Keep taking photos: they're saved on this device${waiting ? ` (${photos(waiting)} so far)` : ""} and upload when you're back online. Conditions and notes need a connection.`}
+    </Alert>
+  );
+}
+
 export function InspectionWorkspace({
   detail,
   update,
@@ -36,6 +59,8 @@ export function InspectionWorkspace({
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const base = `/api/v1/tenancies/${tenancy.id}/inspections/${detail.summary.id}`;
+  const queue = useUploadQueue((itemId, photo) => update((d) => addPhoto(d, itemId, photo)));
+  const queuedHere = queue.uploads.filter((u) => u.path.startsWith(`${base}/`));
   const { summary } = detail;
   const room = detail.rooms[Math.min(roomIndex, detail.rooms.length - 1)];
   const percent = summary.totalItems ? Math.round((summary.checkedItems / summary.totalItems) * 100) : 0;
@@ -61,6 +86,7 @@ export function InspectionWorkspace({
   return (
     <div className="space-y-5">
       {comparison && <ComparisonCard comparison={comparison} />}
+      {(!queue.online || queuedHere.length > 0) && <QueueBanner online={queue.online} uploads={queuedHere} />}
       <div className="sticky top-16 z-10 -mx-5 border-b border-line bg-ivory/95 px-5 py-3 backdrop-blur sm:mx-0 sm:rounded-xl sm:border sm:px-5">
         <div className="flex items-center justify-between gap-4 text-sm">
           <p className="text-ink">
@@ -115,7 +141,9 @@ export function InspectionWorkspace({
               base={base}
               editable
               onItem={(updated) => update((d) => replaceItem(d, updated))}
-              onPhotoAdded={(photo) => update((d) => addPhoto(d, item.id, photo))}
+              queued={queuedHere.filter((u) => u.itemId === item.id)}
+              owner={queue.owner}
+              online={queue.online}
               onPhotoRemoved={(photoId) => update((d) => removePhoto(d, item.id, photoId))}
               onOpenPhoto={(photo, it) => setViewing({ photo, item: it })}
             />

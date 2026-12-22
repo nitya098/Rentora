@@ -89,6 +89,11 @@ function AccountMenu() {
           <Link role="menuitem" href="/app/profile" onClick={() => setOpen(false)} className="block px-4 py-2.5 text-sm text-ink hover:bg-parchment">
             Profile
           </Link>
+          {user?.admin && (
+            <Link role="menuitem" href="/app/admin" onClick={() => setOpen(false)} className="block px-4 py-2.5 text-sm text-ink hover:bg-parchment">
+              Admin
+            </Link>
+          )}
           <button
             role="menuitem"
             type="button"

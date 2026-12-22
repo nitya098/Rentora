@@ -3,6 +3,8 @@ export type User = {
   email: string;
   displayName: string | null;
   createdAt: string;
+  /** Can open the admin panel. */
+  admin?: boolean;
 };
 
 export type Session = {

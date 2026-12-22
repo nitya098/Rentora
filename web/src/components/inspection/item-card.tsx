@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/field";
@@ -11,10 +11,10 @@ import { cn } from "@/lib/cn";
 import { formatDateTime } from "@/lib/format";
 import { compressPhoto } from "@/lib/inspection/compress";
 import { CONDITIONS, CONDITION_LABEL, needsNote, type InspectionItem, type ItemCondition, type Photo } from "@/lib/inspection/types";
+import { uploadQueue, type QueuedUpload } from "@/lib/inspection/upload-queue";
 import { ITEM_CATEGORY_LABEL } from "@/lib/tenancy/labels";
 import { BaselineStrip } from "./baseline";
 
-type Upload = { key: string; name: string; state: "uploading" | "failed"; file: File; error?: string };
 
 const toneClasses = {
   good: "data-[on=true]:border-sage-600 data-[on=true]:bg-sage-600 data-[on=true]:text-white",
@@ -32,7 +32,9 @@ export function ItemCard({
   base,
   editable,
   onItem,
-  onPhotoAdded,
+  queued = [],
+  owner,
+  online = true,
   onPhotoRemoved,
   onOpenPhoto,
 }: {
@@ -40,7 +42,11 @@ export function ItemCard({
   base: string;
   editable: boolean;
   onItem: (item: InspectionItem) => void;
-  onPhotoAdded: (photo: Photo) => void;
+  /** This item's photos still on the device (see upload-queue.ts). */
+  queued?: QueuedUpload[];
+  /** The signed-in user's ID; photos are queued under it. */
+  owner?: string | null;
+  online?: boolean;
   onPhotoRemoved: (photoId: string) => void;
   onOpenPhoto: (photo: Photo, item: InspectionItem) => void;
 }) {
@@ -48,7 +54,7 @@ export function ItemCard({
   const [note, setNote] = useState(item.note ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [uploads, setUploads] = useState<Upload[]>([]);
+  const [preparing, setPreparing] = useState(0);
   const [noteOpen, setNoteOpen] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const noteRequired = needsNote(item.condition) && !note.trim();
@@ -70,31 +76,28 @@ export function ItemCard({
     }
   }
 
-  async function upload(entry: Upload) {
-    setUploads((list) => list.map((u) => (u.key === entry.key ? { ...u, state: "uploading", error: undefined } : u)));
-    try {
-      const blob = await compressPhoto(entry.file);
-      const form = new FormData();
-      form.append("file", blob, entry.file.name.replace(/\.\w+$/, "") + (blob.type === "image/jpeg" ? ".jpg" : ""));
-      const photo = await api<Photo>(`${base}/items/${item.id}/photos`, { method: "POST", form });
-      onPhotoAdded(photo);
-      setUploads((list) => list.filter((u) => u.key !== entry.key));
-    } catch (e) {
-      setUploads((list) => list.map((u) => (u.key === entry.key ? { ...u, state: "failed", error: errorMessage(e) } : u)));
-    }
-  }
-
-  function addFiles(files: FileList | null) {
-    if (!files) return;
-    const entries = Array.from(files).map((file, i) => ({
-      key: `${Date.now()}-${i}-${file.name}`,
-      name: file.name,
-      state: "uploading" as const,
-      file,
-    }));
-    setUploads((list) => [...list, ...entries]);
+  /** Shrinks each photo and saves it on the device; the queue uploads it as soon as there's a connection. */
+  async function addFiles(files: FileList | null) {
+    if (!files || !owner) return;
+    const list = Array.from(files);
+    setPreparing((n) => n + list.length);
     // One at a time keeps memory low on phones and keeps photos in the order they were picked.
-    void entries.reduce((chain, entry) => chain.then(() => upload(entry)), Promise.resolve());
+    for (const file of list) {
+      try {
+        const blob = await compressPhoto(file);
+        await uploadQueue.enqueue({
+          owner,
+          path: `${base}/items/${item.id}/photos`,
+          itemId: item.id,
+          fileName: file.name.replace(/\.\w+$/, "") + (blob.type === "image/jpeg" ? ".jpg" : ""),
+          blob,
+        });
+      } catch (e) {
+        setError(errorMessage(e));
+      } finally {
+        setPreparing((n) => n - 1);
+      }
+    }
   }
 
   async function deletePhoto(photo: Photo) {
@@ -186,7 +189,7 @@ export function ItemCard({
         item.note && <p className="mt-2 text-sm text-ink-soft">{item.note}</p>
       )}
 
-      {(item.photos.length > 0 || uploads.length > 0 || editable) && (
+      {(item.photos.length > 0 || queued.length > 0 || preparing > 0 || editable) && (
         <div className="mt-3 flex flex-wrap gap-2">
           {item.photos.map((photo) => (
             <div key={photo.id} className="group relative">
@@ -211,26 +214,14 @@ export function ItemCard({
               )}
             </div>
           ))}
-          {uploads.map((u) => (
-            <div
-              key={u.key}
-              className={cn(
-                "flex size-20 flex-col items-center justify-center gap-1 rounded-lg border text-center text-[11px]",
-                u.state === "failed" ? "border-danger/40 bg-danger-soft text-danger" : "border-line bg-parchment text-ink-faint",
-              )}
-              title={u.error}
-            >
-              {u.state === "uploading" ? (
-                <>
-                  <Spinner className="size-4" />
-                  Uploading
-                </>
-              ) : (
-                <button type="button" onClick={() => void upload(u)} className="px-1 underline">
-                  Failed. Retry
-                </button>
-              )}
+          {Array.from({ length: preparing }, (_, i) => (
+            <div key={`preparing-${i}`} className="flex size-20 flex-col items-center justify-center gap-1 rounded-lg border border-line bg-parchment text-center text-[11px] text-ink-faint">
+              <Spinner className="size-4" />
+              Preparing
             </div>
+          ))}
+          {queued.map((u) => (
+            <QueuedTile key={u.id} upload={u} online={online} />
           ))}
           {editable && (
             <>
@@ -250,7 +241,7 @@ export function ItemCard({
                 multiple
                 className="hidden"
                 onChange={(e) => {
-                  addFiles(e.target.files);
+                  void addFiles(e.target.files);
                   e.target.value = "";
                 }}
               />
@@ -264,6 +255,43 @@ export function ItemCard({
         </p>
       )}
     </article>
+  );
+}
+
+function QueuedTile({ upload, online }: { upload: QueuedUpload; online: boolean }) {
+  const [preview] = useState(() => (typeof URL.createObjectURL === "function" ? URL.createObjectURL(upload.blob) : null));
+  useEffect(() => () => {
+    if (preview) URL.revokeObjectURL(preview);
+  }, [preview]);
+  const label =
+    upload.state === "failed" ? "Couldn't upload" : upload.state === "uploading" ? "Uploading" : online ? "Waiting to upload" : "Saved on this device";
+  return (
+    <div
+      className={cn(
+        "relative size-20 overflow-hidden rounded-lg border text-center text-[11px]",
+        upload.state === "failed" ? "border-danger/40" : "border-line",
+      )}
+      title={upload.error}
+    >
+      {preview && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={preview} alt="" className="absolute inset-0 size-full object-cover opacity-50" />
+      )}
+      <div className={cn("relative flex size-full flex-col items-center justify-center gap-1 px-1", upload.state === "failed" ? "bg-danger-soft/80 text-danger" : "bg-paper/60 text-ink")}>
+        {upload.state === "uploading" && <Spinner className="size-4" />}
+        <span>{label}</span>
+        {upload.state === "failed" && (
+          <span className="flex gap-1.5">
+            <button type="button" className="underline" onClick={() => void uploadQueue.retry(upload.id)}>
+              Retry
+            </button>
+            <button type="button" className="underline" onClick={() => void uploadQueue.discard(upload.id)}>
+              Discard
+            </button>
+          </span>
+        )}
+      </div>
+    </div>
   );
 }
 
