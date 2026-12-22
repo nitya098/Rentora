@@ -43,6 +43,9 @@ Create a Redis database (Mumbai or Singapore) and copy the **TLS** URL as `REDIS
 
 ## 4. Email: SMTP
 
+Emails go through a database outbox and are retried if the provider is down, so a short outage only delays them.
+`RENTORA_WEB_URL` must be the public web address: it goes into email links and the QR codes on PDFs.
+
 With Brevo: verify your sender, then use host `smtp-relay.brevo.com`, port `587` and the SMTP login and key from *SMTP & API*. Set `RENTORA_MAIL_FROM` to e.g. `Rentora <no-reply@yourdomain.com>` using the verified sender.
 
 ## 5. API: Render
@@ -104,6 +107,8 @@ Explanations are limited to 10 per tenancy per day and questions to 30 per user 
 - [ ] Move-out tab: give notice; the Rent tab shows the last day and a part-month charge. Withdraw it again.
 - [ ] Deposit tab (after a locked move-out): as the landlord, add a deduction linked to a worse item and send it; dispute it as the tenant with a counter-offer; meet it; record and confirm the refund. The tenancy shows **Ended**.
 - [ ] Agreement tab: upload a text PDF of an agreement and press **Explain it**; points cite clauses (C1, C2…) and a term you recorded differently in Rentora shows **Differs**. Ask a question.
+- [ ] Notifications: record a payment as the landlord; the tenant's bell shows it and the email arrives. Turn off "Rent and payments" emails on the profile and check the next one only appears in the app.
+- [ ] Verify: download a receipt, open the link printed at its end (or scan the QR code), choose the same PDF: **Genuine and unchanged**.
 - [ ] Admin: with your email in `RENTORA_ADMIN_EMAILS`, open **Admin**: database and Redis show **Up**. Suspend a test account and check its open session is signed out; restore it.
 - [ ] Offline: on a phone, start an inspection, turn on airplane mode, add a photo (it says **Saved on this device**), turn it off; the photo uploads.
 - [ ] `curl -i https://rentora-api.onrender.com/actuator/prometheus` answers 401; with `-H "Authorization: Bearer $RENTORA_METRICS_TOKEN"` it returns metrics.

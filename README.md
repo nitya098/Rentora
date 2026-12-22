@@ -18,6 +18,7 @@ In Indian cities, and Bengaluru in particular, tenants often lose a large part o
 | During the stay | Rent payments (online or recorded) with receipts and reminders, a shared double-entry ledger, and repair tickets |
 | Move-out | Same checklist again, with before/after photos side by side |
 | Settlement | Itemised claims with evidence, counter-offers, agreed refund, and an evidence PDF if they disagree |
+| Throughout | In-app notifications and email (with preferences); every PDF carries a code and QR anyone can use to check a copy is genuine |
 
 Rentora **records** the deposit but never holds it.
 
@@ -239,6 +240,27 @@ A built-in reader (pattern rules, no network) always runs. With `RENTORA_AI_PROV
 
 Reasoning: [ADR 0013](docs/adr/0013-production-hardening.md).
 
+### Notifications and verifiable documents (M10)
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/v1/notifications?before=&unreadOnly=` | Your notifications, newest first (30 per page) |
+| `GET /api/v1/notifications/unread-count` | For the bell |
+| `POST /api/v1/notifications/{id}/read`, `/read-all` | Mark read |
+| `GET`/`PUT /api/v1/me/notification-preferences` | Email on or off per category (account emails always on) |
+| `GET /api/v1/verify/{code}` | **Public.** What Rentora issued under a document code: type, title, time, city and SHA-256; no personal details |
+
+- **Reliable email:** every email is written to an outbox in the same transaction as the change it reports, and
+  sent once that commits. A rolled-back change sends nothing, and a mail outage loses nothing. Retries back off
+  from 30 s to 6 h. Login codes and invite links are wiped once sent.
+- **Notifications:** the bell in the header shows the same updates as the emails, and each one opens the relevant
+  page.
+- **Verifiable PDFs:** reports, receipts and statements carry a code (also in the `X-Rentora-Document-Code`
+  response header) and a QR code. At `/verify`, anyone can check a copy byte for byte; the fingerprint is computed
+  in their browser, so the file is never uploaded.
+
+Reasoning: [ADR 0014](docs/adr/0014-outbox-notifications-verifiable-documents.md).
+
 ### Design system
 
 The web app uses the **Calm Ledger** theme: warm ivory paper, deep navy ink, muted sage accents, Fraunces for display type and Inter for UI text (both self-hosted via Fontsource). Tokens live in `web/src/app/globals.css`; shared components in `web/src/components/ui`.
@@ -289,7 +311,7 @@ Browser tests and the load test run against the built API and web app (needs Pos
 ```bash
 cd api && mvn -q package -DskipTests && cd ../web && npm run build && cd ..
 e2e/support/start-stack.sh            # email catcher, stand-in AI, API on :8081, web on :3000
-cd e2e && npm ci && npm test          # 8 specs, about 2 minutes; screenshots in e2e/.run/screenshots
+cd e2e && npm ci && npm test          # 9 specs, about 2½ minutes; screenshots in e2e/.run/screenshots
 node ../load/run.mjs                  # staged load test; report in load/last-report.md
 ../e2e/support/stop-stack.sh
 ```
@@ -317,6 +339,7 @@ cd api; mvn verify
 | **M7** Claims & settlement | Deductions with evidence, negotiation, ledger posting, refund, statement PDF | ✅ `v1.3` |
 | **M8** AI agreement explainer | Term extraction, cited and verified explanations, comparison with recorded terms, evaluation set | ✅ `v1.4` |
 | **M9** Production hardening | Endpoint-inventory security tests, metrics, admin panel and suspension, offline photo queue, e2e and load tests in CI | ✅ `v1.5` |
+| **M10** Notifications & trust | Transactional email outbox, in-app notifications and preferences, verifiable PDFs with QR codes and a public check page | ✅ `v1.6` |
 
 ## Deploying
 

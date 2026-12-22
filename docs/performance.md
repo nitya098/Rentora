@@ -53,6 +53,20 @@ errors up to 100 users, and no pool timeouts in the API log.
 
 The lesson for this codebase: there is no `synchronized` code on request paths; use `java.util.concurrent` locks.
 
+## After M10 (email outbox)
+
+Sending email moved out of the request: writes now only insert an outbox row, and the dispatcher sends after
+commit. A short run on the same machine (22 December 2026) shows the effect at 10 users:
+
+| Request (10 users) | p50 before | p50 after | p95 before | p95 after |
+|---|---|---|---|---|
+| POST …/repairs | 108 ms | 55 ms | 240 ms | 110 ms |
+| POST …/rent/payments | 200 ms | 127 ms | 430 ms | 272 ms |
+
+At 50 users throughput was about 350 requests a second with 0 errors. That is lower than the 459 measured in M9,
+because about 200 emails were also being sent in the background to the local mail catcher on the same two cores.
+On a real deployment the mail provider does that work elsewhere.
+
 ## Tuning
 
 | Setting | Default | Notes |

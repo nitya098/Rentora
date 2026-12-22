@@ -29,6 +29,8 @@ Rentora's own:
 | `rentora_agreement_requests_seconds` | `kind`, `engine`, `outcome` = ok, fallback | Explanations and questions |
 | `rentora_ai_tokens_total` | `type` = prompt, completion | AI usage, for cost |
 | `rentora_jobs_seconds` | `job`, `outcome` | Background jobs |
+| `rentora_emails_total` | `outcome` = sent, failed, dead | Outbox deliveries (failed = will retry) |
+| `rentora_outbox_pending`, `rentora_outbox_dead` | | Emails waiting, and given up on |
 | `rentora_jobs_last_success_seconds` | `job` | When each job last succeeded (Unix time) |
 
 ### Suggested alerts
@@ -41,6 +43,7 @@ Rentora's own:
 | Webhook signatures failing | `increase(rentora_payment_webhooks_total{outcome="invalid_signature"}[1h]) > 3` | Webhook secret mismatch, or someone probing; compare `RAZORPAY_WEBHOOK_SECRET` with the dashboard |
 | AI falling back | `rate(rentora_agreement_requests_seconds_count{outcome="fallback"}[30m]) > 0` | Provider down, quota exhausted or key revoked; users still get the built-in reading |
 | Rent job missed | `time() - rentora_jobs_last_success_seconds{job="rent-daily"} > 26*3600` | The API was asleep at 9:00 IST (free plan) or the job failed; see logs. It catches up on the next run |
+| Email backlog | `rentora_outbox_pending > 50` for 15 min, or `increase(rentora_outbox_dead[1h]) > 0` | Check SMTP credentials and the provider's status; the admin panel shows the oldest waiting email. Pending ones send on their own once the server answers |
 | Login abuse | `increase(rentora_logins_total{result="wrong_code"}[15m]) > 50` | Rate limits already apply; check IPs in logs |
 
 ## Common incidents
@@ -48,6 +51,17 @@ Rentora's own:
 **Payments stuck "open".** The admin panel shows open online orders older than the reconciliation window. The
 reconciler checks them with Razorpay every 5 minutes while the API is awake. If they stay, check the Razorpay
 dashboard for the order, and that `RAZORPAY_KEY_*` are the test keys of the same account.
+
+**Emails aren't arriving.** The admin panel's system status shows the outbox: pending, given up (DEAD) and sent in
+the last day. Pending emails retry by themselves (30 s, 1 min, 2 min… up to 6 h). DEAD ones failed 8 times: fix
+the cause (often SMTP credentials or a rejected sender address), then requeue them:
+`UPDATE outbox_emails SET status = 'PENDING', attempts = 0, next_attempt_at = now() WHERE status = 'DEAD';`
+Login codes and invite links can't be requeued because their content is wiped; those people simply request a
+new one.
+
+**Someone asks whether a PDF is genuine.** Send them to `/verify` with the code printed at the bottom of every page
+(or let them scan the QR code). The page compares their file in their own browser. A mismatch means the file was
+changed, or it's a different download (each download has its own code).
 
 **A user reports a stolen or abused account.** In the admin panel, search the email and **Suspend** with a reason.
 That ends all their sessions at once, refuses new logins, and rejects their access tokens within 30 seconds on
