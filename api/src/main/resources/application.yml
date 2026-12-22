@@ -111,6 +111,17 @@ rentora:
       key-id: ${RAZORPAY_KEY_ID:}
       key-secret: ${RAZORPAY_KEY_SECRET:}
       webhook-secret: ${RAZORPAY_WEBHOOK_SECRET:}
+  ai:
+    # Agreement explainer. NONE (default) uses Rentora's built-in reader only. OPENAI_COMPATIBLE sends the
+    # agreement's text (with ID numbers, phone numbers and emails removed) to any OpenAI-style chat API,
+    # e.g. Google Gemini (base URL below), OpenAI, Groq or a local Ollama.
+    provider: ${RENTORA_AI_PROVIDER:NONE}
+    provider-name: ${RENTORA_AI_PROVIDER_NAME:Google Gemini}
+    base-url: ${RENTORA_AI_BASE_URL:https://generativelanguage.googleapis.com/v1beta/openai}
+    api-key: ${RENTORA_AI_API_KEY:}
+    model: ${RENTORA_AI_MODEL:}
+    timeout: ${RENTORA_AI_TIMEOUT:90s}
+    reasoning-effort: ${RENTORA_AI_REASONING_EFFORT:}
   jobs:
     # Daily rent job (charges and reminders, 9:00 India time) and payment reconciliation.
     enabled: ${RENTORA_JOBS_ENABLED:true}

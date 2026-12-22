@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import com.rentora.TestcontainersConfiguration;
+import com.rentora.ai.ChatModel;
 import com.rentora.auth.otp.LoginCodeMailer;
 import com.rentora.inspection.InspectionMailer;
 import com.rentora.moveout.MoveOutMailer;
@@ -77,6 +78,10 @@ public abstract class IntegrationTest {
 
     @MockitoBean
     protected SettlementMailer settlementMailer;
+
+    /** Off unless a test stubs it, so tests never call a real AI provider. */
+    @MockitoBean
+    protected ChatModel chatModel;
 
     @Autowired
     protected MockMvc mvc;
