@@ -14,6 +14,7 @@ import static com.rentora.report.PdfComposer.WARNING_SOFT;
 import com.rentora.common.money.Money;
 import com.rentora.property.PropertyDetails;
 import com.rentora.report.PdfComposer;
+import com.rentora.report.Thumbnails;
 import com.rentora.storage.PhotoStorage;
 import com.rentora.tenancy.Tenancy;
 import com.rentora.tenancy.TenancyAccess;
@@ -24,11 +25,6 @@ import com.rentora.tenancy.TenancyTerms;
 import com.rentora.user.User;
 import com.rentora.user.UserRepository;
 import java.awt.Color;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
-import java.awt.image.BufferedImage;
-import java.io.IOException;
-import java.io.InputStream;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -43,11 +39,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import javax.imageio.ImageIO;
-import org.apache.pdfbox.pdmodel.graphics.image.JPEGFactory;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -59,7 +51,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class InspectionReportService {
 
-    private static final Logger log = LoggerFactory.getLogger(InspectionReportService.class);
     private static final ZoneId IST = ZoneId.of("Asia/Kolkata");
     private static final DateTimeFormatter DATE_TIME =
             DateTimeFormatter.ofPattern("d MMM yyyy, h:mm a", Locale.ENGLISH).withZone(IST);
@@ -393,30 +384,7 @@ public class InspectionReportService {
     }
 
     private PDImageXObject thumbnail(PdfComposer pdf, InspectionPhoto photo) {
-        if ("image/webp".equals(photo.getContentType())) {
-            return null; // the JDK can't decode WebP
-        }
-        try (InputStream in = storage.open(photo.getStorageKey())) {
-            BufferedImage original = ImageIO.read(in);
-            if (original == null) {
-                return null;
-            }
-            int max = 480;
-            double scale = Math.min(1.0, (double) max / Math.max(original.getWidth(), original.getHeight()));
-            int w = Math.max(1, (int) Math.round(original.getWidth() * scale));
-            int h = Math.max(1, (int) Math.round(original.getHeight() * scale));
-            BufferedImage small = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
-            Graphics2D g = small.createGraphics();
-            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-            g.setColor(Color.WHITE);
-            g.fillRect(0, 0, w, h);
-            g.drawImage(original, 0, 0, w, h, null);
-            g.dispose();
-            return JPEGFactory.createFromImage(pdf.document(), small, 0.8f);
-        } catch (IOException | RuntimeException e) {
-            log.warn("Could not add photo {} to report", photo.getId(), e);
-            return null;
-        }
+        return Thumbnails.of(pdf, storage, photo.getStorageKey(), photo.getContentType(), 480);
     }
 
     private static String truncate(PdfComposer pdf, String text, float width) {
