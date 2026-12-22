@@ -259,7 +259,8 @@ public class InspectionReportService {
         Map<String, List<InspectionItem>> byRoom = new LinkedHashMap<>();
         inspection.getItems().forEach(i -> byRoom.computeIfAbsent(i.getRoomName(), k -> new ArrayList<>()).add(i));
         for (Map.Entry<String, List<InspectionItem>> room : byRoom.entrySet()) {
-            pdf.ensure(80);
+            // Keep the room heading with its first item (and that item's first row of photos).
+            pdf.ensure(room.getValue().get(0).getPhotos().isEmpty() ? 80 : 80 + photoRowHeight());
             sectionTitle(pdf, room.getKey());
             for (InspectionItem item : room.getValue()) {
                 item(pdf, item, people, baseline);
