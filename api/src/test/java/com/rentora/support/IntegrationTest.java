@@ -15,6 +15,7 @@ import com.rentora.inspection.InspectionMailer;
 import com.rentora.moveout.MoveOutMailer;
 import com.rentora.rent.RentMailer;
 import com.rentora.repair.RepairMailer;
+import com.rentora.settlement.SettlementMailer;
 import com.rentora.tenancy.invite.InviteMailer;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -73,6 +74,9 @@ public abstract class IntegrationTest {
 
     @MockitoBean
     protected RepairMailer repairMailer;
+
+    @MockitoBean
+    protected SettlementMailer settlementMailer;
 
     @Autowired
     protected MockMvc mvc;
