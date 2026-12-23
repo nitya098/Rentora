@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.jayway.jsonpath.JsonPath;
 import com.rentora.support.IntegrationTest;
 import jakarta.servlet.http.Cookie;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -20,6 +21,8 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.mockito.invocation.Invocation;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MvcResult;
@@ -51,7 +54,7 @@ class AdminFlowIT extends IntegrationTest {
         mvc.perform(get("/api/v1/admin/system").header("Authorization", admin.bearer())).andExpect(status().isOk())
                 .andExpect(jsonPath("$.database.up").value(true))
                 .andExpect(jsonPath("$.redis.up").value(true))
-                .andExpect(jsonPath("$.schemaVersion").value("12"))
+                .andExpect(jsonPath("$.schemaVersion").value(latestMigration()))
                 .andExpect(jsonPath("$.metricsEnabled").value(true))
                 .andExpect(jsonPath("$.ai").value("Built-in reader only"))
                 .andExpect(jsonPath("$.outbox.dead").isNumber());
@@ -122,4 +125,14 @@ class AdminFlowIT extends IntegrationTest {
         return new ArrayList<>(Mockito.mockingDetails(loginCodeMailer).getInvocations());
     }
 
+
+    /** The highest V<n>__ migration on the classpath, so adding a migration doesn't break this test. */
+    private static String latestMigration() throws IOException {
+        int latest = 0;
+        for (Resource r : new PathMatchingResourcePatternResolver().getResources("classpath:db/migration/V*__*.sql")) {
+            String name = r.getFilename();
+            latest = Math.max(latest, Integer.parseInt(name.substring(1, name.indexOf("__"))));
+        }
+        return Integer.toString(latest);
+    }
 }
