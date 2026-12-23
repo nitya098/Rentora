@@ -2,6 +2,7 @@ package com.rentora.inspection;
 
 import com.rentora.audit.AuditLog;
 import com.rentora.common.web.ApiException;
+import com.rentora.common.web.WebLinks;
 import com.rentora.inspection.InspectionViews.InspectionDetail;
 import com.rentora.inspection.InspectionViews.ReviewRequest;
 import com.rentora.inspection.InspectionViews.VerificationView;
@@ -14,6 +15,7 @@ import com.rentora.tenancy.TenancyRole;
 import com.rentora.user.UserRepository;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -173,7 +175,8 @@ public class SignoffService {
         String fingerprint = RecordFingerprint.of(inspection);
         inspection.lock(memberRoles(tenancy), fingerprint, now);
         audit.record(tenancy.getId(), actorId, "INSPECTION_LOCKED", summary + " Record fingerprint " + fingerprint.substring(0, 16) + "…");
-        String link = links.inspectionUrl(tenancy.getId(), inspection.getType());
+        String link = inspection.getType() == InspectionType.MOVE_IN
+                ? links.moveInUrl(tenancy.getId()) : links.moveOutUrl(tenancy.getId());
         tenancy.getMembers().forEach(m -> users.findById(m.getUserId()).ifPresent(u ->
                 mailer.locked(u.getEmail(), TenancyMapper.displayName(u), tenancy.getProperty().getNickname(), link,
                         inspection.getType())));
@@ -190,7 +193,7 @@ public class SignoffService {
     private String hashStored(String key) {
         try (InputStream in = storage.open(key);
                 DigestInputStream digest = new DigestInputStream(in, MessageDigest.getInstance("SHA-256"))) {
-            digest.transferTo(java.io.OutputStream.nullOutputStream());
+            digest.transferTo(OutputStream.nullOutputStream());
             return HexFormat.of().formatHex(digest.getMessageDigest().digest());
         } catch (PhotoStorage.StoredObjectNotFoundException e) {
             return "missing";

@@ -28,7 +28,9 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
 
 /** Builds inspection views. Must run inside a transaction because it walks lazy associations. */
@@ -63,7 +65,7 @@ class InspectionMapper {
         List<Amendment> notes = amendments.findByInspectionIdOrderByCreatedAtAsc(inspection.getId());
         Map<UUID, InspectionItem> baseline = baseline(inspection);
         Map<UUID, User> people = people(baselineInspections(inspection, baseline),
-                java.util.stream.Stream.concat(
+                Stream.concat(
                         tenancy.getMembers().stream().map(TenancyMember::getUserId),
                         notes.stream().map(Amendment::getAuthorId)).toList());
 
@@ -124,7 +126,7 @@ class InspectionMapper {
     private static ComparisonSummary comparison(Inspection inspection, Map<UUID, InspectionItem> baseline) {
         Map<ItemChange, Long> counts = inspection.getItems().stream()
                 .collect(Collectors.groupingBy(i -> change(i, baseline), Collectors.counting()));
-        java.util.function.ToIntFunction<ItemChange> n = c -> counts.getOrDefault(c, 0L).intValue();
+        ToIntFunction<ItemChange> n = c -> counts.getOrDefault(c, 0L).intValue();
         return new ComparisonSummary(n.applyAsInt(ItemChange.WORSE), n.applyAsInt(ItemChange.BETTER),
                 n.applyAsInt(ItemChange.SAME), n.applyAsInt(ItemChange.CHANGED), n.applyAsInt(ItemChange.NEW),
                 n.applyAsInt(ItemChange.PENDING));

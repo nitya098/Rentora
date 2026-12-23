@@ -2,6 +2,7 @@ package com.rentora.inspection;
 
 import com.rentora.audit.AuditLog;
 import com.rentora.common.web.ApiException;
+import com.rentora.common.web.WebLinks;
 import com.rentora.inspection.InspectionViews.AddItemRequest;
 import com.rentora.inspection.InspectionViews.InspectionDetail;
 import com.rentora.inspection.InspectionViews.InspectionSummary;
@@ -17,6 +18,7 @@ import com.rentora.tenancy.TenancyStatus;
 import com.rentora.user.UserRepository;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -113,7 +115,7 @@ public class InspectionService {
      */
     private static int copyMoveIn(Inspection moveIn, Inspection inspection, Instant now) {
         List<InspectionItem> items = moveIn.getItems().stream()
-                .sorted(java.util.Comparator.comparingInt(InspectionItem::getRoomPosition).thenComparingInt(InspectionItem::getPosition))
+                .sorted(Comparator.comparingInt(InspectionItem::getRoomPosition).thenComparingInt(InspectionItem::getPosition))
                 .toList();
         for (InspectionItem before : items) {
             inspection.addItem(new ItemSnapshot(before.getRoomName(), before.getRoomType(), before.getRoomPosition(),
@@ -187,7 +189,8 @@ public class InspectionService {
 
     private void notifyReviewers(Tenancy tenancy, Inspection inspection, UUID completerId) {
         String completer = name(completerId);
-        String link = links.inspectionUrl(tenancy.getId(), inspection.getType());
+        String link = inspection.getType() == InspectionType.MOVE_IN
+                ? links.moveInUrl(tenancy.getId()) : links.moveOutUrl(tenancy.getId());
         tenancy.getMembers().stream()
                 .filter(m -> !m.getUserId().equals(completerId))
                 .forEach(m -> users.findById(m.getUserId()).ifPresent(u -> mailer.reviewRequested(

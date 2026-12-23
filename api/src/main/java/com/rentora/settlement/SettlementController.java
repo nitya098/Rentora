@@ -1,6 +1,7 @@
 package com.rentora.settlement;
 
 import com.rentora.common.web.CurrentUser;
+import com.rentora.rent.RentController;
 import com.rentora.settlement.SettlementViews.ClaimRequest;
 import com.rentora.settlement.SettlementViews.NoteRequest;
 import com.rentora.settlement.SettlementViews.RefundRequest;
@@ -120,7 +121,7 @@ public class SettlementController {
                 .contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(pdf.filename()).build().toString())
                 .cacheControl(CacheControl.noStore())
-                .header(com.rentora.rent.RentController.DOCUMENT_CODE, pdf.code())
+                .header(RentController.DOCUMENT_CODE, pdf.code())
                 .body(pdf.bytes());
     }
 }

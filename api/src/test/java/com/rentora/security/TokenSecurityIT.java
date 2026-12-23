@@ -4,12 +4,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import com.rentora.support.IntegrationTest;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.UUID;
 import javax.crypto.spec.SecretKeySpec;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -18,6 +20,7 @@ import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.test.web.servlet.ResultActions;
 
 /** Forged, altered, expired and foreign access tokens are all refused; the metrics endpoint needs its own token. */
 class TokenSecurityIT extends IntegrationTest {
@@ -43,7 +46,7 @@ class TokenSecurityIT extends IntegrationTest {
 
         String subject = subjectOf(user.token());
         // Signed with someone else's key.
-        JwtEncoder foreign = new NimbusJwtEncoder(new com.nimbusds.jose.jwk.source.ImmutableSecret<>(
+        JwtEncoder foreign = new NimbusJwtEncoder(new ImmutableSecret<>(
                 new SecretKeySpec("an-attacker-chosen-secret-0123456789abcdef".getBytes(StandardCharsets.UTF_8), "HmacSHA256")));
         me(sign(foreign, subject, "rentora", Instant.now().plusSeconds(600))).andExpect(status().isUnauthorized());
         // Our key, but expired, or issued for another service.
@@ -61,12 +64,12 @@ class TokenSecurityIT extends IntegrationTest {
         mvc.perform(get("/actuator/prometheus").header("Authorization", "Bearer " + METRICS_TOKEN + "x")).andExpect(status().isUnauthorized());
         mvc.perform(get("/actuator/prometheus").header("Authorization", "Bearer " + METRICS_TOKEN))
                 .andExpect(status().isOk())
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("rentora_logins_total{")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("http_server_requests_seconds_count{")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("jvm_memory_used_bytes")));
+                .andExpect(content().string(Matchers.containsString("rentora_logins_total{")))
+                .andExpect(content().string(Matchers.containsString("http_server_requests_seconds_count{")))
+                .andExpect(content().string(Matchers.containsString("jvm_memory_used_bytes")));
     }
 
-    private org.springframework.test.web.servlet.ResultActions me(String token) throws Exception {
+    private ResultActions me(String token) throws Exception {
         return mvc.perform(get("/api/v1/me").header("Authorization", "Bearer " + token));
     }
 

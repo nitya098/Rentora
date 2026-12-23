@@ -4,7 +4,7 @@ import com.rentora.audit.AuditLog;
 import com.rentora.common.money.Money;
 import com.rentora.common.ratelimit.RateLimiter;
 import com.rentora.common.web.ApiException;
-import com.rentora.inspection.WebLinks;
+import com.rentora.common.web.WebLinks;
 import com.rentora.ledger.Account;
 import com.rentora.ledger.EntryKind;
 import com.rentora.ledger.Ledger;

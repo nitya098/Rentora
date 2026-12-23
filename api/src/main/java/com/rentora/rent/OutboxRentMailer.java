@@ -25,7 +25,7 @@ class OutboxRentMailer implements RentMailer {
 
                 Download the receipt and see the full rent statement here:
                 %s
-                """.formatted(name, amount, propertyNickname, receiptNumber, link));
+                """.formatted(name, amount, propertyNickname, receiptNumber, link), link);
     }
 
     @Override
@@ -39,7 +39,7 @@ class OutboxRentMailer implements RentMailer {
                 Please confirm it if you received the money, or reject it with a reason. It isn't counted
                 until you confirm:
                 %s
-                """.formatted(landlordName, tenantName, amount, propertyNickname, link));
+                """.formatted(landlordName, tenantName, amount, propertyNickname, link), link);
     }
 
     @Override
@@ -58,7 +58,7 @@ class OutboxRentMailer implements RentMailer {
                 """.formatted(name,
                 overdue ? "These payments for " + propertyNickname + " are past their due date:"
                         : "Rent for " + propertyNickname + " is due soon:",
-                "  • " + String.join("\n  • ", lines), link));
+                "  • " + String.join("\n  • ", lines), link), link);
     }
 
     @Override
@@ -73,11 +73,11 @@ class OutboxRentMailer implements RentMailer {
 
                 If you were paid outside Rentora, record the payment so the statement stays accurate:
                 %s
-                """.formatted(landlordName, propertyNickname, "  • " + String.join("\n  • ", lines), link));
+                """.formatted(landlordName, propertyNickname, "  • " + String.join("\n  • ", lines), link), link);
     }
 
     /** Written to the outbox in the caller's transaction; sent once it commits (ADR 0014). */
-    private void send(String to, String subject, String body) {
-        notifier.notify(Notice.of(to, Category.RENT, subject, body));
+    private void send(String to, String subject, String body, String link) {
+        notifier.notify(Notice.of(to, Category.RENT, subject, body, link));
     }
 }

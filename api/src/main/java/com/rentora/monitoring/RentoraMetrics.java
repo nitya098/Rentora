@@ -2,9 +2,14 @@ package com.rentora.monitoring;
 
 import com.rentora.rent.PaymentSettledEvent;
 import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import java.time.Duration;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -22,7 +27,7 @@ public class RentoraMetrics {
     private final MeterRegistry registry;
     private final JdbcClient jdbc;
     /** Held here because gauges only keep a weak reference to the value they read. */
-    private final java.util.Map<String, java.util.concurrent.atomic.AtomicLong> lastSuccess = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<String, AtomicLong> lastSuccess = new ConcurrentHashMap<>();
 
     public RentoraMetrics(MeterRegistry registry, JdbcClient jdbc) {
         this.registry = registry;
@@ -65,8 +70,8 @@ public class RentoraMetrics {
                     .register(registry));
             if (outcome.equals("ok")) {
                 lastSuccess.computeIfAbsent(name, n -> {
-                    java.util.concurrent.atomic.AtomicLong value = new java.util.concurrent.atomic.AtomicLong();
-                    io.micrometer.core.instrument.Gauge.builder("rentora.jobs.last.success.seconds", value, java.util.concurrent.atomic.AtomicLong::get)
+                    AtomicLong value = new AtomicLong();
+                    Gauge.builder("rentora.jobs.last.success.seconds", value, AtomicLong::get)
                             .description("When the job last succeeded (Unix time)").tag("job", n).register(registry);
                     return value;
                 }).set(System.currentTimeMillis() / 1000);
@@ -82,7 +87,7 @@ public class RentoraMetrics {
     void paymentSettled(PaymentSettledEvent event) {
         jdbc.sql("SELECT method, amount_paise FROM payments WHERE id = ?").param(event.paymentId())
                 .query((rs, n) -> {
-                    String method = rs.getString(1).toLowerCase(java.util.Locale.ROOT);
+                    String method = rs.getString(1).toLowerCase(Locale.ROOT);
                     Counter.builder("rentora.payments.settled").description("Rent payments settled").tag("method", method)
                             .register(registry).increment();
                     Counter.builder("rentora.payments.settled.rupees").description("Rupees settled").tag("method", method)

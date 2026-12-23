@@ -15,6 +15,8 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.HexFormat;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -44,11 +46,11 @@ public class PhotoService {
     private final AuditLog audit;
     private final Clock clock;
     private final PhotoUploads uploads;
-    private final java.util.List<PhotoRecords> records;
+    private final List<PhotoRecords> records;
 
     public PhotoService(InspectionService inspections, InspectionPhotoRepository photos, InspectionMapper mapper,
             PhotoStorage storage, SignedPhotoLinks links, AuditLog audit, Clock clock, PhotoUploads uploads,
-            java.util.List<PhotoRecords> records) {
+            List<PhotoRecords> records) {
         this.uploads = uploads;
         this.records = records;
         this.inspections = inspections;
@@ -129,7 +131,7 @@ public class PhotoService {
         }
         PhotoRecords.PhotoRecord photo = records.stream()
                 .map(r -> r.find(photoId))
-                .flatMap(java.util.Optional::stream)
+                .flatMap(Optional::stream)
                 .findFirst()
                 .orElseThrow(PhotoService::notFound);
         try {

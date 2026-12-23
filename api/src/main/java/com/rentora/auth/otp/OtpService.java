@@ -4,6 +4,7 @@ import com.rentora.auth.AuthProperties;
 import com.rentora.common.ratelimit.RateLimiter;
 import com.rentora.common.security.Hashing;
 import com.rentora.common.web.ApiException;
+import com.rentora.monitoring.RentoraMetrics;
 import com.rentora.user.User;
 import com.rentora.user.UserRepository;
 import java.security.SecureRandom;
@@ -32,7 +33,7 @@ public class OtpService {
     private final AuthProperties properties;
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
-    private final com.rentora.monitoring.RentoraMetrics metrics;
+    private final RentoraMetrics metrics;
 
     public OtpService(
             LoginChallengeRepository challenges,
@@ -41,7 +42,7 @@ public class OtpService {
             RateLimiter rateLimiter,
             AuthProperties properties,
             Clock clock,
-            com.rentora.monitoring.RentoraMetrics metrics) {
+            RentoraMetrics metrics) {
         this.metrics = metrics;
         this.challenges = challenges;
         this.users = users;

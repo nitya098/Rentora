@@ -1,6 +1,7 @@
 package com.rentora.user;
 
 import com.rentora.common.web.ApiException;
+import com.rentora.config.AdminProperties;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -25,9 +26,9 @@ public class MeController {
     private final UserRepository users;
     private final Clock clock;
 
-    private final com.rentora.config.AdminProperties admin;
+    private final AdminProperties admin;
 
-    public MeController(UserRepository users, Clock clock, com.rentora.config.AdminProperties admin) {
+    public MeController(UserRepository users, Clock clock, AdminProperties admin) {
         this.admin = admin;
         this.users = users;
         this.clock = clock;

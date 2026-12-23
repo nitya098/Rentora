@@ -1,12 +1,17 @@
-package com.rentora.inspection;
+package com.rentora.common.web;
 
 import com.rentora.config.RentoraProperties;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
-/** Links into the web app, for emails. */
+/** Links into the web app, for emails and notifications. */
 @Component
 public class WebLinks {
+
+    private static final Pattern TENANCY = Pattern.compile("/app/tenancies/([0-9a-f-]{36})(?:/|$)");
 
     private final RentoraProperties properties;
 
@@ -14,8 +19,9 @@ public class WebLinks {
         this.properties = properties;
     }
 
-    public String inspectionUrl(UUID tenancyId, InspectionType type) {
-        return tenancyUrl(tenancyId) + (type == InspectionType.MOVE_IN ? "/inspection" : "/move-out");
+    /** The move-in inspection page; the move-out inspection lives on {@link #moveOutUrl}. */
+    public String moveInUrl(UUID tenancyId) {
+        return tenancyUrl(tenancyId) + "/inspection";
     }
 
     public String moveOutUrl(UUID tenancyId) {
@@ -32,6 +38,15 @@ public class WebLinks {
 
     public String rentUrl(UUID tenancyId) {
         return tenancyUrl(tenancyId) + "/rent";
+    }
+
+    /** The tenancy a link built here points into, or null for other links. */
+    public static @Nullable UUID tenancyIdIn(@Nullable String link) {
+        if (link == null) {
+            return null;
+        }
+        Matcher m = TENANCY.matcher(link);
+        return m.find() ? UUID.fromString(m.group(1)) : null;
     }
 
     private String tenancyUrl(UUID tenancyId) {

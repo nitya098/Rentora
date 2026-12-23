@@ -3,8 +3,11 @@ package com.rentora.agreement;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.rentora.agreement.Analysis.Term;
+import com.rentora.ai.ChatModel;
 import com.rentora.ai.ChatModel.AiException;
 import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -150,7 +153,7 @@ class AiPipelineTest {
         assertThat(answer.relevant()).contains(painting).hasSizeLessThanOrEqualTo(QuestionAnswerer.RELEVANT);
         assertThat(model.prompts.getFirst()).contains("[C" + painting + "]").doesNotContain("sublet");
 
-        QuestionAnswerer.Answer offline = new AgreementExplainer(com.rentora.ai.ChatModel.DISABLED, json).answer(clauses, "Can I keep a dog?");
+        QuestionAnswerer.Answer offline = new AgreementExplainer(ChatModel.DISABLED, json).answer(clauses, "Can I keep a dog?");
         assertThat(offline.answered()).isFalse();
     }
 
@@ -168,7 +171,7 @@ class AiPipelineTest {
                 case TEXT -> null;
                 default -> value;
             };
-            Map<String, Object> t = new java.util.LinkedHashMap<>();
+            Map<String, Object> t = new LinkedHashMap<>();
             t.put("key", key.name());
             if (v != null) {
                 t.put("value", v);
@@ -196,7 +199,7 @@ class AiPipelineTest {
     }
 
     private static Map<TermKey, Term> byKey(Analysis a) {
-        Map<TermKey, Term> out = new java.util.EnumMap<>(TermKey.class);
+        Map<TermKey, Term> out = new EnumMap<>(TermKey.class);
         a.terms().forEach(t -> out.putIfAbsent(t.key(), t));
         return out;
     }

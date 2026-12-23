@@ -2,10 +2,10 @@ package com.rentora.moveout;
 
 import com.rentora.audit.AuditLog;
 import com.rentora.common.web.ApiException;
+import com.rentora.common.web.WebLinks;
 import com.rentora.inspection.InspectionRepository;
 import com.rentora.inspection.InspectionType;
 import com.rentora.inspection.MoveOutRules;
-import com.rentora.inspection.WebLinks;
 import com.rentora.moveout.MoveOutViews.InspectionRef;
 import com.rentora.moveout.MoveOutViews.MoveOutOverview;
 import com.rentora.moveout.MoveOutViews.NoticeRequest;

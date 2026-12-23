@@ -3,6 +3,7 @@ package com.rentora.common.openapi;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.rentora.repair.RepairViews;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
@@ -39,14 +40,14 @@ class ContractSchemasTest {
         assertThat(ContractSchemas.nameFor(ThingViews.PhotoView.class)).isEqualTo("ContractSchemasTestThingPhotoView");
         assertThat(ContractSchemas.nameFor(ThingViews.ThingSummary.class)).endsWith("ThingSummary");
         assertThat(ContractSchemas.nameFor(ContractSchemasTest.class)).isEqualTo("ContractSchemasTest");
-        assertThat(ContractSchemas.nameFor(com.rentora.repair.RepairViews.PhotoView.class)).isEqualTo("RepairPhotoView");
-        assertThat(ContractSchemas.nameFor(com.rentora.repair.RepairViews.TicketSummary.class)).isEqualTo("RepairTicketSummary");
+        assertThat(ContractSchemas.nameFor(RepairViews.PhotoView.class)).isEqualTo("RepairPhotoView");
+        assertThat(ContractSchemas.nameFor(RepairViews.TicketSummary.class)).isEqualTo("RepairTicketSummary");
     }
 
     @Test
     void findsNestedClassesFromSpringdocsDottedNames() {
         assertThat(ContractSchemas.classFor("com.rentora.repair.RepairViews.PhotoView"))
-                .isEqualTo(com.rentora.repair.RepairViews.PhotoView.class);
+                .isEqualTo(RepairViews.PhotoView.class);
         assertThat(ContractSchemas.classFor("com.rentora.NoSuchThing")).isNull();
     }
 

@@ -7,12 +7,15 @@ import com.rentora.agreement.Analysis.WatchOut;
 import com.rentora.agreement.TextFacts.DateAt;
 import com.rentora.agreement.TextFacts.Money;
 import com.rentora.agreement.TextFacts.Span;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -47,7 +50,7 @@ public final class RuleReader {
             Pattern.CASE_INSENSITIVE);
 
     private record Hit(Clause clause, String sentence) {
-        Term term(TermKey key, Long amount, java.time.LocalDate date, String summary) {
+        Term term(TermKey key, Long amount, LocalDate date, String summary) {
             return new Term(key, amount, date, summary, evidence(sentence), List.of(clause.ordinal()), true);
         }
     }
@@ -55,8 +58,8 @@ public final class RuleReader {
     private RuleReader() {}
 
     /** Clauses that talk to AI tools: anything an AI model cites from them is treated as unverified. */
-    static java.util.Set<Integer> instructionClauses(List<Clause> clauses) {
-        java.util.Set<Integer> out = new java.util.HashSet<>();
+    static Set<Integer> instructionClauses(List<Clause> clauses) {
+        Set<Integer> out = new HashSet<>();
         clauses.stream().filter(c -> AI_INSTRUCTIONS.matcher(c.text()).find()).forEach(c -> out.add(c.ordinal()));
         return out;
     }

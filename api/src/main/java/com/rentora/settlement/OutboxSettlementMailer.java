@@ -24,6 +24,6 @@ class OutboxSettlementMailer implements SettlementMailer {
                 %s
                 See the deposit settlement, with every deduction and its evidence:
                 %s
-                """.formatted(name, headline, detail == null || detail.isBlank() ? "" : "\n" + detail + "\n", link)));
+                """.formatted(name, headline, detail == null || detail.isBlank() ? "" : "\n" + detail + "\n", link), link));
     }
 }

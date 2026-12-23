@@ -2,6 +2,8 @@ package com.rentora.common.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import jakarta.servlet.ServletRequest;
+import jakarta.servlet.ServletResponse;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.slf4j.MDC;
@@ -42,7 +44,7 @@ class RequestIdFilterTest {
         AtomicReference<String> seen = new AtomicReference<>();
         MockFilterChain chain = new MockFilterChain() {
             @Override
-            public void doFilter(jakarta.servlet.ServletRequest req, jakarta.servlet.ServletResponse res) {
+            public void doFilter(ServletRequest req, ServletResponse res) {
                 seen.set(MDC.get(RequestIdFilter.MDC_KEY));
             }
         };

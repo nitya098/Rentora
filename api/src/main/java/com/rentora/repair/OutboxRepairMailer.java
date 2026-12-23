@@ -23,7 +23,7 @@ class OutboxRepairMailer implements RepairMailer {
                 %s
                 See the ticket and reply here:
                 %s
-                """.formatted(name, headline, detail == null || detail.isBlank() ? "" : "\n“" + detail + "”\n", link));
+                """.formatted(name, headline, detail == null || detail.isBlank() ? "" : "\n“" + detail + "”\n", link), link);
     }
 
     @Override
@@ -34,11 +34,11 @@ class OutboxRepairMailer implements RepairMailer {
                 Your tenant reported “%s” %s and hasn't had a response yet. Please acknowledge it, even if
                 the fix will take a while, so they know it's being looked at:
                 %s
-                """.formatted(name, ticket, raisedAgo, link));
+                """.formatted(name, ticket, raisedAgo, link), link);
     }
 
     /** Written to the outbox in the caller's transaction; sent once it commits (ADR 0014). */
-    private void send(String to, String subject, String body) {
-        notifier.notify(Notice.of(to, Category.REPAIRS, subject, body));
+    private void send(String to, String subject, String body, String link) {
+        notifier.notify(Notice.of(to, Category.REPAIRS, subject, body, link));
     }
 }

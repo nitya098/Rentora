@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.rentora.config.AdminProperties;
 import com.rentora.config.RentoraProperties;
 import com.rentora.config.SecurityConfig;
 import org.junit.jupiter.api.Test;
@@ -22,7 +23,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(MetaController.class)
 @Import(SecurityConfig.class)
-@EnableConfigurationProperties({RentoraProperties.class, com.rentora.config.AdminProperties.class})
+@EnableConfigurationProperties({RentoraProperties.class, AdminProperties.class})
 @TestPropertySource(properties = {"rentora.environment=test", "rentora.cors.allowed-origins=http://localhost:3000"})
 class MetaControllerTest {
 

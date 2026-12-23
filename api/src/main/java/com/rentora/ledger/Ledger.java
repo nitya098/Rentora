@@ -1,5 +1,6 @@
 package com.rentora.ledger;
 
+import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -78,7 +79,7 @@ public class Ledger {
                 .param("ref", referenceId)
                 .param("date", effectiveDate)
                 .param("description", description)
-                .param("now", java.sql.Timestamp.from(now))
+                .param("now", Timestamp.from(now))
                 .param("reverses", reverses)
                 .query(UUID.class)
                 .optional();

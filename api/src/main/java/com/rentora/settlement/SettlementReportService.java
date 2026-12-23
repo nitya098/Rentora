@@ -12,9 +12,9 @@ import static com.rentora.report.PdfComposer.WARNING_SOFT;
 
 import com.rentora.common.money.Money;
 import com.rentora.common.web.ApiException;
+import com.rentora.inspection.ItemCondition;
 import com.rentora.property.PropertyDetails;
 import com.rentora.report.PdfComposer;
-import com.rentora.verify.IssuedDocuments;
 import com.rentora.report.Thumbnails;
 import com.rentora.settlement.SettlementViews.ClaimView;
 import com.rentora.settlement.SettlementViews.EventView;
@@ -28,6 +28,7 @@ import com.rentora.tenancy.TenancyMapper;
 import com.rentora.tenancy.TenancyMember;
 import com.rentora.tenancy.TenancyRole;
 import com.rentora.user.UserRepository;
+import com.rentora.verify.IssuedDocuments;
 import java.awt.Color;
 import java.time.Clock;
 import java.time.ZoneId;
@@ -37,6 +38,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -231,7 +233,7 @@ public class SettlementReportService {
         };
     }
 
-    private static String condition(com.rentora.inspection.ItemCondition condition) {
+    private static String condition(ItemCondition condition) {
         if (condition == null) {
             return "not recorded";
         }
@@ -253,7 +255,7 @@ public class SettlementReportService {
         for (int i = 0; i < b.size() + a.size(); i++) {
             PhotoRef ref = i < b.size() ? b.get(i) : a.get(i - b.size());
             pdf.rect(x, top, THUMB, THUMB, PARCHMENT);
-            PDImageXObject image = photoRecords.stream().map(r -> r.find(ref.id())).flatMap(java.util.Optional::stream).findFirst()
+            PDImageXObject image = photoRecords.stream().map(r -> r.find(ref.id())).flatMap(Optional::stream).findFirst()
                     .map(p -> Thumbnails.of(pdf, storage, p.storageKey(), p.contentType(), 300))
                     .orElse(null);
             if (image != null) {

@@ -3,6 +3,7 @@ package com.rentora.settlement;
 import com.rentora.audit.AuditLog;
 import com.rentora.common.money.Money;
 import com.rentora.common.web.ApiException;
+import com.rentora.common.web.WebLinks;
 import com.rentora.inspection.Inspection;
 import com.rentora.inspection.InspectionItem;
 import com.rentora.inspection.InspectionPhoto;
@@ -10,7 +11,6 @@ import com.rentora.inspection.InspectionRepository;
 import com.rentora.inspection.InspectionStatus;
 import com.rentora.inspection.InspectionType;
 import com.rentora.inspection.ItemChange;
-import com.rentora.inspection.WebLinks;
 import com.rentora.ledger.Account;
 import com.rentora.ledger.EntryKind;
 import com.rentora.ledger.Ledger;
@@ -54,6 +54,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -496,7 +497,7 @@ public class SettlementService {
         List<RepairOption> repairOptions = landlord && status == SettlementStatus.DRAFT
                 ? evidence.tickets().values().stream()
                         .map(t -> new RepairOption(t.getId(), t.getNumber(), t.getTitle(), t.getCostPaise(), t.getCostBorneBy()))
-                        .sorted(java.util.Comparator.comparingInt(RepairOption::number))
+                        .sorted(Comparator.comparingInt(RepairOption::number))
                         .toList()
                 : List.of();
 
@@ -585,7 +586,7 @@ public class SettlementService {
         }));
         List<ItemEvidence> worse = items.values().stream()
                 .filter(i -> i.change() == ItemChange.WORSE)
-                .sorted(java.util.Comparator.comparing(ItemEvidence::roomName).thenComparing(ItemEvidence::name))
+                .sorted(Comparator.comparing(ItemEvidence::roomName).thenComparing(ItemEvidence::name))
                 .toList();
         Map<UUID, RepairTicket> tickets = repairs.ticketsOf(tenancy.getId()).stream()
                 .collect(Collectors.toMap(RepairTicket::getId, Function.identity()));

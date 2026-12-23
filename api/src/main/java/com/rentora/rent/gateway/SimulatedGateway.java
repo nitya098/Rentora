@@ -1,5 +1,6 @@
 package com.rentora.rent.gateway;
 
+import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.HexFormat;
@@ -78,7 +79,7 @@ public class SimulatedGateway implements PaymentGateway {
                 "status":"%s","order_id":"%s","method":"upi","error_description":%s}}},"created_at":%d}"""
                 .formatted(event, payment.id(), payment.amountPaise(), payment.status(), orderId,
                         succeed ? "null" : "\"" + payment.errorDescription() + "\"", System.currentTimeMillis() / 1000);
-        byte[] bytes = body.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
         return new Attempt(payment,
                 succeed ? GatewaySignatures.checkout(settings.keySecret(), orderId, payment.id()) : null,
                 bytes, GatewaySignatures.webhook(settings.webhookSecret(), bytes), "evt_sim" + randomId());

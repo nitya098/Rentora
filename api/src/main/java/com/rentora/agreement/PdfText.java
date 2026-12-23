@@ -2,6 +2,7 @@ package com.rentora.agreement;
 
 import com.rentora.common.web.ApiException;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import org.apache.pdfbox.Loader;
@@ -24,7 +25,7 @@ final class PdfText {
         if (bytes.length == 0 || bytes.length > MAX_BYTES) {
             throw invalid("The PDF must be under 10 MB.");
         }
-        if (bytes.length < 5 || !new String(bytes, 0, 5, java.nio.charset.StandardCharsets.US_ASCII).equals("%PDF-")) {
+        if (bytes.length < 5 || !new String(bytes, 0, 5, StandardCharsets.US_ASCII).equals("%PDF-")) {
             throw invalid("That file isn't a PDF.");
         }
         try (PDDocument pdf = Loader.loadPDF(bytes)) {

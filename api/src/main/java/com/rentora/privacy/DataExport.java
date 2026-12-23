@@ -6,10 +6,13 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.sql.Date;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -133,7 +136,7 @@ public class DataExport {
                        ph.width, ph.height, ph.received_at, ph.storage_key
                 FROM repair_photos ph JOIN repair_tickets t ON t.id = ph.ticket_id
                 WHERE ph.uploaded_by = ? ORDER BY ph.received_at""", userId);
-        List<Photo> photos = new java.util.ArrayList<>();
+        List<Photo> photos = new ArrayList<>();
         photos.addAll(filesFor(inspectionPhotos, "photos/inspections/"));
         photos.addAll(filesFor(repairPhotos, "photos/repairs/"));
         data.put("inspectionPhotos", inspectionPhotos);
@@ -171,7 +174,7 @@ public class DataExport {
     }
 
     private static List<Photo> filesFor(List<Map<String, Object>> rows, String folder) {
-        List<Photo> files = new java.util.ArrayList<>();
+        List<Photo> files = new ArrayList<>();
         for (Map<String, Object> row : rows) {
             String key = (String) row.remove("storage_key");
             String name = key.substring(key.lastIndexOf('/') + 1);
@@ -203,8 +206,8 @@ public class DataExport {
         return switch (value) {
             case null -> null;
             case Timestamp t -> t.toInstant().toString();
-            case java.sql.Date d -> d.toLocalDate().toString();
-            case java.time.OffsetDateTime o -> o.toInstant().toString();
+            case Date d -> d.toLocalDate().toString();
+            case OffsetDateTime o -> o.toInstant().toString();
             case Instant i -> i.toString();
             case UUID u -> u.toString();
             default -> value;

@@ -37,7 +37,7 @@ class OutboxInspectionMailer implements InspectionMailer {
 
                 If you don't respond by then, the report is locked showing "no response" from you. It is
                 never treated as agreement.
-                """.formatted(reviewerName, completedBy, kind, propertyNickname, DATE.format(deadline), link));
+                """.formatted(reviewerName, completedBy, kind, propertyNickname, DATE.format(deadline), link), link);
     }
 
     @Override
@@ -49,11 +49,11 @@ class OutboxInspectionMailer implements InspectionMailer {
                 The %s inspection for %s is now locked. Nobody can change it; later corrections are added
                 as dated amendments. You can download the signed report as a PDF here:
                 %s
-                """.formatted(name, kind, propertyNickname, link));
+                """.formatted(name, kind, propertyNickname, link), link);
     }
 
     /** Written to the outbox in the caller's transaction; sent once it commits (ADR 0014). */
-    private void send(String to, String subject, String body) {
-        notifier.notify(Notice.of(to, Category.INSPECTION, subject, body));
+    private void send(String to, String subject, String body, String link) {
+        notifier.notify(Notice.of(to, Category.INSPECTION, subject, body, link));
     }
 }

@@ -1,5 +1,6 @@
 package com.rentora.repair;
 
+import com.rentora.monitoring.RentoraMetrics;
 import java.time.Duration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,9 +22,9 @@ public class RepairJobs {
 
     private final RepairService repairs;
 
-    private final com.rentora.monitoring.RentoraMetrics metrics;
+    private final RentoraMetrics metrics;
 
-    public RepairJobs(RepairService repairs, com.rentora.monitoring.RentoraMetrics metrics) {
+    public RepairJobs(RepairService repairs, RentoraMetrics metrics) {
         this.metrics = metrics;
         this.repairs = repairs;
     }

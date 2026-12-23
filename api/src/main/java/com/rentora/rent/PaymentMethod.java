@@ -1,5 +1,7 @@
 package com.rentora.rent;
 
+import java.util.Locale;
+
 public enum PaymentMethod {
     ONLINE("Online"),
     UPI("UPI"),
@@ -20,6 +22,6 @@ public enum PaymentMethod {
 
     /** For use mid-sentence: "by UPI", "by bank transfer". */
     public String inSentence() {
-        return this == UPI ? label : label.toLowerCase(java.util.Locale.ROOT);
+        return this == UPI ? label : label.toLowerCase(Locale.ROOT);
     }
 }

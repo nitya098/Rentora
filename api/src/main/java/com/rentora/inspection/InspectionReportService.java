@@ -14,7 +14,6 @@ import static com.rentora.report.PdfComposer.WARNING_SOFT;
 import com.rentora.common.money.Money;
 import com.rentora.property.PropertyDetails;
 import com.rentora.report.PdfComposer;
-import com.rentora.verify.IssuedDocuments;
 import com.rentora.report.Thumbnails;
 import com.rentora.storage.PhotoStorage;
 import com.rentora.tenancy.Tenancy;
@@ -25,6 +24,7 @@ import com.rentora.tenancy.TenancyRole;
 import com.rentora.tenancy.TenancyTerms;
 import com.rentora.user.User;
 import com.rentora.user.UserRepository;
+import com.rentora.verify.IssuedDocuments;
 import java.awt.Color;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -125,7 +125,7 @@ public class InspectionReportService {
             amendmentsSection(pdf, inspection, notes, people);
             String footer = "Rentora · " + (locked ? "Locked record " + inspection.getRecordHash().substring(0, 16) + "…" : "DRAFT")
                     + " · Generated " + DATE_TIME.format(clock.instant()) + " IST";
-            com.rentora.report.PdfComposer.Verification verification = issued.newVerification();
+            PdfComposer.Verification verification = issued.newVerification();
             byte[] bytes = pdf.finish(footer, verification);
             issued.record(verification, moveIn == null ? IssuedDocuments.Kind.MOVE_IN_REPORT : IssuedDocuments.Kind.MOVE_OUT_REPORT,
                     tenancyId, userId, (moveIn == null ? "Move-in" : "Move-out") + " inspection report" + (locked ? "" : " (draft)"), bytes,

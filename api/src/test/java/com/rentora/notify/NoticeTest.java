@@ -9,8 +9,9 @@ import org.junit.jupiter.api.Test;
 class NoticeTest {
 
     @Test
-    void readsTheLinkTenancyAndSummaryFromAnEmail() {
+    void takesTheTenancyFromItsLinkAndSummarisesTheEmail() {
         UUID tenancy = UUID.randomUUID();
+        String link = "https://rentora.app/app/tenancies/" + tenancy + "/rent";
         Notice n = Notice.of("a@example.com", Category.RENT, "Receipt R-1", """
                 Hi Asha,
 
@@ -18,14 +19,18 @@ class NoticeTest {
                 Receipt number: R-1.
 
                 Download the receipt here:
-                https://rentora.app/app/tenancies/%s/rent
-                """.formatted(tenancy));
+                %s
+                """.formatted(link), link);
         assertThat(n.link()).isEqualTo("https://rentora.app/app/tenancies/" + tenancy + "/rent");
         assertThat(n.tenancyId()).isEqualTo(tenancy);
         assertThat(n.summary()).isEqualTo("A payment of ₹18,000 for Koramangala 1BHK has been recorded on Rentora. Receipt number: R-1.");
         assertThat(n.inApp()).isTrue();
         assertThat(n.sensitive()).isFalse();
-        assertThat(Notice.of("a@example.com", Category.RENT, "s", "No link here.").link()).isNull();
+        Notice plain = Notice.of("a@example.com", Category.RENT, "s", "No link here.", null);
+        assertThat(plain.link()).isNull();
+        assertThat(plain.tenancyId()).isNull();
+        // Only links into a tenancy name one.
+        assertThat(Notice.of("a@example.com", Category.RENT, "s", "b", "https://rentora.app/app/profile").tenancyId()).isNull();
     }
 
     @Test

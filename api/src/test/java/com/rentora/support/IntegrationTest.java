@@ -14,6 +14,7 @@ import com.rentora.ai.ChatModel;
 import com.rentora.auth.otp.LoginCodeMailer;
 import com.rentora.inspection.InspectionMailer;
 import com.rentora.moveout.MoveOutMailer;
+import com.rentora.notify.MailTransport;
 import com.rentora.rent.RentMailer;
 import com.rentora.repair.RepairMailer;
 import com.rentora.settlement.SettlementMailer;
@@ -98,7 +99,7 @@ public abstract class IntegrationTest {
 
     /** Outbox emails are "sent" here; nothing leaves the test. */
     @MockitoBean
-    protected com.rentora.notify.MailTransport mailTransport;
+    protected MailTransport mailTransport;
 
     /** Off unless a test stubs it, so tests never call a real AI provider. */
     @MockitoBean

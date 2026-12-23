@@ -18,12 +18,14 @@ import com.jayway.jsonpath.JsonPath;
 import com.rentora.support.IntegrationTest;
 import java.util.List;
 import java.util.UUID;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
 
 /** M2 acceptance: tenancies, rooms, invites, two-party confirmation, access control and the audit log. */
 class TenancyFlowIT extends IntegrationTest {
@@ -129,7 +131,7 @@ class TenancyFlowIT extends IntegrationTest {
 
         mvc.perform(get("/api/v1/tenancies/" + id + "/activity").header("Authorization", asha.bearer()))
                 .andExpect(jsonPath("$[?(@.action == 'TERMS_CHANGED')].summary")
-                        .value(org.hamcrest.Matchers.hasItem(org.hamcrest.Matchers.containsString("₹25,000 → ₹27,000"))));
+                        .value(Matchers.hasItem(Matchers.containsString("₹25,000 → ₹27,000"))));
     }
 
     @Test
@@ -172,7 +174,7 @@ class TenancyFlowIT extends IntegrationTest {
 
         mvc.perform(post("/api/v1/invites/" + token + "/accept").header("Authorization", mallory.bearer()))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("ra•••")));
+                .andExpect(jsonPath("$.detail").value(Matchers.containsString("ra•••")));
 
         TestUser ravi = login("Ravi.Kumar@example.com");
         join(ravi, token);
@@ -331,7 +333,7 @@ class TenancyFlowIT extends IntegrationTest {
                 .andExpect(status().isOk());
     }
 
-    private org.springframework.test.web.servlet.ResultActions confirm(TestUser user, String id, int version)
+    private ResultActions confirm(TestUser user, String id, int version)
             throws Exception {
         return mvc.perform(post("/api/v1/tenancies/" + id + "/confirm")
                 .header("Authorization", user.bearer())

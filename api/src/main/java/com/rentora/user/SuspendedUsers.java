@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.locks.ReentrantLock;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
@@ -23,7 +24,7 @@ public class SuspendedUsers {
     private final Clock clock;
     private volatile Set<UUID> suspended = Set.of();
     private volatile Instant loadedAt = Instant.MIN;
-    private final java.util.concurrent.locks.ReentrantLock refreshing = new java.util.concurrent.locks.ReentrantLock();
+    private final ReentrantLock refreshing = new ReentrantLock();
 
     public SuspendedUsers(JdbcClient jdbc, Clock clock) {
         this.jdbc = jdbc;

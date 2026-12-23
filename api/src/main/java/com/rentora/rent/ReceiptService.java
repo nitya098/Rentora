@@ -14,12 +14,13 @@ import com.rentora.common.money.Money;
 import com.rentora.common.web.ApiException;
 import com.rentora.property.PropertyDetails;
 import com.rentora.report.PdfComposer;
-import com.rentora.verify.IssuedDocuments;
 import com.rentora.tenancy.Tenancy;
 import com.rentora.tenancy.TenancyAccess;
 import com.rentora.tenancy.TenancyMapper;
 import com.rentora.user.User;
 import com.rentora.user.UserRepository;
+import com.rentora.verify.IssuedDocuments;
+import java.awt.Color;
 import java.time.Clock;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -140,7 +141,7 @@ public class ReceiptService {
         }
     }
 
-    private static void row(PdfComposer pdf, String label, String amount, java.awt.Color color) {
+    private static void row(PdfComposer pdf, String label, String amount, Color color) {
         pdf.ensure(18);
         float top = pdf.y();
         pdf.write(label, pdf.regular, 10, color, 48, top - 12);

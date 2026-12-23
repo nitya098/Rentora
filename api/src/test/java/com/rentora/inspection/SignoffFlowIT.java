@@ -24,6 +24,7 @@ import java.util.List;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -31,6 +32,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 /** M4 acceptance: review, dispute, sign, lock, deadline, amendments, integrity check and PDF report. */
 class SignoffFlowIT extends IntegrationTest {
@@ -45,7 +47,7 @@ class SignoffFlowIT extends IntegrationTest {
     void reviewerDisputesAcceptsAndSigningLocksTheRecord() throws Exception {
         Scenario s = activeTenancyWithCompletedInspection();
         verify(inspectionMailer).reviewRequested(eq(s.ravi.email()), eq("Ravi Kumar"), eq("Asha Rao"), anyString(), any(), anyString(),
-                eq(com.rentora.inspection.InspectionType.MOVE_IN));
+                eq(InspectionType.MOVE_IN));
 
         detail(s.asha, s).andExpect(jsonPath("$.summary.status").value("COMPLETED"))
                 .andExpect(jsonPath("$.summary.reviewDeadline").exists())
@@ -72,7 +74,7 @@ class SignoffFlowIT extends IntegrationTest {
 
         sign(s.ravi, s).andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary.status").value("LOCKED"))
-                .andExpect(jsonPath("$.summary.recordHash").value(org.hamcrest.Matchers.matchesPattern("[0-9a-f]{64}")))
+                .andExpect(jsonPath("$.summary.recordHash").value(Matchers.matchesPattern("[0-9a-f]{64}")))
                 .andExpect(jsonPath("$.signoffs.length()").value(2))
                 .andExpect(jsonPath("$.signoffs[1].outcome").value("SIGNED"));
         verify(inspectionMailer, times(2)).locked(anyString(), anyString(), anyString(), anyString(), any());
@@ -109,7 +111,7 @@ class SignoffFlowIT extends IntegrationTest {
 
         post(s.asha, s, "/finalize").andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary.status").value("LOCKED"))
-                .andExpect(jsonPath("$.signoffs[?(@.name == 'Ravi Kumar')].outcome").value(org.hamcrest.Matchers.hasItem("NO_RESPONSE")));
+                .andExpect(jsonPath("$.signoffs[?(@.name == 'Ravi Kumar')].outcome").value(Matchers.hasItem("NO_RESPONSE")));
         sign(s.ravi, s).andExpect(status().isConflict());
     }
 
@@ -204,7 +206,7 @@ class SignoffFlowIT extends IntegrationTest {
     private Scenario activeTenancyWithCompletedInspection(boolean withPhoto) throws Exception {
         TestUser asha = newUser("Asha Rao");
         TestUser ravi = newUser("Ravi Kumar");
-        MvcResult created = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/tenancies")
+        MvcResult created = mvc.perform(MockMvcRequestBuilders.post("/api/v1/tenancies")
                         .header("Authorization", asha.bearer())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -217,22 +219,22 @@ class SignoffFlowIT extends IntegrationTest {
                 .andExpect(status().isCreated())
                 .andReturn();
         String tenancy = JsonPath.read(json(created), "$.id");
-        MvcResult invite = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(
+        MvcResult invite = mvc.perform(MockMvcRequestBuilders.post(
                                 "/api/v1/tenancies/" + tenancy + "/invites")
                         .header("Authorization", asha.bearer())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"role\":\"LANDLORD\"}"))
                 .andReturn();
         String token = JsonPath.read(json(invite), "$.token");
-        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/invites/" + token + "/accept")
+        mvc.perform(MockMvcRequestBuilders.post("/api/v1/invites/" + token + "/accept")
                 .header("Authorization", ravi.bearer())).andExpect(status().isOk());
-        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/tenancies/" + tenancy + "/confirm")
+        mvc.perform(MockMvcRequestBuilders.post("/api/v1/tenancies/" + tenancy + "/confirm")
                         .header("Authorization", ravi.bearer())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"termsVersion\":1}"))
                 .andExpect(jsonPath("$.status").value("ACTIVE"));
 
-        MvcResult started = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(
+        MvcResult started = mvc.perform(MockMvcRequestBuilders.post(
                                 "/api/v1/tenancies/" + tenancy + "/inspections")
                         .header("Authorization", asha.bearer())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -270,7 +272,7 @@ class SignoffFlowIT extends IntegrationTest {
     }
 
     private ResultActions post(TestUser user, Scenario s, String path) throws Exception {
-        return mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(base(s) + path)
+        return mvc.perform(MockMvcRequestBuilders.post(base(s) + path)
                 .header("Authorization", user.bearer()));
     }
 
@@ -292,7 +294,7 @@ class SignoffFlowIT extends IntegrationTest {
         String body = item == null
                 ? "{\"text\":\"" + text + "\"}"
                 : "{\"itemId\":\"" + item + "\",\"text\":\"" + text + "\"}";
-        return mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(base(s) + "/amendments")
+        return mvc.perform(MockMvcRequestBuilders.post(base(s) + "/amendments")
                 .header("Authorization", user.bearer())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body));
@@ -308,7 +310,7 @@ class SignoffFlowIT extends IntegrationTest {
         MvcResult result = mvc.perform(get(base(s) + "/report.pdf").header("Authorization", user.bearer()))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Type", "application/pdf"))
-                .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.startsWith("attachment")))
+                .andExpect(header().string("Content-Disposition", Matchers.startsWith("attachment")))
                 .andReturn();
         byte[] bytes = result.getResponse().getContentAsByteArray();
         assertThat(new String(bytes, 0, 5)).isEqualTo("%PDF-");

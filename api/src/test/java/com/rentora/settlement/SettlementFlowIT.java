@@ -18,6 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import com.rentora.inspection.TestImages;
 import com.rentora.support.IntegrationTest;
 import java.time.Duration;
 import java.time.Instant;
@@ -26,12 +27,15 @@ import java.util.UUID;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 /** M7 acceptance: deposit settlement from draft to refund (or balance), with disputes, deadline and evidence. */
 class SettlementFlowIT extends IntegrationTest {
@@ -127,12 +131,12 @@ class SettlementFlowIT extends IntegrationTest {
                 .andExpect(jsonPath("$.totals.frozen").value(true))
                 .andExpect(jsonPath("$.totals.deductionsPaise").value(500_000))
                 .andExpect(jsonPath("$.totals.netPaise").value(4_900_000))
-                .andExpect(jsonPath("$.recordHash").value(org.hamcrest.Matchers.matchesPattern("[0-9a-f]{64}")))
+                .andExpect(jsonPath("$.recordHash").value(Matchers.matchesPattern("[0-9a-f]{64}")))
                 .andExpect(jsonPath("$.actions.recordRefund").value(true));
 
         // Agreed deductions are frozen, and show up in the rent statement and the books.
         assertThatThrownBy(() -> jdbc.update("update settlement_claims set amount_paise = 100")).hasMessageContaining("agreed");
-        rent(s.asha, s).andExpect(jsonPath("$.charges[?(@.kind == 'DEDUCTION')].amountPaise").value(org.hamcrest.Matchers.containsInAnyOrder(200_000, 300_000)))
+        rent(s.asha, s).andExpect(jsonPath("$.charges[?(@.kind == 'DEDUCTION')].amountPaise").value(Matchers.containsInAnyOrder(200_000, 300_000)))
                 .andExpect(jsonPath("$.ledger.balanced").value(true))
                 .andExpect(jsonPath("$.ledger.balances.DEPOSIT_LIABILITY").value(0))
                 .andExpect(jsonPath("$.ledger.balances.DEDUCTIONS").value(-500_000))
@@ -293,10 +297,10 @@ class SettlementFlowIT extends IntegrationTest {
                     .andExpect(status().isOk());
         }
         if (damageFirst) {
-            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+            mvc.perform(MockMvcRequestBuilders
                             .multipart(base(s) + "/inspections/" + id + "/items/" + items.get(0) + "/photos")
-                            .file(new org.springframework.mock.web.MockMultipartFile("file", "scratch.jpg", "image/jpeg",
-                                    com.rentora.inspection.TestImages.jpeg(64, 48)))
+                            .file(new MockMultipartFile("file", "scratch.jpg", "image/jpeg",
+                                    TestImages.jpeg(64, 48)))
                             .header("Authorization", s.asha.bearer()))
                     .andExpect(status().isCreated());
         }

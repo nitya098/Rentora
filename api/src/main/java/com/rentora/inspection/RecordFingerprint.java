@@ -3,6 +3,7 @@ package com.rentora.inspection;
 import com.rentora.common.security.Hashing;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -57,7 +58,7 @@ final class RecordFingerprint {
     }
 
     private static void line(StringBuilder out, Object... fields) {
-        out.append(java.util.Arrays.stream(fields)
+        out.append(Arrays.stream(fields)
                         // Escape the separator so a note containing "|" can't shift fields around.
                         .map(f -> Objects.toString(f, "∅").replace("\\", "\\\\").replace("|", "\\|").replace("\n", "\\n"))
                         .collect(Collectors.joining("|")))

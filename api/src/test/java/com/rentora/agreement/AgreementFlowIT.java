@@ -20,19 +20,26 @@ import com.rentora.ai.ChatModel.AiException;
 import com.rentora.ai.ChatModel.ChatReply;
 import com.rentora.support.IntegrationTest;
 import java.io.ByteArrayOutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
+import tools.jackson.databind.json.JsonMapper;
 
 /** M8 acceptance: agreement upload, explanation with citations, comparison with Rentora's record, questions. */
 class AgreementFlowIT extends IntegrationTest {
@@ -61,8 +68,8 @@ class AgreementFlowIT extends IntegrationTest {
     @Autowired
     private JdbcTemplate jdbc;
 
-    @org.springframework.beans.factory.annotation.Value("${rentora.storage.filesystem.root}")
-    private java.nio.file.Path storageRoot;
+    @Value("${rentora.storage.filesystem.root}")
+    private Path storageRoot;
 
     @Test
     void agreementIsReadExplainedComparedAndQuestioned() throws Exception {
@@ -99,7 +106,7 @@ class AgreementFlowIT extends IntegrationTest {
                 .andExpect(jsonPath("$.analysis.requestedBy").value("Ravi Kumar"))
                 .andExpect(jsonPath("$.analysis.terms[?(@.key=='MONTHLY_RENT')].value").value(hasItem("₹18,000")))
                 .andExpect(jsonPath("$.analysis.terms[?(@.key=='MONTHLY_RENT')].citations[0]").value(hasItem(3)))
-                .andExpect(jsonPath("$.analysis.terms[*].verified").value(everyItem(org.hamcrest.Matchers.is(true))))
+                .andExpect(jsonPath("$.analysis.terms[*].verified").value(everyItem(Matchers.is(true))))
                 .andExpect(jsonPath("$.analysis.watchOuts[*].code").value(hasItem("MOVE_OUT_CHARGES")))
                 .andExpect(jsonPath("$.comparison[?(@.key=='MONTHLY_RENT')].status").value(hasItem("MATCH")))
                 .andExpect(jsonPath("$.comparison[?(@.key=='SECURITY_DEPOSIT')].status").value(hasItem("DIFFERS")))
@@ -156,7 +163,7 @@ class AgreementFlowIT extends IntegrationTest {
         agreement(s.ravi, s).andExpect(jsonPath("$.questions.length()").value(0));
 
         // If the AI fails, the built-in reading is returned with a note.
-        org.mockito.Mockito.doThrow(new AiException("down", null)).when(chatModel).complete(anyString(), anyString());
+        Mockito.doThrow(new AiException("down", null)).when(chatModel).complete(anyString(), anyString());
         analyze(s.ravi, s).andExpect(status().isOk())
                 .andExpect(jsonPath("$.analysis.engine").value("rules"))
                 .andExpect(jsonPath("$.analysis.notes[0]").value(AgreementExplainer.AI_UNAVAILABLE));
@@ -174,7 +181,7 @@ class AgreementFlowIT extends IntegrationTest {
         upload(s.asha, s, "agreement.pdf", pdf(AGREEMENT)).andExpect(status().isCreated());
         analyze(s.asha, s).andExpect(status().isOk());
         String key = jdbc.queryForObject("SELECT storage_key FROM agreement_documents WHERE tenancy_id = ?::uuid", String.class, s.tenancy);
-        assertThat(java.nio.file.Files.exists(storageRoot.resolve(key))).isTrue();
+        assertThat(Files.exists(storageRoot.resolve(key))).isTrue();
 
         paste(s.ravi, s, "short").andExpect(status().isBadRequest());
         paste(s.ravi, s, String.join("\n", AGREEMENT).replace("Rs. 72,000/-", "Rs. 54,000/-")).andExpect(status().isCreated())
@@ -185,7 +192,7 @@ class AgreementFlowIT extends IntegrationTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM agreement_documents WHERE tenancy_id = ?::uuid", Integer.class, s.tenancy)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM agreement_analyses a JOIN agreement_documents d ON d.id = a.document_id "
                 + "WHERE d.tenancy_id = ?::uuid", Integer.class, s.tenancy)).isZero();
-        assertThat(java.nio.file.Files.exists(storageRoot.resolve(key))).isFalse();
+        assertThat(Files.exists(storageRoot.resolve(key))).isFalse();
         assertThat(key).startsWith("agreements/" + s.tenancy + "/");
         mvc.perform(get(base(s) + "/agreement/file").header("Authorization", s.asha.bearer())).andExpect(status().isNotFound());
         analyze(s.asha, s).andExpect(jsonPath("$.comparison[?(@.key=='SECURITY_DEPOSIT')].status").value(hasItem("MATCH")))
@@ -225,7 +232,7 @@ class AgreementFlowIT extends IntegrationTest {
     }
 
     private ResultActions paste(TestUser user, Scenario s, String text) throws Exception {
-        String body = new tools.jackson.databind.json.JsonMapper().writeValueAsString(java.util.Map.of("title", "Typed copy", "text", text));
+        String body = new JsonMapper().writeValueAsString(Map.of("title", "Typed copy", "text", text));
         return mvc.perform(post(base(s) + "/agreement/text").header("Authorization", user.bearer())
                 .contentType(MediaType.APPLICATION_JSON).content(body));
     }

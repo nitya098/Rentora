@@ -6,6 +6,7 @@ import com.rentora.agreement.AgreementViews.QuestionView;
 import com.rentora.agreement.AgreementViews.TextRequest;
 import com.rentora.common.web.CurrentUser;
 import jakarta.validation.Valid;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ContentDisposition;
@@ -75,7 +76,7 @@ public class AgreementController {
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(file.fileName(),
-                        java.nio.charset.StandardCharsets.UTF_8).build().toString())
+                        StandardCharsets.UTF_8).build().toString())
                 .cacheControl(CacheControl.noStore())
                 .body(file.bytes());
     }

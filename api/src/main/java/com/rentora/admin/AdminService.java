@@ -25,12 +25,16 @@ import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Supplier;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -136,7 +140,7 @@ public class AdminService {
             return "schema V" + v;
         });
         Component redisStatus = timed(() -> {
-            String pong = redis.execute((org.springframework.data.redis.core.RedisCallback<String>) c -> c.ping());
+            String pong = redis.execute((RedisCallback<String>) c -> c.ping());
             return "PONG".equalsIgnoreCase(pong) ? "ok" : "unexpected reply";
         });
         String aiMode = ai.provider() == AiProperties.Provider.NONE ? "Built-in reader only"
@@ -253,7 +257,7 @@ public class AdminService {
         return jdbc.sql(sql).params(params).query(Long.class).single();
     }
 
-    private Component timed(java.util.function.Supplier<String> check) {
+    private Component timed(Supplier<String> check) {
         long start = System.nanoTime();
         try {
             String detail = check.get();
@@ -263,8 +267,8 @@ public class AdminService {
         }
     }
 
-    private java.time.LocalDate today() {
-        return clock.instant().atZone(java.time.ZoneId.of("Asia/Kolkata")).toLocalDate();
+    private LocalDate today() {
+        return clock.instant().atZone(ZoneId.of("Asia/Kolkata")).toLocalDate();
     }
 
     private static Instant instant(Timestamp t) {

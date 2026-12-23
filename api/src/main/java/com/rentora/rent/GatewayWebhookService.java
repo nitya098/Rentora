@@ -2,6 +2,7 @@ package com.rentora.rent;
 
 import com.rentora.common.security.Hashing;
 import com.rentora.common.web.ApiException;
+import com.rentora.monitoring.RentoraMetrics;
 import com.rentora.rent.gateway.PaymentGateway;
 import com.rentora.rent.gateway.RazorpayGateway;
 import java.nio.charset.StandardCharsets;
@@ -32,11 +33,11 @@ public class GatewayWebhookService {
     private final PaymentService paymentService;
     private final JdbcClient jdbc;
     private final JsonMapper json;
-    private final com.rentora.monitoring.RentoraMetrics metrics;
+    private final RentoraMetrics metrics;
     private final Clock clock;
 
     public GatewayWebhookService(PaymentGateway gateway, PaymentService paymentService, JdbcClient jdbc, JsonMapper json,
-            Clock clock, com.rentora.monitoring.RentoraMetrics metrics) {
+            Clock clock, RentoraMetrics metrics) {
         this.metrics = metrics;
         this.gateway = gateway;
         this.paymentService = paymentService;

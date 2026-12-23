@@ -11,10 +11,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.jayway.jsonpath.JsonPath;
 import com.rentora.support.IntegrationTest;
 import jakarta.servlet.http.Cookie;
+import java.time.Duration;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.RequestBuilder;
 
 /** End-to-end auth flows against real Postgres and Redis. Emails are captured instead of sent. */
 class AuthFlowIT extends IntegrationTest {
@@ -86,7 +88,7 @@ class AuthFlowIT extends IntegrationTest {
         assertThat(accessToken(rotated)).isNotBlank();
 
         // Replaying the old token later looks like theft: it fails, and the newer token is revoked too.
-        clock.advance(java.time.Duration.ofSeconds(31));
+        clock.advance(Duration.ofSeconds(31));
         mvc.perform(refresh(original)).andExpect(status().isUnauthorized());
         mvc.perform(refresh(next)).andExpect(status().isUnauthorized());
     }
@@ -169,19 +171,19 @@ class AuthFlowIT extends IntegrationTest {
                 .andReturn();
     }
 
-    private static org.springframework.test.web.servlet.RequestBuilder requestCode(String email) {
+    private static RequestBuilder requestCode(String email) {
         return post("/api/v1/auth/otp/request")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\":\"" + email + "\"}");
     }
 
-    private static org.springframework.test.web.servlet.RequestBuilder verifyCode(String email, String code) {
+    private static RequestBuilder verifyCode(String email, String code) {
         return post("/api/v1/auth/otp/verify")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\":\"" + email + "\",\"code\":\"" + code + "\"}");
     }
 
-    private static org.springframework.test.web.servlet.RequestBuilder refresh(Cookie cookie) {
+    private static RequestBuilder refresh(Cookie cookie) {
         return post("/api/v1/auth/refresh").header(AuthController.CLIENT_HEADER, "web").cookie(cookie);
     }
 

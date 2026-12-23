@@ -1,7 +1,7 @@
 package com.rentora.rent;
 
 import com.rentora.common.money.Money;
-import com.rentora.inspection.WebLinks;
+import com.rentora.common.web.WebLinks;
 import com.rentora.ledger.Account;
 import com.rentora.ledger.Ledger;
 import com.rentora.tenancy.Tenancy;

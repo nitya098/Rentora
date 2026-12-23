@@ -12,11 +12,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.jayway.jsonpath.JsonPath;
 import com.rentora.support.IntegrationTest;
 import jakarta.servlet.http.Cookie;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
+import org.mockito.invocation.Invocation;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
 
 /** M9: administrators see counts and system state, and can suspend accounts; nobody else can tell the panel exists. */
 class AdminFlowIT extends IntegrationTest {
@@ -62,7 +69,7 @@ class AdminFlowIT extends IntegrationTest {
     @Test
     void suspensionEndsEverySessionAndBlocksLoginUntilRestored() throws Exception {
         TestUser admin = login(ADMIN_EMAIL);
-        String email = "suspend-" + java.util.UUID.randomUUID() + "@example.com";
+        String email = "suspend-" + UUID.randomUUID() + "@example.com";
         mvc.perform(post("/api/v1/auth/otp/request").contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"" + email + "\"}"))
                 .andExpect(status().isAccepted());
         MvcResult session = mvc.perform(post("/api/v1/auth/otp/verify").contentType(MediaType.APPLICATION_JSON)
@@ -102,17 +109,17 @@ class AdminFlowIT extends IntegrationTest {
                 .andExpect(jsonPath("$[1].detail").value(containsString("1 session(s) ended")))
                 .andExpect(jsonPath("$[*].target").value(hasItem(email)));
         // The log can't be edited, even directly in the database.
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.update("DELETE FROM admin_actions"))
+        Assertions.assertThatThrownBy(() -> jdbc.update("DELETE FROM admin_actions"))
                 .hasMessageContaining("append-only");
     }
 
-    private org.springframework.test.web.servlet.ResultActions suspend(TestUser admin, String id, String reason) throws Exception {
+    private ResultActions suspend(TestUser admin, String id, String reason) throws Exception {
         return mvc.perform(post("/api/v1/admin/users/" + id + "/suspend").header("Authorization", admin.bearer())
                 .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"" + reason + "\"}"));
     }
 
-    private java.util.List<org.mockito.invocation.Invocation> mockingDetails() {
-        return new java.util.ArrayList<>(org.mockito.Mockito.mockingDetails(loginCodeMailer).getInvocations());
+    private List<Invocation> mockingDetails() {
+        return new ArrayList<>(Mockito.mockingDetails(loginCodeMailer).getInvocations());
     }
 
 }

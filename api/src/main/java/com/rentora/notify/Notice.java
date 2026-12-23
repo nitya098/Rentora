@@ -1,39 +1,31 @@
 package com.rentora.notify;
 
+import com.rentora.common.web.WebLinks;
 import java.util.UUID;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 
 /**
  * One message to one person: an email (unless they turned this category off) and, if they have an account, an
  * in-app notification.
  *
- * @param link absolute web link the message points to, or null
+ * @param link absolute web link the message points to (from {@link WebLinks}), or null
  * @param inApp whether to also show it in the app (not for login codes)
  * @param sensitive the body holds a secret (a login code, an invite link): it is cleared once sent
  */
-public record Notice(String email, Category category, String subject, String body, String link, boolean inApp, boolean sensitive) {
+public record Notice(String email, Category category, String subject, String body, @Nullable String link, boolean inApp,
+        boolean sensitive) {
 
     private static final Pattern URL = Pattern.compile("https?://\\S+");
-    private static final Pattern TENANCY = Pattern.compile("/app/tenancies/([0-9a-f-]{36})");
 
-    /** A normal notification; the link is the last URL in the body. */
-    public static Notice of(String email, Category category, String subject, String body) {
-        String link = null;
-        Matcher m = URL.matcher(body);
-        while (m.find()) {
-            link = m.group();
-        }
+    /** A normal notification, shown in the app too, opening {@code link}. */
+    public static Notice of(String email, Category category, String subject, String body, @Nullable String link) {
         return new Notice(email, category, subject, body, link, true, false);
     }
 
     /** The tenancy the link points into, if any. */
-    UUID tenancyId() {
-        if (link == null) {
-            return null;
-        }
-        Matcher m = TENANCY.matcher(link);
-        return m.find() ? UUID.fromString(m.group(1)) : null;
+    @Nullable UUID tenancyId() {
+        return WebLinks.tenancyIdIn(link);
     }
 
     /** The first paragraph after the greeting, on one line: what the in-app list shows. */

@@ -3,6 +3,7 @@ package com.rentora.admin;
 import com.rentora.common.web.CurrentUser;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -19,9 +20,9 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 public class AdminGate implements WebMvcConfigurer {
 
     /** Lazy, so web-layer test slices (which load WebMvcConfigurers but not services) still start. */
-    private final org.springframework.beans.factory.ObjectProvider<AdminService> admin;
+    private final ObjectProvider<AdminService> admin;
 
-    public AdminGate(org.springframework.beans.factory.ObjectProvider<AdminService> admin) {
+    public AdminGate(ObjectProvider<AdminService> admin) {
         this.admin = admin;
     }
 

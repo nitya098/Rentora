@@ -1,5 +1,6 @@
 package com.rentora.agreement;
 
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -47,7 +48,7 @@ class AgreementStore {
                   char_count, text_sha256, created_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
                 .params(d.id(), d.tenancyId(), d.uploadedBy(), d.source(), d.fileName(), d.storageKey(), d.sizeBytes(), d.pageCount(),
-                        d.charCount(), d.textSha256(), java.sql.Timestamp.from(d.createdAt()))
+                        d.charCount(), d.textSha256(), Timestamp.from(d.createdAt()))
                 .update();
         for (Clause c : clauses) {
             jdbc.sql("INSERT INTO agreement_clauses (document_id, ordinal, label, page, text) VALUES (?, ?, ?, ?, ?)")
@@ -73,7 +74,7 @@ class AgreementStore {
                   prompt_tokens, completion_tokens, created_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
                 .params(id, documentId, requestedBy, e.analysis().engine(), e.analysis().model(), e.promptVersion(), result,
-                        e.latencyMillis(), e.promptTokens(), e.completionTokens(), java.sql.Timestamp.from(now))
+                        e.latencyMillis(), e.promptTokens(), e.completionTokens(), Timestamp.from(now))
                 .update();
     }
 
@@ -89,7 +90,7 @@ class AgreementStore {
 
     void insertQuestion(UUID id, UUID documentId, UUID askedBy, String question, String result, Instant now) {
         jdbc.sql("INSERT INTO agreement_questions (id, document_id, asked_by, question, result, created_at) VALUES (?, ?, ?, ?, ?, ?)")
-                .params(id, documentId, askedBy, question, result, java.sql.Timestamp.from(now))
+                .params(id, documentId, askedBy, question, result, Timestamp.from(now))
                 .update();
     }
 

@@ -3,6 +3,7 @@ package com.rentora.auth.token;
 import com.rentora.auth.AuthProperties;
 import com.rentora.common.security.Hashing;
 import com.rentora.common.web.ApiException;
+import com.rentora.user.SuspendedUsers;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
@@ -33,10 +34,10 @@ public class RefreshTokenService {
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
 
-    private final com.rentora.user.SuspendedUsers suspended;
+    private final SuspendedUsers suspended;
 
     public RefreshTokenService(RefreshTokenRepository tokens, AuthProperties properties, Clock clock,
-            com.rentora.user.SuspendedUsers suspended) {
+            SuspendedUsers suspended) {
         this.suspended = suspended;
         this.tokens = tokens;
         this.properties = properties;

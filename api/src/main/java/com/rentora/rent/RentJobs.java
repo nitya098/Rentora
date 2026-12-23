@@ -1,5 +1,6 @@
 package com.rentora.rent;
 
+import com.rentora.monitoring.RentoraMetrics;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
@@ -17,9 +18,9 @@ public class RentJobs {
     private final RentReminders reminders;
     private final PaymentReconciler reconciler;
 
-    private final com.rentora.monitoring.RentoraMetrics metrics;
+    private final RentoraMetrics metrics;
 
-    public RentJobs(RentReminders reminders, PaymentReconciler reconciler, com.rentora.monitoring.RentoraMetrics metrics) {
+    public RentJobs(RentReminders reminders, PaymentReconciler reconciler, RentoraMetrics metrics) {
         this.metrics = metrics;
         this.reminders = reminders;
         this.reconciler = reconciler;

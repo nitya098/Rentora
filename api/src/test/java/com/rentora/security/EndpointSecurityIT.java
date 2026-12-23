@@ -20,6 +20,8 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
@@ -122,17 +124,17 @@ public class EndpointSecurityIT extends IntegrationTest {
 
     @Test
     void responsesCarrySecurityHeaders() throws Exception {
-        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/meta"))
+        mvc.perform(MockMvcRequestBuilders.get("/api/v1/meta"))
                 .andExpect(status().isOk())
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                .andExpect(MockMvcResultMatchers.header()
                         .string("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; sandbox"))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("X-Content-Type-Options", "nosniff"))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("X-Frame-Options", "DENY"))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Referrer-Policy", "no-referrer"));
-        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("https://api.rentora.test/api/v1/meta"))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                .andExpect(MockMvcResultMatchers.header().string("X-Content-Type-Options", "nosniff"))
+                .andExpect(MockMvcResultMatchers.header().string("X-Frame-Options", "DENY"))
+                .andExpect(MockMvcResultMatchers.header().string("Referrer-Policy", "no-referrer"));
+        mvc.perform(MockMvcRequestBuilders.get("https://api.rentora.test/api/v1/meta"))
+                .andExpect(MockMvcResultMatchers.header()
                         .string("Strict-Transport-Security", "max-age=31536000 ; includeSubDomains"));
-        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/meta"))
+        mvc.perform(MockMvcRequestBuilders.get("/api/v1/meta"))
                 .andExpect(jsonPath("$.name").exists());
     }
 

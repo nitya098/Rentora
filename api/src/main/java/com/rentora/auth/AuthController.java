@@ -7,6 +7,7 @@ import com.rentora.auth.token.RefreshTokenService;
 import com.rentora.auth.token.RefreshTokenService.IssuedRefreshToken;
 import com.rentora.common.web.ApiException;
 import com.rentora.common.web.PublicEndpoint;
+import com.rentora.config.AdminProperties;
 import com.rentora.user.User;
 import com.rentora.user.UserRepository;
 import com.rentora.user.UserResponse;
@@ -49,7 +50,7 @@ public class AuthController {
     private final RefreshTokenService refreshTokens;
     private final UserRepository users;
     private final AuthProperties properties;
-    private final com.rentora.config.AdminProperties admin;
+    private final AdminProperties admin;
 
     public AuthController(
             OtpService otpService,
@@ -57,7 +58,7 @@ public class AuthController {
             RefreshTokenService refreshTokens,
             UserRepository users,
             AuthProperties properties,
-            com.rentora.config.AdminProperties admin) {
+            AdminProperties admin) {
         this.admin = admin;
         this.otpService = otpService;
         this.accessTokens = accessTokens;

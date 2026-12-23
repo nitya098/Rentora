@@ -11,6 +11,7 @@ import com.rentora.inspection.InspectionViews.ReviewRequest;
 import com.rentora.inspection.InspectionViews.StartRequest;
 import com.rentora.inspection.InspectionViews.UpdateItemRequest;
 import com.rentora.inspection.InspectionViews.VerificationView;
+import com.rentora.rent.RentController;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
@@ -149,7 +150,7 @@ public class InspectionController {
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.attachment().filename(report.filename()).build().toString())
                 .cacheControl(CacheControl.noStore())
-                .header(com.rentora.rent.RentController.DOCUMENT_CODE, report.code())
+                .header(RentController.DOCUMENT_CODE, report.code())
                 .body(report.bytes());
     }
 

@@ -1,5 +1,11 @@
 package com.rentora.report;
 
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.EncodeHintType;
+import com.google.zxing.WriterException;
+import com.google.zxing.common.BitMatrix;
+import com.google.zxing.qrcode.QRCodeWriter;
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
 import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -119,8 +125,8 @@ public final class PdfComposer implements AutoCloseable {
     }
 
     /** Label on the left, value on the right, one row each. */
-    public void keyValues(java.util.Map<String, String> rows) {
-        for (java.util.Map.Entry<String, String> row : rows.entrySet()) {
+    public void keyValues(Map<String, String> rows) {
+        for (Map.Entry<String, String> row : rows.entrySet()) {
             ensure(16);
             float top = y;
             write(row.getKey(), regular, 9, INK_SOFT, MARGIN, top - 9);
@@ -320,9 +326,9 @@ public final class PdfComposer implements AutoCloseable {
     /** Draws a QR code as vector squares, so it stays sharp when printed. */
     private void qrCode(String text, float x, float top, float size) {
         try {
-            com.google.zxing.common.BitMatrix matrix = new com.google.zxing.qrcode.QRCodeWriter().encode(text,
-                    com.google.zxing.BarcodeFormat.QR_CODE, 0, 0, java.util.Map.of(com.google.zxing.EncodeHintType.MARGIN, 0,
-                            com.google.zxing.EncodeHintType.ERROR_CORRECTION, com.google.zxing.qrcode.decoder.ErrorCorrectionLevel.M));
+            BitMatrix matrix = new QRCodeWriter().encode(text,
+                    BarcodeFormat.QR_CODE, 0, 0, Map.of(EncodeHintType.MARGIN, 0,
+                            EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M));
             float cell = size / matrix.getWidth();
             stream.setNonStrokingColor(INK);
             for (int row = 0; row < matrix.getHeight(); row++) {
@@ -333,7 +339,7 @@ public final class PdfComposer implements AutoCloseable {
                 }
             }
             stream.fill();
-        } catch (com.google.zxing.WriterException | IOException e) {
+        } catch (WriterException | IOException e) {
             throw new IllegalStateException("Couldn't draw the verification QR code", e);
         }
     }

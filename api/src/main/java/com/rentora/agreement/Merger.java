@@ -7,7 +7,9 @@ import java.util.EnumMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Combines a verified AI reading with the built-in reader's. Per term, a verified AI value wins; otherwise a
@@ -19,11 +21,11 @@ final class Merger {
     private Merger() {}
 
     private static boolean sameValue(Term a, Term b) {
-        return java.util.Objects.equals(a.amount(), b.amount()) && java.util.Objects.equals(a.date(), b.date());
+        return Objects.equals(a.amount(), b.amount()) && Objects.equals(a.date(), b.date());
     }
 
     private static String cite(Term t) {
-        return t.citations().stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(", "));
+        return t.citations().stream().map(String::valueOf).collect(Collectors.joining(", "));
     }
 
     static Analysis merge(Analysis ai, Analysis rules) {

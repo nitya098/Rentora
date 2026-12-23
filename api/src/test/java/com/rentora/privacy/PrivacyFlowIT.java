@@ -29,6 +29,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -83,12 +84,12 @@ class PrivacyFlowIT extends IntegrationTest {
         // The stored photo has no location, and its fingerprint is of what's stored.
         Map<String, Object> photo = jdbc.queryForMap("SELECT sha256, size_bytes FROM repair_photos WHERE ticket_id = ?::uuid", ticket);
         assertThat(((Number) photo.get("size_bytes")).longValue()).isLessThan(withGps.length);
-        notifier.notify(Notice.of(s.asha.email(), Category.RENT, "Rent reminder", "Hi Asha,\n\nRent is due."));
+        notifier.notify(Notice.of(s.asha.email(), Category.RENT, "Rent reminder", "Hi Asha,\n\nRent is due.", null));
 
         byte[] zip = mvc.perform(get("/api/v1/me/export").header("Authorization", s.asha.bearer()))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Type", "application/zip"))
-                .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.startsWith("attachment; filename=\"rentora-data-")))
+                .andExpect(header().string("Content-Disposition", Matchers.startsWith("attachment; filename=\"rentora-data-")))
                 .andExpect(header().string("Cache-Control", "no-store"))
                 .andReturn().getResponse().getContentAsByteArray();
         Map<String, byte[]> files = unzip(zip);
@@ -131,7 +132,7 @@ class PrivacyFlowIT extends IntegrationTest {
                 .andExpect(jsonPath("$.blocking[0].status").value("ACTIVE"));
         mvc.perform(post("/api/v1/me/delete/request").header("Authorization", s.asha.bearer()))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("Koramangala 1BHK")));
+                .andExpect(jsonPath("$.detail").value(Matchers.containsString("Koramangala 1BHK")));
         assertThat(deletionCode(s.asha.email())).isNull();
         // No code was issued, so none can be used.
         mvc.perform(post("/api/v1/me/delete").header("Authorization", s.asha.bearer()).contentType(MediaType.APPLICATION_JSON)
@@ -148,7 +149,7 @@ class PrivacyFlowIT extends IntegrationTest {
         jdbc.update("INSERT INTO tenancy_members (id, tenancy_id, user_id, role, joined_at) VALUES (?, ?::uuid, ?::uuid, 'LANDLORD', now())",
                 UUID.randomUUID(), ended, userId(ravi));
         jdbc.update("UPDATE tenancies SET status = 'ENDED' WHERE id = ?::uuid", ended);
-        notifier.notify(Notice.of(asha.email(), Category.RENT, "Rent reminder", "Hi Asha,\n\nRent is due."));
+        notifier.notify(Notice.of(asha.email(), Category.RENT, "Rent reminder", "Hi Asha,\n\nRent is due.", null));
         mvc.perform(post("/api/v1/me/terms").header("Authorization", asha.bearer()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"version\":\"" + Terms.CURRENT_VERSION + "\"}")).andExpect(status().isOk());
         UUID ashaId = userId(asha);
@@ -185,7 +186,7 @@ class PrivacyFlowIT extends IntegrationTest {
         assertThat(jdbc.queryForObject("SELECT status FROM tenancies WHERE id = ?::uuid", String.class, ended)).isEqualTo("ENDED");
         assertThat(count("SELECT count(*) FROM tenancy_members WHERE user_id = ?", ashaId)).isEqualTo(2);
         mvc.perform(get("/api/v1/tenancies/" + ended + "/activity").header("Authorization", ravi.bearer()))
-                .andExpect(jsonPath("$[*].summary").value(org.hamcrest.Matchers.hasItem(
+                .andExpect(jsonPath("$[*].summary").value(Matchers.hasItem(
                         "Asha Rao deleted their Rentora account. Their records in this tenancy are kept.")));
         // One email left for the address: the confirmation, whose body is wiped once sent.
         assertThat(jdbc.queryForList("SELECT subject FROM outbox_emails WHERE recipient = ? AND status = 'PENDING'", String.class, asha.email()))
@@ -239,7 +240,7 @@ class PrivacyFlowIT extends IntegrationTest {
         jdbc.update("""
                 INSERT INTO notifications (id, user_id, category, title, body, created_at)
                 VALUES (?, ?, 'RENT', 'Old', 'Old', ?)""", UUID.randomUUID(), ashaId, ts(now.minus(Duration.ofDays(400))));
-        notifier.notify(Notice.of(asha.email(), Category.RENT, "Fresh", "Hi Asha,\n\nFresh."));
+        notifier.notify(Notice.of(asha.email(), Category.RENT, "Fresh", "Hi Asha,\n\nFresh.", null));
         long sessionsBefore = count("SELECT count(*) FROM refresh_tokens WHERE user_id = ?", ashaId);
         long challengesBefore = count("SELECT count(*) FROM login_challenges WHERE email = ?", asha.email());
 

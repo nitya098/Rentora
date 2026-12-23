@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import com.rentora.config.RentoraProperties;
 import com.rentora.support.IntegrationTest;
 import java.sql.Timestamp;
 import java.time.Duration;
@@ -43,13 +44,13 @@ class NotificationFlowIT extends IntegrationTest {
     private TransactionTemplate tx;
 
     @Autowired
-    private com.rentora.config.RentoraProperties app;
+    private RentoraProperties app;
 
     @Test
     void noticesBecomeEmailsAndInAppNotificationsRespectingPreferences() throws Exception {
         TestUser asha = newUser("Asha Rao");
         String link = app.webUrl().replaceAll("/+$", "") + "/app/tenancies/" + UUID.randomUUID() + "/rent";
-        notifier.notify(Notice.of(asha.email(), Category.RENT, "Rent reminder for Koramangala", "Hi Asha,\n\nRent is due on the 5th.\n\n" + link));
+        notifier.notify(Notice.of(asha.email(), Category.RENT, "Rent reminder for Koramangala", "Hi Asha,\n\nRent is due on the 5th.\n\n" + link, link));
 
         mvc.perform(get("/api/v1/notifications/unread-count").header("Authorization", asha.bearer())).andExpect(jsonPath("$.unread").value(1));
         String id = JsonPath.read(json(mvc.perform(get("/api/v1/notifications").header("Authorization", asha.bearer()))
@@ -76,13 +77,13 @@ class NotificationFlowIT extends IntegrationTest {
         mvc.perform(put("/api/v1/me/notification-preferences").header("Authorization", asha.bearer()).contentType(MediaType.APPLICATION_JSON)
                 .content("[{\"category\":\"RENT\",\"email\":false}]"))
                 .andExpect(jsonPath("$[?(@.category=='RENT')].email").value(hasItem(false)));
-        notifier.notify(Notice.of(asha.email(), Category.RENT, "Second reminder", "Hi Asha,\n\nStill due."));
+        notifier.notify(Notice.of(asha.email(), Category.RENT, "Second reminder", "Hi Asha,\n\nStill due.", null));
         assertThat(outbox(asha.email(), "PENDING")).isEqualTo(1);
         mvc.perform(get("/api/v1/notifications/unread-count").header("Authorization", asha.bearer())).andExpect(jsonPath("$.unread").value(1));
         mvc.perform(post("/api/v1/notifications/read-all").header("Authorization", asha.bearer())).andExpect(jsonPath("$.unread").value(0));
 
         // People without an account (an invitee) get the email only.
-        notifier.notify(Notice.of("new.person." + UUID.randomUUID() + "@example.com", Category.RENT, "Hello", "Hi,\n\nWelcome."));
+        notifier.notify(Notice.of("new.person." + UUID.randomUUID() + "@example.com", Category.RENT, "Hello", "Hi,\n\nWelcome.", null));
     }
 
     @Test
@@ -91,7 +92,7 @@ class NotificationFlowIT extends IntegrationTest {
         String email = "outbox." + UUID.randomUUID() + "@example.com";
         // A change that rolls back takes its email with it.
         tx.executeWithoutResult(s -> {
-            notifier.notify(Notice.of(email, Category.RENT, "Never sent", "Hi,\n\nThis change was rolled back."));
+            notifier.notify(Notice.of(email, Category.RENT, "Never sent", "Hi,\n\nThis change was rolled back.", null));
             s.setRollbackOnly();
         });
         assertThat(outbox(email, null)).isZero();
@@ -119,7 +120,7 @@ class NotificationFlowIT extends IntegrationTest {
 
         // A message that keeps failing is given up on after the last attempt, and administrators see it.
         String doomed = "doomed." + UUID.randomUUID() + "@example.com";
-        notifier.notify(Notice.of(doomed, Category.REPAIRS, "Repair update", "Hi,\n\nUpdate."));
+        notifier.notify(Notice.of(doomed, Category.REPAIRS, "Repair update", "Hi,\n\nUpdate.", null));
         doThrow(new MailSendException("mailbox unavailable")).when(mailTransport).send(any(SimpleMailMessage.class));
         for (int i = 0; i < OutboxDispatcher.MAX_ATTEMPTS; i++) {
             jdbc.update("UPDATE outbox_emails SET next_attempt_at = ? WHERE recipient = ?", appTime(Duration.ZERO), doomed);
@@ -134,7 +135,7 @@ class NotificationFlowIT extends IntegrationTest {
     void claimedRowsAreSkippedByOtherDispatchers() {
         databaseClockAhead();
         String email = "claimed." + UUID.randomUUID() + "@example.com";
-        notifier.notify(Notice.of(email, Category.RENT, "Claimed elsewhere", "Hi,\n\nBody."));
+        notifier.notify(Notice.of(email, Category.RENT, "Claimed elsewhere", "Hi,\n\nBody.", null));
         // Another instance has it leased for two minutes.
         jdbc.update("UPDATE outbox_emails SET claimed_until = ? WHERE recipient = ?", appTime(Duration.ofMinutes(2)), email);
         doNothing().when(mailTransport).send(any(SimpleMailMessage.class));

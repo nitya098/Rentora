@@ -3,7 +3,7 @@ package com.rentora.repair;
 import com.rentora.audit.AuditLog;
 import com.rentora.common.money.Money;
 import com.rentora.common.web.ApiException;
-import com.rentora.inspection.WebLinks;
+import com.rentora.common.web.WebLinks;
 import com.rentora.property.Room;
 import com.rentora.repair.RepairViews.Actions;
 import com.rentora.repair.RepairViews.EventView;
@@ -24,6 +24,7 @@ import com.rentora.tenancy.TenancyStatus;
 import com.rentora.user.User;
 import com.rentora.user.UserRepository;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -252,7 +253,7 @@ public class RepairService {
             RepairTicket ticket = tickets.findById(id).orElseThrow();
             Tenancy tenancy = tenancies.findById(ticket.getTenancyId()).orElseThrow();
             ticket.markOverdueNotified(now);
-            long hours = (java.time.Duration.between(ticket.getRaisedAt(), now).toMinutes() + 30) / 60;
+            long hours = (Duration.between(ticket.getRaisedAt(), now).toMinutes() + 30) / 60;
             String ago = hours < 48 ? hours + " hours ago" : hours / 24 + " days ago";
             for (var member : tenancy.getMembers()) {
                 if (member.getRole() == TenancyRole.LANDLORD) {
@@ -268,7 +269,7 @@ public class RepairService {
 
     /** Tickets marked fixed a week ago with no reply from the tenants are closed. Returns how many. */
     @Transactional
-    public int autoClose(java.time.Duration after) {
+    public int autoClose(Duration after) {
         Instant now = clock.instant();
         int closed = 0;
         for (UUID id : tickets.findResolvedBefore(now.minus(after))) {

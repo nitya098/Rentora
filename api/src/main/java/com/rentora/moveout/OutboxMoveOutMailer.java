@@ -26,7 +26,7 @@ class OutboxMoveOutMailer implements MoveOutMailer {
                 together; Rentora compares every item with the signed move-in record.
 
                 %s
-                """.formatted(name, givenBy, propertyNickname, moveOutDate, link));
+                """.formatted(name, givenBy, propertyNickname, moveOutDate, link), link);
     }
 
     @Override
@@ -38,11 +38,11 @@ class OutboxMoveOutMailer implements MoveOutMailer {
                 charged as before.
 
                 %s
-                """.formatted(name, withdrawnBy, propertyNickname, link));
+                """.formatted(name, withdrawnBy, propertyNickname, link), link);
     }
 
     /** Written to the outbox in the caller's transaction; sent once it commits (ADR 0014). */
-    private void send(String to, String subject, String body) {
-        notifier.notify(Notice.of(to, Category.MOVE_OUT, subject, body));
+    private void send(String to, String subject, String body, String link) {
+        notifier.notify(Notice.of(to, Category.MOVE_OUT, subject, body, link));
     }
 }
