@@ -256,9 +256,12 @@ async function start() {
       RENTORA_STORAGE_ROOT: path.join(WORK, "photos"),
       MAIL_HOST: "127.0.0.1",
       MAIL_PORT: String(SMTP_PORT),
-      // The whole suite signs in more people from one address than production allows in 15 minutes.
+      // The whole suite signs in more people from one address than production allows in 15 minutes, and specs 08
+      // and 11 sign in the same administrator, so running the suite twice within 15 minutes would exceed the
+      // 3 codes per email that production allows.
       RENTORA_AUTH_OTP_REQUESTSPERIP: "1000",
       RENTORA_AUTH_OTP_VERIFICATIONSPERIP: "1000",
+      RENTORA_AUTH_OTP_REQUESTSPEREMAIL: "50",
       RENTORA_ADMIN_EMAILS: process.env.E2E_ADMIN_EMAIL ?? "admin@rentora.e2e",
       RENTORA_METRICS_TOKEN: "e2e-metrics-token-0123456789abcdef0123",
       RENTORA_DEMO_ENABLED: "true",
