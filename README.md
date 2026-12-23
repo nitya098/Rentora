@@ -86,6 +86,7 @@ In IntelliJ IDEA, set **Project Structure → Project → SDK** to 21; that also
 |---|---|
 | http://localhost:3000 | Web app |
 | http://localhost:8081/api/v1/meta | API name, version and environment |
+| http://localhost:8081/api/docs | API reference (Swagger UI); the OpenAPI description is at `/api/openapi.json` |
 | http://localhost:8081/actuator/health | API and database health |
 | http://localhost:8025 | Mailpit inbox (emails sent by the app) |
 | `localhost:5433` | Docker PostgreSQL (user, password and database: `rentora`) |
@@ -285,6 +286,36 @@ Reasoning: [ADR 0014](docs/adr/0014-outbox-notifications-verifiable-documents.md
 Public pages: `/privacy`, `/terms`. Reasoning: [ADR 0015](docs/adr/0015-privacy-and-account-lifecycle.md);
 DPDP mapping and retention table: [docs/privacy.md](docs/privacy.md).
 
+### API contract and accessibility (M12)
+
+- **OpenAPI from the code:** springdoc generates an OpenAPI 3.1 description, corrected so it says exactly what
+  the API sends:
+  - unique schema names;
+  - every response property required, `null` only where the record component is `@Nullable`;
+  - named enums;
+  - problem details as every operation's default response.
+
+  It is committed as [`contract/openapi.json`](contract/openapi.json), and the reference page is at `/api/docs`.
+- **Checked both ways:**
+  - `OpenApiContractIT` fails when the committed description differs from the code.
+  - Every integration-test response is validated against it (status, media type, required fields, nulls, extra
+    fields).
+  - The web app's types are generated from it (`web/src/lib/api/schema.ts`), and CI fails when they are stale.
+- **Accessibility:** browser test 11 runs axe-core (WCAG 2.2 A/AA) on every main page and interactive state, at
+  desktop and phone widths, and checks the skip link, focus visibility and the account menu from the keyboard.
+- **Code health:** shared browser-test helpers, `WebLinks` in `common.web`, explicit notification links, no
+  inline fully qualified class names.
+
+**Changing the API:** change the code, then regenerate and commit both files. CI tells you if you forgot one.
+
+```bash
+cd api && mvn verify -Dit.test=OpenApiContractIT -Drentora.openapi.update=true   # contract/openapi.json
+cd web && npm run api:types                                                      # src/lib/api/schema.ts
+```
+
+Reasoning: [ADR 0016](docs/adr/0016-api-contract.md) (contract), [ADR 0017](docs/adr/0017-accessibility.md)
+(accessibility).
+
 ### Design system
 
 The web app uses the **Calm Ledger** theme: warm ivory paper, deep navy ink, muted sage accents, Fraunces for display type and Inter for UI text (both self-hosted via Fontsource). Tokens live in `web/src/app/globals.css`; shared components in `web/src/components/ui`.
@@ -314,6 +345,7 @@ Local defaults need no setup. A deployed environment must set at least:
 | `RENTORA_AI_API_KEY`, `RENTORA_AI_MODEL` | Required with an AI provider, e.g. a Google AI Studio key and a Gemini Flash model |
 | `RENTORA_AI_BASE_URL`, `RENTORA_AI_PROVIDER_NAME` | Defaults to Gemini's OpenAI-compatible endpoint and "Google Gemini"; any `https` OpenAI-style API works |
 | `RENTORA_ADMIN_EMAILS` | Comma-separated emails that can open the admin panel |
+| `RENTORA_API_DOCS_ENABLED` | Serve the API reference (`/api/docs`) and description (`/api/openapi.json`); default `true` |
 | `RENTORA_METRICS_TOKEN` | 32+ random characters; enables `/actuator/prometheus` for a scraper with this bearer token |
 | `DATABASE_POOL_SIZE` | Database connections per API instance (default 10; stay within your plan's limit) |
 | `RENTORA_JOBS_ENABLED` | Daily rent, repair and retention jobs, and payment reconciliation (default `true`) |
@@ -328,7 +360,7 @@ The API **refuses to start** outside `local`, `test` and `docker` if the dev-onl
 cd api && mvn test      # unit and web-layer tests, no Docker needed
 cd api && mvn verify    # also integration tests against real Postgres and Redis (needs Docker)
                         # set RENTORA_TEST_S3_ENDPOINT to also test the S3 adapter against an emulator
-cd web && npm run lint && npm run typecheck && npm test && npm run build
+cd web && npm run api:check && npm run lint && npm run typecheck && npm test && npm run build
 ```
 
 Browser tests and the load test run against the built API and web app (needs Postgres, Redis, Chrome, Python with `aiosmtpd`):
@@ -336,7 +368,7 @@ Browser tests and the load test run against the built API and web app (needs Pos
 ```bash
 cd api && mvn -q package -DskipTests && cd ../web && npm run build && cd ..
 e2e/support/start-stack.sh            # email catcher, stand-in AI, API on :8081, web on :3000
-cd e2e && npm ci && npm test          # 10 specs, about 2½ minutes; screenshots in e2e/.run/screenshots
+cd e2e && npm ci && npm test          # 11 specs incl. accessibility, about 4 minutes; screenshots in e2e/.run/screenshots
 node ../load/run.mjs                  # staged load test; report in load/last-report.md
 ../e2e/support/stop-stack.sh
 ```
@@ -366,7 +398,7 @@ cd api; mvn verify
 | **M9** Production hardening | Endpoint-inventory security tests, metrics, admin panel and suspension, offline photo queue, e2e and load tests in CI | ✅ `v1.5` |
 | **M10** Notifications & trust | Transactional email outbox, in-app notifications and preferences, verifiable PDFs with QR codes and a public check page | ✅ `v1.6` |
 | **M11** Privacy & data rights | Data export, account deletion by anonymisation, recorded consent, privacy notice and terms, photo metadata stripping, retention job | ✅ `v1.7` |
-| **M12** API contract & quality | OpenAPI spec and generated web types checked in CI, automated accessibility checks, code clean-up | Planned `v1.8` |
+| **M12** API contract & quality | OpenAPI description generated from the code and checked against real responses, generated web types with a CI drift check, API reference page, axe accessibility audits and fixes, code clean-up | ✅ `v1.8` |
 | **M13** Launch | One-click demo mode, verified production deployment, installable web app, final write-up | Planned `v2.0` |
 
 ## Deploying
@@ -378,7 +410,8 @@ Rentora runs on free tiers: Vercel (web), Render (API), Neon (Postgres), Upstash
 ```
 api/                 Spring Boot backend
 web/                 Next.js frontend
-e2e/                 Browser tests (Puppeteer) with their test stack
+contract/            openapi.json: the API contract, generated from the code (ADR 0016)
+e2e/                 Browser tests (Puppeteer, axe-core) with their test stack
 load/                Load test
 docs/                Deployment, operations, performance, agreement-explainer evaluation
 docs/adr/            Architecture decision records

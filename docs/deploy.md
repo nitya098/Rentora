@@ -117,6 +117,10 @@ Explanations are limited to 10 per tenancy per day and questions to 30 per user 
       ZIP; upload a phone photo and check the stored copy has no location (e.g. `exiftool` shows no GPS). Delete a
       test account that has no active tenancy: the code arrives by email, the app signs out, and the other party sees
       "Deleted user".
+- [ ] API reference: `https://<web>/api/docs` shows the Rentora API through the proxy, with no console errors.
+      To keep it private, set `RENTORA_API_DOCS_ENABLED=false` on the API.
+- [ ] Accessibility, beyond the automated audit: tab through login, a tenancy and the inspection with the keyboard
+      only; zoom to 200%; try one flow with a screen reader (NVDA on Windows, VoiceOver on a phone).
 - [ ] With Razorpay test keys: as the tenant, pay online with a test card; the payment shows **Paid** with a receipt.
 
 ## Operating notes
