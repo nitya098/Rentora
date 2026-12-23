@@ -18,9 +18,25 @@ export function mails() {
   return fs.readFileSync(E2E.mailLog, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l));
 }
 
+/** How many login codes have reached this email so far (pass to nextCode). */
+export const codeCount = (email) => codeMails(email).length;
+
+const codeMails = (email) => mails().filter((m) => m.to.includes(email) && /login code/.test(m.body));
+
 export function lastCode(email) {
-  const mine = mails().filter((m) => m.to.includes(email) && /login code/.test(m.body));
-  return mine.at(-1).body.match(/login code is: (\d{6})/)[1];
+  return codeMails(email).at(-1).body.match(/login code is: (\d{6})/)[1];
+}
+
+/**
+ * Waits for a login code sent after `seen` codes had already arrived for this email, and returns it. Email goes
+ * out through the outbox after the request commits, so it can take a moment on a busy machine.
+ */
+export async function nextCode(email, seen, timeout = 10_000) {
+  for (const end = Date.now() + timeout; Date.now() < end; await sleep(100)) {
+    const all = codeMails(email);
+    if (all.length > seen) return all.at(-1).body.match(/login code is: (\d{6})/)[1];
+  }
+  throw new Error(`no new login code for ${email} within ${timeout} ms`);
 }
 
 /** Waits up to `timeout` ms for an email matching `match`, and returns the newest one. */
@@ -73,11 +89,12 @@ export async function allowDownloads(browser, context, dir) {
 export async function enterLoginCode(page, email) {
   await page.waitForSelector("#email", { timeout: 15000 });
   await page.type("#email", email);
+  const seen = codeMails(email).length;
   await clickText(page, "Email me a code");
   await page.waitForSelector('[aria-label="Digit 1 of 6"]');
-  await sleep(500);
+  const code = await nextCode(email, seen);
   await page.click('[aria-label="Digit 1 of 6"]');
-  await page.keyboard.type(lastCode(email), { delay: 40 });
+  await page.keyboard.type(code, { delay: 40 });
 }
 
 /** Signs up a new account through the UI: code, name, consent to the terms. */
@@ -124,9 +141,9 @@ export async function api(method, path, token, body) {
 
 /** Signs in through the API (the code still arrives by email, through the outbox) and returns the access token. */
 export async function apiLogin(email, name, { acceptTerms = true } = {}) {
+  const seen = codeMails(email).length;
   await post("/api/v1/auth/otp/request", { email });
-  await sleep(300);
-  const session = await (await post("/api/v1/auth/otp/verify", { email, code: lastCode(email) })).json();
+  const session = await (await post("/api/v1/auth/otp/verify", { email, code: await nextCode(email, seen) })).json();
   await fetch(`${API}/api/v1/me`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.accessToken}` },

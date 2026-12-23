@@ -6,8 +6,8 @@ import {
   api,
   apiLogin,
   clickText,
+  enterLoginCode,
   launch,
-  lastCode,
   sleep,
   textHas,
 } from "../support/helpers.mjs";
@@ -53,13 +53,7 @@ try {
   a.on("pageerror", (e) => errors.push(e.message));
   await a.setViewport({ width: 1366, height: 900 });
   await a.goto(`${BASE}/login`);
-  await a.waitForSelector("#email");
-  await a.type("#email", ashaEmail);
-  await clickText(a, "Email me a code");
-  await a.waitForSelector('[aria-label="Digit 1 of 6"]');
-  await sleep(800);
-  await a.click('[aria-label="Digit 1 of 6"]');
-  await a.keyboard.type(lastCode(ashaEmail), { delay: 40 });
+  await enterLoginCode(a, ashaEmail);
   await a.waitForFunction(() => location.pathname === "/app", { timeout: 15000 });
   await a.waitForSelector('button[aria-label="Notifications, 1 unread"]', { timeout: 15000 });
   await a.click('button[aria-label="Notifications, 1 unread"]');
@@ -76,8 +70,14 @@ try {
   await a.waitForSelector('button[role=switch][aria-labelledby="pref-RENT"][aria-checked="true"]');
   await a.click('button[role=switch][aria-labelledby="pref-RENT"]');
   await a.waitForSelector('button[role=switch][aria-labelledby="pref-RENT"][aria-checked="false"]');
-  const prefs = await api("GET", "/api/v1/me/notification-preferences", asha);
-  if (prefs.find((p) => p.category === "RENT").email !== false) throw new Error("preference not saved");
+  // The switch flips at once and saves in the background: wait for the save rather than racing it.
+  let saved = false;
+  for (let i = 0; i < 40 && !saved; i++) {
+    const prefs = await api("GET", "/api/v1/me/notification-preferences", asha);
+    saved = prefs.find((p) => p.category === "RENT").email === false;
+    if (!saved) await sleep(125);
+  }
+  if (!saved) throw new Error("preference not saved");
   if (!(await a.$('button[role=switch][aria-labelledby="pref-ACCOUNT"][disabled]'))) throw new Error("account emails should be locked on");
   await a.screenshot({ path: `${shots}/m10-preferences.png` });
 

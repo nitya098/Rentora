@@ -8,10 +8,11 @@ import {
   TERMS_VERSION,
   apiLogin,
   clickText,
+  codeCount,
   enterLoginCode,
   launch,
-  lastCode,
   mails,
+  nextCode,
   post,
   sleep,
   textHas,
@@ -52,9 +53,9 @@ try {
   await p.click('input[type="checkbox"]');
   await clickText(p, "Continue");
   await p.waitForFunction(() => location.pathname === "/app", { timeout: 15000 });
+  const seenNisha = codeCount(nisha);
   await post("/api/v1/auth/otp/request", { email: nisha });
-  await sleep(300);
-  const check = await (await post("/api/v1/auth/otp/verify", { email: nisha, code: lastCode(nisha) })).json();
+  const check = await (await post("/api/v1/auth/otp/verify", { email: nisha, code: await nextCode(nisha, seenNisha) })).json();
   const me = await (await fetch(`${E2E.apiUrl}/api/v1/me`, { headers: { Authorization: `Bearer ${check.accessToken}` } })).json();
   if (!me.termsAccepted || me.termsVersion !== TERMS_VERSION) throw new Error("consent not recorded: " + JSON.stringify(me));
   console.log("new account: consent recorded with version", me.termsVersion);

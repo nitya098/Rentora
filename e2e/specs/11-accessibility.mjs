@@ -8,9 +8,10 @@ import {
   BASE,
   api,
   apiLogin,
+  codeCount,
   launch,
-  lastCode,
   loginAny,
+  nextCode,
   sleep,
   textHas,
 } from "../support/helpers.mjs";
@@ -86,11 +87,12 @@ try {
     const newcomer = `nina.${label}.${run}@example.com`;
     await page.goto(`${BASE}/login`);
     await page.type("#email", newcomer);
+    const seen = codeCount(newcomer);
     await page.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.textContent.includes("Email me a code")).click());
     await page.waitForSelector('[aria-label="Digit 1 of 6"]');
     await check(page, `${label} login code`);
     await page.click('[aria-label="Digit 1 of 6"]');
-    await page.keyboard.type(lastCode(newcomer), { delay: 30 });
+    await page.keyboard.type(await nextCode(newcomer, seen), { delay: 30 });
     await page.waitForSelector("#displayName", { timeout: 15000 });
     await check(page, `${label} welcome`);
     // Logged in as the newcomer: sign out by starting a fresh context for Asha.
