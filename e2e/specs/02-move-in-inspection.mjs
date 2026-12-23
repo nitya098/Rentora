@@ -21,7 +21,17 @@ try {
   const ctxA = await browser.createBrowserContext();
   const a = await ctxA.newPage();
   a.on("pageerror", (e) => errors.push("asha: " + e.message));
-  a.on("console", (m) => { if (m.type() === "error") errors.push("asha console: " + m.text()); });
+  // Chrome logs every 4xx/5xx response as a console error without its URL, so check the responses themselves.
+  // Two are expected: the session check on the login page (401, nobody signed in yet) and completing with a
+  // damaged item that has no note (409, deliberately). Anything else fails the spec.
+  a.on("console", (m) => { if (m.type() === "error" && !m.text().startsWith("Failed to load resource")) errors.push("asha console: " + m.text()); });
+  a.on("response", (r) => {
+    if (r.status() < 400 || !r.url().includes("/api/")) return;
+    const call = `${r.status()} ${r.request().method()} ${new URL(r.url()).pathname}`;
+    const expected = /^401 POST \/api\/v1\/auth\/refresh$/.test(call) || /^409 POST \/api\/v1\/tenancies\/[^/]+\/inspections\/[^/]+\/complete$/.test(call);
+    if (expected) console.log("expected refusal:", call);
+    else errors.push("asha: unexpected " + call);
+  });
   await a.setViewport({ width: 1366, height: 900 });
   await a.goto(`${BASE}/login`);
   await login(a, asha, "Asha Rao");
@@ -111,6 +121,7 @@ try {
   await a.screenshot({ path: `${shots}/m3-mobile.png`, fullPage: false });
   const overflow = await a.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   console.log("mobile horizontal overflow px:", overflow);
+  if (errors.length) throw new Error("page errors: " + errors.join(" | "));
   console.log("E2E M3 OK", tenancyUrl);
 } catch (e) {
   console.error("E2E FAILED", e.message, e.stack.split("\n").slice(1,8).join(" ").replace(/file:[^)]*node_modules[^)]*/g, ""));

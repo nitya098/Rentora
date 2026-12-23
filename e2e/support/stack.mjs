@@ -181,14 +181,43 @@ async function stop({ quiet = false } = {}) {
 
 // ---- Starting ----
 
-function newestJar() {
-  const dir = path.join(ROOT, "api", "target");
-  const jars = fs.existsSync(dir)
-    ? fs.readdirSync(dir).filter((f) => /^rentora-api-.*\.jar$/.test(f) && !f.includes("plain"))
-    : [];
-  if (!jars.length) fail("No API jar. Build it first:  cd api; mvn -q package -DskipTests");
-  // The newest, in case an older version is still in target/.
-  return jars.map((f) => path.join(dir, f)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0];
+/** Newest modification time of any file under these paths (directories walked). */
+function newestSource(paths) {
+  let newest = 0;
+  const visit = (p) => {
+    let st;
+    try {
+      st = fs.statSync(p);
+    } catch {
+      return;
+    }
+    if (st.isDirectory()) for (const entry of fs.readdirSync(p)) visit(path.join(p, entry));
+    else newest = Math.max(newest, st.mtimeMs);
+  };
+  paths.forEach(visit);
+  return newest;
+}
+
+/** When a build was made: the newest of its marker files (any can carry a fixed, reproducible timestamp). */
+function builtAt(files) {
+  return Math.max(0, ...files.map((f) => (fs.existsSync(f) ? fs.statSync(f).mtimeMs : 0)));
+}
+
+/**
+ * The API jar for the version in api/pom.xml. Not "the newest jar": Spring Boot writes jars with a fixed,
+ * reproducible timestamp (1980-01-01), so an old rentora-api-0.1.0.jar and a new 2.0.0 one look the same age.
+ */
+function apiJar() {
+  const pom = fs.readFileSync(path.join(ROOT, "api", "pom.xml"), "utf8");
+  const version = /<artifactId>rentora-api<\/artifactId>\s*<version>([^<]+)<\/version>/.exec(pom)?.[1];
+  if (!version) fail("Couldn't read the API version from api/pom.xml.");
+  const target = path.join(ROOT, "api", "target");
+  const jar = path.join(target, `rentora-api-${version}.jar`);
+  if (!fs.existsSync(jar)) fail(`No API jar for version ${version}. Build it first:  cd api; mvn -q package -DskipTests`);
+  const built = builtAt([jar, `${jar}.original`, path.join(target, "maven-archiver", "pom.properties")]);
+  const changed = newestSource([path.join(ROOT, "api", "src", "main"), path.join(ROOT, "api", "pom.xml")]);
+  if (changed > built) fail(`The API jar is older than the API's source code (changed ${new Date(changed).toLocaleString()}). Rebuild it:  cd api; mvn -q package -DskipTests`);
+  return jar;
 }
 
 function java() {
@@ -234,11 +263,15 @@ async function start() {
   if (!(await portOpen(db.port, db.host))) fail(`PostgreSQL isn't answering on ${db.host}:${db.port}. Start it:  docker compose up -d`);
   if (!(await portOpen(redis.port, redis.host))) fail(`Redis isn't answering on ${redis.host}:${redis.port}. Start it:  docker compose up -d`);
 
-  const jar = newestJar();
+  const jar = apiJar();
   const javaBin = java();
   const nextBin = path.join(ROOT, "web", "node_modules", "next", "dist", "bin", "next");
   if (!fs.existsSync(nextBin)) fail("The web app's dependencies aren't installed:  cd web; npm ci");
-  if (!fs.existsSync(path.join(ROOT, "web", ".next", "BUILD_ID"))) fail("The web app isn't built:  cd web; npm run build");
+  const buildId = path.join(ROOT, "web", ".next", "BUILD_ID");
+  if (!fs.existsSync(buildId)) fail("The web app isn't built:  cd web; npm run build");
+  const web = (...p) => path.join(ROOT, "web", ...p);
+  const webChanged = newestSource([web("src"), web("public"), web("next.config.ts"), web("package-lock.json")]);
+  if (webChanged > builtAt([buildId])) fail("The web build is older than the web app's source code. Rebuild it:  cd web; npm run build");
 
   fs.mkdirSync(path.join(WORK, "logs"), { recursive: true });
   fs.mkdirSync(path.join(WORK, "photos"), { recursive: true });
