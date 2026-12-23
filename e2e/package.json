@@ -4,7 +4,11 @@
   "type": "module",
   "description": "Browser tests for Rentora: real API, real web app, headless Chrome.",
   "scripts": {
-    "test": "node run.mjs"
+    "test": "node run.mjs",
+    "stack:start": "node support/stack.mjs start",
+    "stack:stop": "node support/stack.mjs stop",
+    "stack:status": "node support/stack.mjs status",
+    "screenshots": "node screenshots.mjs"
   },
   "dependencies": {
     "puppeteer-core": "^26.3.0"

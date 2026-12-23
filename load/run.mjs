@@ -9,9 +9,11 @@
 // Env:     API_URL (default http://localhost:8081), MAIL_LOG (path of the e2e mail catcher's log, used to
 //          read login codes), STAGES (e.g. "10:30,25:30,50:30" = users:seconds), PAIRS (default 10)
 import fs from "node:fs";
+import { fileURLToPath } from "node:url";
 
 const API = process.env.API_URL ?? "http://localhost:8081";
-const MAIL_LOG = process.env.MAIL_LOG ?? new URL("../e2e/.run/mail.log", import.meta.url).pathname;
+// fileURLToPath, not URL.pathname: on Windows the latter is "/D:/…", which isn't a path.
+const MAIL_LOG = process.env.MAIL_LOG ?? fileURLToPath(new URL("../e2e/.run/mail.log", import.meta.url));
 const STAGES = (process.env.STAGES ?? "10:30,25:30,50:30").split(",").map((s) => s.split(":").map(Number));
 const PAIRS = Number(process.env.PAIRS ?? 10);
 const run = Date.now();
@@ -138,6 +140,6 @@ for (const [users, seconds] of STAGES) {
   output += section;
   await sleep(2000);
 }
-const outFile = process.env.LOAD_REPORT ?? new URL("./last-report.md", import.meta.url).pathname;
+const outFile = process.env.LOAD_REPORT ?? fileURLToPath(new URL("./last-report.md", import.meta.url));
 fs.writeFileSync(outFile, output);
 console.log(`Report written to ${outFile}`);
