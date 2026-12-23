@@ -1,4 +1,4 @@
-// Settings shared by every spec. Override with environment variables (see README.md).
+// Settings shared by every spec. Override with environment variables (see docs/development.md, "Tests").
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

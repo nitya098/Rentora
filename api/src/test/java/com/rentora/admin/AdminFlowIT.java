@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.assertj.core.api.Assertions;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.mockito.invocation.Invocation;
@@ -55,6 +56,8 @@ class AdminFlowIT extends IntegrationTest {
                 .andExpect(jsonPath("$.database.up").value(true))
                 .andExpect(jsonPath("$.redis.up").value(true))
                 .andExpect(jsonPath("$.schemaVersion").value(latestMigration()))
+                // The build's version, as /api/v1/meta reports it (it was once a hard-coded fallback).
+                .andExpect(jsonPath("$.version").value(Matchers.matchesPattern("\\d+\\.\\d+\\.\\d+")))
                 .andExpect(jsonPath("$.metricsEnabled").value(true))
                 .andExpect(jsonPath("$.ai").value("Built-in reader only"))
                 .andExpect(jsonPath("$.outbox.dead").isNumber());

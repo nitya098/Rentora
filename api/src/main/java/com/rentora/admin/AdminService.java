@@ -33,7 +33,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.info.BuildProperties;
 import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpStatus;
@@ -68,7 +70,7 @@ public class AdminService {
     public AdminService(AdminProperties admin, UserRepository users, JdbcClient jdbc, StringRedisTemplate redis,
             RefreshTokenService refreshTokens, SuspendedUsers suspended, RentoraProperties app, StorageProperties storage,
             PaymentProperties payments, AiProperties ai, Clock clock, @Value("${rentora.jobs.enabled:true}") boolean jobsEnabled,
-            @Value("${info.app.version:0.1.0}") String version) {
+            ObjectProvider<BuildProperties> build) {
         this.admin = admin;
         this.users = users;
         this.jdbc = jdbc;
@@ -81,7 +83,9 @@ public class AdminService {
         this.ai = ai;
         this.clock = clock;
         this.jobsEnabled = jobsEnabled;
-        this.version = version;
+        // The same build version as /api/v1/meta ("dev" when run from an IDE without build info).
+        BuildProperties info = build.getIfAvailable();
+        this.version = info != null ? info.getVersion() : "dev";
     }
 
     /** The signed-in user if they're an administrator; otherwise 404, so the admin API's existence isn't revealed. */

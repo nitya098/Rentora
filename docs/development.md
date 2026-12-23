@@ -96,6 +96,11 @@ node ../load/run.mjs                  # staged load test; report in load/last-re
 ../e2e/support/stop-stack.sh
 ```
 
+The browser tests read `E2E_BASE_URL` (default `http://localhost:3000`), `E2E_API_URL` (`http://localhost:8081`) and
+`CHROME_PATH` (`/usr/bin/google-chrome`), so they can also run against a deployed copy behind the web proxy:
+`E2E_BASE_URL=https://… E2E_API_URL=https://… node run.mjs 12 13`. The other specs sign in with codes from the local
+email catcher, and the demo spec's "no email sent" check is only meaningful against it, so they need the local stack.
+
 No Docker? Point the integration tests at running Postgres and Redis instead (use a throwaway database):
 
 ```powershell
