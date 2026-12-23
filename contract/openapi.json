@@ -8459,38 +8459,53 @@
     }
   },
   "servers" : [ {
-    "description" : "Generated server url",
-    "url" : "http://localhost"
+    "description" : "This server",
+    "url" : "/"
   } ],
   "tags" : [ {
+    "description" : "Administrators: counts, system state, suspending accounts (no access to tenancies)",
     "name" : "admin"
   }, {
+    "description" : "The rental agreement: upload, explanation with cited clauses, questions",
     "name" : "agreement"
   }, {
+    "description" : "Sign-in with an emailed one-time code; sessions",
     "name" : "auth"
   }, {
+    "description" : "Move-in and move-out inspections: items, photos, review, sign-off, reports",
     "name" : "inspection"
   }, {
+    "description" : "Inviting the other party to a tenancy",
     "name" : "invite"
   }, {
+    "description" : "Build information",
     "name" : "meta"
   }, {
+    "description" : "Notice to vacate and the move-out overview",
     "name" : "moveout"
   }, {
+    "description" : "In-app notifications and email preferences",
     "name" : "notify"
   }, {
+    "description" : "Your data: download it, or delete your account",
     "name" : "privacy"
   }, {
+    "description" : "Rent: charges, payments, receipts, the ledger, online checkout",
     "name" : "rent"
   }, {
+    "description" : "Repair requests and their history",
     "name" : "repair"
   }, {
+    "description" : "The deposit settlement: claims, responses, refund, statement",
     "name" : "settlement"
   }, {
+    "description" : "Tenancies: property, terms, members, rooms, activity",
     "name" : "tenancy"
   }, {
+    "description" : "Your profile and consent to the terms",
     "name" : "user"
   }, {
+    "description" : "Checking that a Rentora PDF is genuine (public)",
     "name" : "verify"
   } ]
 }

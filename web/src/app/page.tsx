@@ -4,6 +4,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Logo } from "@/components/ui/logo";
 import { HeaderAction } from "./header-action";
 import { MAIN_ID } from "@/components/ui/skip-link";
+import { API_URL } from "@/lib/api";
 
 const FEATURES = [
   {
@@ -78,6 +79,8 @@ export default function LandingPage() {
             <Link href="/privacy" className="hover:text-ink">Privacy</Link>
             <Link href="/terms" className="hover:text-ink">Terms</Link>
             <Link href="/verify" className="hover:text-ink">Verify a document</Link>
+            {/* Served by the API (same origin behind the web app's /api proxy). */}
+            <a href={`${API_URL}/api/docs`} className="hover:text-ink">API reference</a>
           </nav>
         </div>
       </footer>

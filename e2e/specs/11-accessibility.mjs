@@ -146,6 +146,23 @@ try {
     await ctxA.close();
   }
 
+  // ---- The API reference page (Swagger UI, served by the API under its own CSP) ----
+  {
+    const ctxDocs = await browser.createBrowserContext();
+    const docs = await ctxDocs.newPage();
+    const blocked = [];
+    docs.on("console", (m) => { if (/Content Security Policy|Refused to/i.test(m.text())) blocked.push(m.text()); });
+    docs.on("pageerror", (e) => errors.push("api docs: " + e.message));
+    await docs.setViewport({ width: 1366, height: 900 });
+    await docs.goto(`${E2E.apiUrl}/api/docs`, { waitUntil: "networkidle0" });
+    await textHas(docs, "Rentora API");
+    await textHas(docs, "tenancy");
+    await docs.screenshot({ path: `${shots}/m12-api-docs.png` });
+    if (blocked.length) throw new Error("API docs page blocked by its CSP: " + blocked.join(" | "));
+    console.log("API reference page renders under its CSP");
+    await ctxDocs.close();
+  }
+
   // ---- The terms gate, for an account that hasn't accepted the current terms ----
   const omarEmail = `omar.${run}@example.com`;
   await apiLogin(omarEmail, "Omar Sheikh", { acceptTerms: false });

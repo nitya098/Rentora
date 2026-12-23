@@ -16,6 +16,7 @@ import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
+import io.swagger.v3.oas.models.servers.Server;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.tags.Tag;
 import java.beans.Introspector;
@@ -60,6 +61,8 @@ public class OpenApiConfig {
                                 `Authorization: Bearer <token>`. Endpoints without a lock need no token. Errors are \
                                 RFC 9457 problem details. Amounts are integers in paise (1 rupee = 100 paise).""")
                         .license(new License().name("All rights reserved")))
+                // Relative: the same description works on localhost, behind the web app's proxy and in production.
+                .servers(List.of(new Server().url("/").description("This server")))
                 .components(new Components().addSecuritySchemes(BEARER, new SecurityScheme()
                         .type(SecurityScheme.Type.HTTP)
                         .scheme("bearer")
@@ -148,13 +151,36 @@ public class OpenApiConfig {
         }));
     }
 
+    /** What each module's endpoints are for, shown as section headings on the reference page. */
+    static final Map<String, String> TAGS = Map.ofEntries(
+            Map.entry("admin", "Administrators: counts, system state, suspending accounts (no access to tenancies)"),
+            Map.entry("agreement", "The rental agreement: upload, explanation with cited clauses, questions"),
+            Map.entry("auth", "Sign-in with an emailed one-time code; sessions"),
+            Map.entry("inspection", "Move-in and move-out inspections: items, photos, review, sign-off, reports"),
+            Map.entry("invite", "Inviting the other party to a tenancy"),
+            Map.entry("meta", "Build information"),
+            Map.entry("moveout", "Notice to vacate and the move-out overview"),
+            Map.entry("notify", "In-app notifications and email preferences"),
+            Map.entry("privacy", "Your data: download it, or delete your account"),
+            Map.entry("rent", "Rent: charges, payments, receipts, the ledger, online checkout"),
+            Map.entry("repair", "Repair requests and their history"),
+            Map.entry("settlement", "The deposit settlement: claims, responses, refund, statement"),
+            Map.entry("tenancy", "Tenancies: property, terms, members, rooms, activity"),
+            Map.entry("user", "Your profile and consent to the terms"),
+            Map.entry("verify", "Checking that a Rentora PDF is genuine (public)"));
+
     private static void sortTags(OpenAPI openApi) {
         TreeSet<String> names = new TreeSet<>();
         for (PathItem item : openApi.getPaths().values()) {
             item.readOperations().forEach(o -> names.addAll(o.getTags()));
         }
         List<Tag> tags = new ArrayList<>();
-        names.forEach(n -> tags.add(new Tag().name(n)));
+        for (String name : names) {
+            if (!TAGS.containsKey(name)) {
+                throw new IllegalStateException("Describe the API module \"" + name + "\" in OpenApiConfig.TAGS");
+            }
+            tags.add(new Tag().name(name).description(TAGS.get(name)));
+        }
         openApi.setTags(tags);
     }
 }
