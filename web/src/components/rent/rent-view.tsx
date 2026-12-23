@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrollRegion } from "@/components/ui/scroll-region";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Alert, Badge } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -600,7 +601,7 @@ function StatementCard({ rent }: { rent: RentOverview }) {
   return (
     <Card>
       <CardHeader title="Statement" description="Every charge and payment in date order, with the running balance." />
-      <div className="overflow-x-auto">
+      <ScrollRegion label="Statement">
         <table className="w-full min-w-[34rem] text-sm">
           <thead>
             <tr className="border-b border-line bg-parchment/60 text-left text-xs tracking-wide text-ink-faint uppercase">
@@ -624,7 +625,7 @@ function StatementCard({ rent }: { rent: RentOverview }) {
           </tbody>
         </table>
         {rent.statement.length === 0 && <p className="px-6 py-5 text-ink-faint">Nothing yet.</p>}
-      </div>
+      </ScrollRegion>
     </Card>
   );
 }

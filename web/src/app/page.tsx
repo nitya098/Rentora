@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/alert";
 import { ButtonLink } from "@/components/ui/button";
 import { Logo } from "@/components/ui/logo";
 import { HeaderAction } from "./header-action";
+import { MAIN_ID } from "@/components/ui/skip-link";
 
 const FEATURES = [
   {
@@ -27,7 +28,7 @@ export default function LandingPage() {
         <HeaderAction />
       </header>
 
-      <main className="flex-1">
+      <main id={MAIN_ID} tabIndex={-1} className="flex-1">
         <section className="mx-auto grid w-full max-w-6xl items-center gap-14 px-5 pt-10 pb-20 sm:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:pt-20">
           <div>
             <Badge tone="success">For tenants and landlords in India</Badge>

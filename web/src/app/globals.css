@@ -19,7 +19,7 @@
   /* Ink (deep navy) */
   --color-ink: #16233a; /* headings, body */
   --color-ink-soft: #4b5568; /* supporting text */
-  --color-ink-faint: #6f7787; /* captions, placeholders (4.5:1 on ivory) */
+  --color-ink-faint: #5b6373; /* captions, placeholders: 4.8:1 or more on every surface and tint */
 
   /* Sage accent */
   --color-sage-50: #eef3ec;
@@ -74,6 +74,11 @@ h3,
 :focus-visible {
   outline: 2px solid var(--color-sage-600);
   outline-offset: 2px;
+}
+
+/* <main> only takes focus from the skip link; the page itself moving is the cue, not a ring around it. */
+main:focus {
+  outline: none;
 }
 
 /* Text fields draw their own focus ring (border + soft halo), so skip the outline there. */

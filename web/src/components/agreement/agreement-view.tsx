@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrollRegion } from "@/components/ui/scroll-region";
 import { useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { Alert, Badge } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -386,7 +387,7 @@ function Explanation({ base, agreement, analysis, onChange, cite }: {
       {agreement.comparison.length > 0 && (
         <Card>
           <CardHeader title="Agreement and Rentora side by side" description="What the agreement says next to what you both confirmed here." />
-          <div className="overflow-x-auto">
+          <ScrollRegion label="The agreement compared with Rentora">
             <table className="w-full text-sm">
               <caption className="sr-only">The agreement compared with Rentora</caption>
               <thead className="bg-parchment text-left text-ink-soft">
@@ -418,7 +419,7 @@ function Explanation({ base, agreement, analysis, onChange, cite }: {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
         </Card>
       )}
 

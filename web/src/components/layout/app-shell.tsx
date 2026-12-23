@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { Logo } from "@/components/ui/logo";
 import { useAuth } from "@/lib/auth/auth-context";
 import { cn } from "@/lib/cn";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { TermsGate } from "@/components/legal/terms-gate";
+import { MAIN_ID } from "@/components/ui/skip-link";
 
 const NAV = [{ href: "/app", label: "Home", exact: true }];
 
@@ -44,66 +45,108 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:px-8 sm:py-12">
+      <main id={MAIN_ID} tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:px-8 sm:py-12">
         {user && !user.termsAccepted ? <TermsGate /> : children}
       </main>
     </div>
   );
 }
 
+/**
+ * The account menu, following the ARIA menu button pattern: opening it focuses the first item, arrow keys,
+ * Home and End move between items, Escape closes it and returns focus to the button, Tab closes it.
+ */
 function AccountMenu() {
   const { user, signOut } = useAuth();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const menuId = useId();
+
+  const items = () => [...(ref.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
 
   useEffect(() => {
     if (!open) return;
-    const close = (e: MouseEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) setOpen(false);
+    items()[0]?.focus();
+    const onPointer = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
     };
-    document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", close);
-    return () => {
-      document.removeEventListener("mousedown", close);
-      document.removeEventListener("keydown", close);
-    };
+    document.addEventListener("mousedown", onPointer);
+    return () => document.removeEventListener("mousedown", onPointer);
   }, [open]);
+
+  function close(returnFocus: boolean) {
+    setOpen(false);
+    if (returnFocus) trigger.current?.focus();
+  }
+
+  function onMenuKey(e: ReactKeyboardEvent) {
+    const all = items();
+    const at = all.indexOf(document.activeElement as HTMLElement);
+    const move = (i: number) => {
+      e.preventDefault();
+      all[(i + all.length) % all.length]?.focus();
+    };
+    if (e.key === "ArrowDown") move(at + 1);
+    else if (e.key === "ArrowUp") move(at - 1);
+    else if (e.key === "Home") move(0);
+    else if (e.key === "End") move(all.length - 1);
+    else if (e.key === "Escape") {
+      e.preventDefault();
+      close(true);
+    } else if (e.key === "Tab") close(false);
+  }
 
   const name = user?.displayName || user?.email || "";
   return (
     <div className="relative" ref={ref}>
       <button
+        ref={trigger}
         type="button"
         onClick={() => setOpen((o) => !o)}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown" && !open) {
+            e.preventDefault();
+            setOpen(true);
+          }
+        }}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="flex items-center gap-2.5 rounded-full py-1 pr-3 pl-1 text-sm text-ink hover:bg-parchment"
+        aria-controls={open ? menuId : undefined}
+        className="flex min-h-10 items-center gap-2.5 rounded-full py-1 pr-3 pl-1 text-sm text-ink hover:bg-parchment"
       >
         <Avatar name={name} />
-        <span className="hidden max-w-40 truncate sm:inline">{user?.displayName || user?.email}</span>
+        {/* Named "Asha Rao, account menu": the visible name first (WCAG 2.5.3), and on phones, where only
+            the initials show, the same name for screen readers. */}
+        <span className="sr-only max-w-40 truncate sm:not-sr-only">{name}</span>
+        <span className="sr-only">, account menu</span>
       </button>
       {open && (
         <div
+          id={menuId}
           role="menu"
-          className="absolute right-0 mt-2 w-60 overflow-hidden rounded-xl border border-line bg-paper py-1 shadow-[0_12px_32px_rgb(22_35_58/0.12)]"
+          aria-label="Account"
+          onKeyDown={onMenuKey}
+          className="absolute right-0 z-40 mt-2 w-60 overflow-hidden rounded-xl border border-line bg-paper py-1 shadow-[0_12px_32px_rgb(22_35_58/0.12)]"
         >
-          <div className="border-b border-line px-4 py-3">
+          <div className="border-b border-line px-4 py-3" role="none">
             <p className="truncate text-sm font-medium text-ink">{user?.displayName || "Your account"}</p>
             <p className="truncate text-xs text-ink-faint">{user?.email}</p>
           </div>
-          <Link role="menuitem" href="/app/profile" onClick={() => setOpen(false)} className="block px-4 py-2.5 text-sm text-ink hover:bg-parchment">
+          <Link role="menuitem" tabIndex={-1} href="/app/profile" onClick={() => setOpen(false)} className="block px-4 py-2.5 text-sm text-ink hover:bg-parchment focus:bg-parchment">
             Profile
           </Link>
           {user?.admin && (
-            <Link role="menuitem" href="/app/admin" onClick={() => setOpen(false)} className="block px-4 py-2.5 text-sm text-ink hover:bg-parchment">
+            <Link role="menuitem" tabIndex={-1} href="/app/admin" onClick={() => setOpen(false)} className="block px-4 py-2.5 text-sm text-ink hover:bg-parchment focus:bg-parchment">
               Admin
             </Link>
           )}
           <button
             role="menuitem"
+            tabIndex={-1}
             type="button"
-            className="block w-full px-4 py-2.5 text-left text-sm text-ink hover:bg-parchment"
+            className="block w-full px-4 py-2.5 text-left text-sm text-ink hover:bg-parchment focus:bg-parchment"
             onClick={async () => {
               setOpen(false);
               await signOut().catch(() => undefined);

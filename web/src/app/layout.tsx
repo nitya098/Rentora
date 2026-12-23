@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/fraunces";
 import "./globals.css";
+import { SkipLink } from "@/components/ui/skip-link";
 import { AuthProvider } from "@/lib/auth/auth-context";
 
 export const metadata: Metadata = {
@@ -21,6 +22,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className="h-full antialiased">
       <body className="flex min-h-full flex-col">
+        <SkipLink />
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>

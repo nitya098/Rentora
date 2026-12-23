@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Spinner } from "@/components/ui/spinner";
 import { useAuth } from "@/lib/auth/auth-context";
 import { cn } from "@/lib/cn";
@@ -19,6 +19,8 @@ export function NotificationBell() {
   const [items, setItems] = useState<AppNotification[] | null>(null);
   const [error, setError] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
 
   const refreshCount = useCallback(async () => {
     try {
@@ -48,7 +50,12 @@ export function NotificationBell() {
     const close = (e: MouseEvent) => {
       if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
     };
-    const escape = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    // Escape closes the panel and puts focus back on the bell.
+    const escape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      trigger.current?.focus();
+    };
     document.addEventListener("mousedown", close);
     document.addEventListener("keydown", escape);
     return () => {
@@ -95,10 +102,11 @@ export function NotificationBell() {
   return (
     <div ref={box} className="relative">
       <button
+        ref={trigger}
         type="button"
         onClick={() => void toggle()}
         aria-expanded={open}
-        aria-haspopup="true"
+        aria-controls={open ? panelId : undefined}
         aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
         className="relative flex size-9 items-center justify-center rounded-full text-ink-soft hover:bg-parchment hover:text-ink"
       >
@@ -113,11 +121,16 @@ export function NotificationBell() {
         )}
       </button>
       {open && (
-        <div className="absolute right-0 z-30 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-line bg-paper shadow-lg">
+        <div
+          id={panelId}
+          role="region"
+          aria-label="Latest notifications"
+          className="absolute right-0 z-30 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-line bg-paper shadow-lg"
+        >
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <p className="font-medium text-ink">Notifications</p>
             {unread > 0 && (
-              <button type="button" className="text-sm text-sage-800 hover:underline" onClick={() => void readAll()}>
+              <button type="button" className="text-sm text-sage-700 hover:underline" onClick={() => void readAll()}>
                 Mark all read
               </button>
             )}
@@ -134,7 +147,12 @@ export function NotificationBell() {
                 <li key={n.id}>
                   <button type="button" onClick={() => void openItem(n)} className={cn("block w-full px-4 py-3 text-left hover:bg-parchment", !n.read && "bg-sage-50/60")}>
                     <span className="flex items-start gap-2">
-                      {!n.read && <span aria-label="Unread" className="mt-1.5 size-2 shrink-0 rounded-full bg-sage-600" />}
+                      {!n.read && (
+                        <>
+                          <span aria-hidden="true" className="mt-1.5 size-2 shrink-0 rounded-full bg-sage-600" />
+                          <span className="sr-only">Unread: </span>
+                        </>
+                      )}
                       <span className="min-w-0">
                         <span className="block text-sm font-medium text-ink">{n.title}</span>
                         <span className="mt-0.5 line-clamp-2 block text-sm text-ink-soft">{n.body}</span>
@@ -146,7 +164,7 @@ export function NotificationBell() {
               ))}
             </ul>
           )}
-          <Link href="/app/notifications" onClick={() => setOpen(false)} className="block border-t border-line px-4 py-2.5 text-center text-sm text-sage-800 hover:bg-parchment">
+          <Link href="/app/notifications" onClick={() => setOpen(false)} className="block border-t border-line px-4 py-2.5 text-center text-sm text-sage-700 hover:bg-parchment">
             See all notifications
           </Link>
         </div>

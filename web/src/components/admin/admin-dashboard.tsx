@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrollRegion } from "@/components/ui/scroll-region";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { PageHeader } from "@/components/layout/app-shell";
 import { Alert, Badge } from "@/components/ui/alert";
@@ -276,7 +277,7 @@ function Users({ onChange }: { onChange: () => void }) {
         {error && <Alert tone="danger">{error}</Alert>}
         {users.error && <Alert tone="danger">{users.error}</Alert>}
         {data && (
-          <div className="overflow-x-auto">
+          <ScrollRegion label="Accounts">
             <table className="w-full text-sm">
               <caption className="sr-only">Accounts</caption>
               <thead className="bg-parchment text-left text-ink-soft">
@@ -339,7 +340,7 @@ function Users({ onChange }: { onChange: () => void }) {
                 <Button size="sm" variant="secondary" disabled={(page + 1) * data.size >= data.total} onClick={() => setPage((p) => p + 1)}>Next</Button>
               </div>
             </div>
-          </div>
+          </ScrollRegion>
         )}
       </CardBody>
     </Card>

@@ -11,13 +11,16 @@ import { PageSpinner } from "@/components/ui/spinner";
 import { errorMessage, request } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { displayCode, normalizeCode, sha256Hex, type VerifiedDocument } from "@/lib/verify";
+import { MAIN_ID } from "@/components/ui/skip-link";
 
 function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="flex flex-1 flex-col px-6 py-8 sm:px-12">
-      <Logo />
-      <main className="mx-auto w-full max-w-xl flex-1 py-12">{children}</main>
-      <p className="text-center text-xs text-ink-faint">Rentora keeps a fingerprint of every report, receipt and statement it issues.</p>
+      <header>
+        <Logo />
+      </header>
+      <main id={MAIN_ID} tabIndex={-1} className="mx-auto w-full max-w-xl flex-1 py-12">{children}</main>
+      <footer className="text-center text-xs text-ink-faint">Rentora keeps a fingerprint of every report, receipt and statement it issues.</footer>
     </div>
   );
 }

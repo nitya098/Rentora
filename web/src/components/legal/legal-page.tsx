@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/ui/logo";
 import { TERMS_EFFECTIVE, TERMS_VERSION } from "@/lib/legal";
+import { MAIN_ID } from "@/components/ui/skip-link";
 
 /** Shared frame for the terms and privacy notice: readable measure, version and date up front. */
 export function LegalPage({ eyebrow, title, intro, children }: { eyebrow: string; title: string; intro: ReactNode; children: ReactNode }) {
@@ -16,7 +17,7 @@ export function LegalPage({ eyebrow, title, intro, children }: { eyebrow: string
           </nav>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-3xl px-5 py-12 sm:px-8">
+      <main id={MAIN_ID} tabIndex={-1} className="mx-auto w-full max-w-3xl px-5 py-12 sm:px-8">
         <p className="text-sm font-medium tracking-wide text-sage-700 uppercase">{eyebrow}</p>
         <h1 className="mt-2 text-[34px] leading-tight text-ink sm:text-[40px]">{title}</h1>
         <p className="mt-3 text-sm text-ink-faint">
