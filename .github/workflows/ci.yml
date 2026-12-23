@@ -28,7 +28,7 @@ jobs:
           cache: maven
           cache-dependency-path: api/pom.xml
       # S3 emulator for S3PhotoStorageTest (the S3/Cloudflare R2 photo storage adapter).
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - run: |
