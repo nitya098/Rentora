@@ -64,7 +64,7 @@ public class PhotoService {
 
     @Transactional
     public PhotoView upload(UUID tenancyId, UUID inspectionId, UUID itemId, UUID userId, MultipartFile file) {
-        Inspection inspection = inspections.load(tenancyId, inspectionId, userId);
+        Inspection inspection = inspections.loadForUpdate(tenancyId, inspectionId, userId);
         // During review, the other side can add photos to back up a dispute; otherwise only while recording.
         PhotoPurpose purpose = inspection.isReviewer(userId) ? PhotoPurpose.DISPUTE : PhotoPurpose.RECORD;
         if (purpose == PhotoPurpose.RECORD) {
@@ -93,7 +93,7 @@ public class PhotoService {
      */
     @Transactional
     public void delete(UUID tenancyId, UUID inspectionId, UUID itemId, UUID photoId, UUID userId) {
-        Inspection inspection = inspections.load(tenancyId, inspectionId, userId);
+        Inspection inspection = inspections.loadForUpdate(tenancyId, inspectionId, userId);
         InspectionItem item = InspectionService.item(inspection, itemId);
         InspectionPhoto photo = item.findPhoto(photoId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Photo not found", "We couldn't find that photo."));

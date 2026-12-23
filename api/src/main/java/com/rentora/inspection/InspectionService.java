@@ -136,7 +136,7 @@ public class InspectionService {
 
     @Transactional
     public ItemView updateItem(UUID tenancyId, UUID inspectionId, UUID itemId, UUID userId, UpdateItemRequest request) {
-        Inspection inspection = load(tenancyId, inspectionId, userId);
+        Inspection inspection = loadForUpdate(tenancyId, inspectionId, userId);
         inspection.requireInProgress();
         InspectionItem item = item(inspection, itemId);
         String note = request.note() == null || request.note().isBlank() ? null : request.note().strip();
@@ -148,7 +148,7 @@ public class InspectionService {
 
     @Transactional
     public InspectionDetail addItem(UUID tenancyId, UUID inspectionId, UUID userId, AddItemRequest request) {
-        Inspection inspection = load(tenancyId, inspectionId, userId);
+        Inspection inspection = loadForUpdate(tenancyId, inspectionId, userId);
         inspection.requireInProgress();
         if (inspection.getItems().size() >= MAX_ITEMS) {
             throw new ApiException(HttpStatus.CONFLICT, "Too many items", "This inspection can't take more items.");
@@ -173,7 +173,7 @@ public class InspectionService {
     @Transactional
     public InspectionDetail complete(UUID tenancyId, UUID inspectionId, UUID userId) {
         Tenancy tenancy = access.requireMember(tenancyId, userId);
-        Inspection inspection = load(tenancyId, inspectionId, userId);
+        Inspection inspection = loadForUpdate(tenancyId, inspectionId, userId);
         TenancyRole role = tenancy.member(userId).orElseThrow().getRole();
         inspection.complete(userId, role, clock.instant(), properties.reviewPeriod());
         long problems = inspection.getItems().stream()
@@ -200,7 +200,7 @@ public class InspectionService {
 
     @Transactional
     public InspectionDetail reopen(UUID tenancyId, UUID inspectionId, UUID userId) {
-        Inspection inspection = load(tenancyId, inspectionId, userId);
+        Inspection inspection = loadForUpdate(tenancyId, inspectionId, userId);
         inspection.reopen(clock.instant());
         audit.record(tenancyId, userId, "INSPECTION_REOPENED",
                 "%s reopened the %s inspection for changes; any reviews and signatures were cleared"
@@ -210,8 +210,17 @@ public class InspectionService {
 
     Inspection load(UUID tenancyId, UUID inspectionId, UUID userId) {
         access.requireMember(tenancyId, userId);
-        return inspections.findByIdAndTenancyId(inspectionId, tenancyId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Inspection not found", "We couldn't find that inspection."));
+        return inspections.findByIdAndTenancyId(inspectionId, tenancyId).orElseThrow(InspectionService::notFound);
+    }
+
+    /** Like {@link #load}, for a change: holds the inspection's row lock until the transaction ends. */
+    Inspection loadForUpdate(UUID tenancyId, UUID inspectionId, UUID userId) {
+        access.requireMember(tenancyId, userId);
+        return inspections.findForUpdateByIdAndTenancyId(inspectionId, tenancyId).orElseThrow(InspectionService::notFound);
+    }
+
+    private static ApiException notFound() {
+        return new ApiException(HttpStatus.NOT_FOUND, "Inspection not found", "We couldn't find that inspection.");
     }
 
     static InspectionItem item(Inspection inspection, UUID itemId) {

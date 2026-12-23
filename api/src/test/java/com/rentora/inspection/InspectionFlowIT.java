@@ -14,7 +14,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.jayway.jsonpath.JsonPath;
 import com.rentora.storage.PhotoUploads;
 import com.rentora.support.IntegrationTest;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
@@ -201,6 +206,41 @@ class InspectionFlowIT extends IntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"roomName\":\"Garage\",\"name\":\"Car\",\"category\":\"OTHER\"}"))
                 .andExpect(status().isNotFound());
+    }
+
+    /**
+     * A phone uploads queued photos in the background while the person keeps recording conditions. Changes to
+     * one inspection used to race on its version and fail with "Someone else changed this" (seen in the browser
+     * tests as "Mark all as good" silently doing nothing). They now queue up and all succeed.
+     */
+    @Test
+    void photosUploadingWhileConditionsAreRecordedDontConflict() throws Exception {
+        TestUser asha = newUser("Asha Rao");
+        String tenancy = createTenancy(asha);
+        String inspection = startAndGetId(asha, tenancy);
+        List<String> items = itemIds(asha, tenancy, inspection);
+        int rounds = 12;
+        ExecutorService pool = Executors.newFixedThreadPool(4);
+        try {
+            List<Future<Integer>> results = new ArrayList<>();
+            for (int i = 0; i < rounds; i++) {
+                String item = items.get(i % items.size());
+                byte[] jpeg = TestImages.jpeg(40 + i, 30);
+                String name = "IMG_" + i + ".jpg";
+                results.add(pool.submit(() -> upload(asha, tenancy, inspection, items.get(0), jpeg, name).andReturn().getResponse().getStatus()));
+                results.add(pool.submit(() -> record(asha, tenancy, inspection, item, "GOOD", null).andReturn().getResponse().getStatus()));
+                results.add(pool.submit(() -> record(asha, tenancy, inspection, items.get(1), "WORN", "Scuffed").andReturn().getResponse().getStatus()));
+            }
+            List<Integer> statuses = new ArrayList<>();
+            for (Future<Integer> f : results) {
+                statuses.add(f.get(60, TimeUnit.SECONDS));
+            }
+            assertThat(statuses).allMatch(code -> code == 200 || code == 201);
+        } finally {
+            pool.shutdownNow();
+        }
+        mvc.perform(get(base(tenancy) + "/" + inspection).header("Authorization", asha.bearer()))
+                .andExpect(jsonPath("$.summary.photoCount").value(rounds));
     }
 
     @Test

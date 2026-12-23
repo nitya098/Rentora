@@ -68,7 +68,7 @@ public class SignoffService {
 
     @Transactional
     public InspectionDetail review(UUID tenancyId, UUID inspectionId, UUID itemId, UUID userId, ReviewRequest request) {
-        Inspection inspection = inspections.load(tenancyId, inspectionId, userId);
+        Inspection inspection = inspections.loadForUpdate(tenancyId, inspectionId, userId);
         inspection.requireReviewer(userId);
         String comment = request.comment() == null || request.comment().isBlank() ? null : request.comment().strip();
         if (request.decision() == ReviewDecision.DISPUTED && comment == null) {
@@ -80,7 +80,7 @@ public class SignoffService {
 
     @Transactional
     public InspectionDetail acceptRemaining(UUID tenancyId, UUID inspectionId, UUID userId) {
-        Inspection inspection = inspections.load(tenancyId, inspectionId, userId);
+        Inspection inspection = inspections.loadForUpdate(tenancyId, inspectionId, userId);
         inspection.requireReviewer(userId);
         Instant now = clock.instant();
         inspection.getItems().stream()
@@ -92,7 +92,7 @@ public class SignoffService {
     @Transactional
     public InspectionDetail sign(UUID tenancyId, UUID inspectionId, UUID userId) {
         Tenancy tenancy = access.requireMember(tenancyId, userId);
-        Inspection inspection = inspections.load(tenancyId, inspectionId, userId);
+        Inspection inspection = inspections.loadForUpdate(tenancyId, inspectionId, userId);
         TenancyRole role = tenancy.member(userId).orElseThrow().getRole();
         Instant now = clock.instant();
         inspection.sign(userId, role, now);
@@ -113,7 +113,7 @@ public class SignoffService {
     @Transactional
     public InspectionDetail finalizeReview(UUID tenancyId, UUID inspectionId, UUID userId) {
         Tenancy tenancy = access.requireMember(tenancyId, userId);
-        Inspection inspection = inspections.load(tenancyId, inspectionId, userId);
+        Inspection inspection = inspections.loadForUpdate(tenancyId, inspectionId, userId);
         inspection.requireInReview();
         Instant now = clock.instant();
         boolean everyoneSigned = inspection.everyoneSigned(memberRoles(tenancy).keySet());
@@ -131,7 +131,7 @@ public class SignoffService {
 
     @Transactional
     public InspectionDetail amend(UUID tenancyId, UUID inspectionId, UUID userId, UUID itemId, String text) {
-        Inspection inspection = inspections.load(tenancyId, inspectionId, userId);
+        Inspection inspection = inspections.loadForUpdate(tenancyId, inspectionId, userId);
         if (inspection.getStatus() != InspectionStatus.LOCKED) {
             throw new ApiException(HttpStatus.CONFLICT, "Not locked",
                     "Amendments are for locked inspections. Before that, change the record itself.");
