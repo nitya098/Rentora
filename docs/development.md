@@ -151,8 +151,9 @@ While the stack is up you can also run `node ../load/run.mjs` (the staged load t
 
 Screenshots of each spec, failures included, are in `e2e/.run/screenshots`; the processes' logs in `e2e/.run/logs`.
 
-**How the stack is managed.** `e2e/support/stack.mjs` refuses to start if any of its ports is taken or the database
-or Redis isn't answering, and says what to do. It records the processes it starts in `e2e/.run/stack.json`. `stop`
+**How the stack is managed.** `e2e/support/stack.mjs` refuses to start if any of its ports is taken, the database
+or Redis isn't answering, or the API jar (`rentora-api-<version in api/pom.xml>.jar`) or web build is older than its
+source code, and says what to do. It records the processes it starts in `e2e/.run/stack.json`. `stop`
 ends each of those process trees (`taskkill /T` on Windows, the process group elsewhere), and only those: it checks
 each one's command line first, so a reused process ID is never killed, and it reports any port still held by
 another program instead of killing it. If a process exits while starting, the stack is stopped and the end of its
@@ -173,7 +174,8 @@ only meaningful against it, so they need the local stack.
 | `The test stack is already running` | `npm run stack:stop`, then start again |
 | `Chrome not found` | Set `CHROME_PATH`, e.g. `$env:CHROME_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"` |
 | `Java … needs Java 21` | Set `JAVA_HOME` to a JDK 21 for this terminal (see above); the script prefers `JAVA_HOME` over `PATH` |
-| A spec fails | Its screenshot is in `e2e/.run/screenshots/fail-*.png`; the API log is `e2e/.run/logs/api.log` |
+| `The API jar is older than the API's source code` (or the web build) | You pulled or edited code since building: rebuild as the message says. Testing an old build gives misleading failures |
+| A spec fails | Its screenshot is in `e2e/.run/screenshots/fail-*.png`; the API log is `e2e/.run/logs/api.log`, whose first lines name the jar and version that ran |
 
 ## Design system
 
