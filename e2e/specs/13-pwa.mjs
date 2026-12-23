@@ -1,7 +1,7 @@
 // M13: Rentora installs as a PWA. The manifest and icons are valid, the service worker registers, a page that can't
 // load offline shows the offline page, and after using the app nothing from the API or any page is in the cache.
 import { E2E } from "../env.mjs";
-import { BASE, clickText, launch, textHas } from "../support/helpers.mjs";
+import { BASE, clickText, launch, loadPhotos, textHas } from "../support/helpers.mjs";
 
 const shots = E2E.shots;
 const browser = await launch();
@@ -52,10 +52,7 @@ try {
   }
   await p.goto(`${tenancyUrl}/inspection`);
   await clickText(p, "Living room", "summary");
-  // Photos load lazily: bring the first into view.
-  await p.waitForFunction(() => [...document.images].some((i) => i.src.includes("/photos/")), { timeout: 15000 });
-  await p.evaluate(() => [...document.images].find((i) => i.src.includes("/photos/")).scrollIntoView());
-  await p.waitForFunction(() => [...document.images].some((i) => i.complete && i.naturalWidth > 0 && i.src.includes("/photos/")), { timeout: 15000 });
+  await loadPhotos(p);
   const cached = await p.evaluate(async () => {
     const out = [];
     for (const name of await caches.keys()) for (const req of await (await caches.open(name)).keys()) out.push(new URL(req.url).pathname);

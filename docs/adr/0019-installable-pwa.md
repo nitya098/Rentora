@@ -34,9 +34,16 @@ drawn from the logo's geometry by `web/scripts/make-icons.py`, so they stay cons
 
 On install it caches `/offline` and the scripts, styles and fonts that page references, read from its HTML, so it
 renders properly offline. The offline page explains that records live on the server, that an inspection already
-open keeps saving photos on the device, and reloads itself when the connection returns. Old caches are deleted
+open keeps saving photos on the device, and reloads itself shortly after the connection returns (the `online`
+event can fire a moment before requests get through). Old caches are deleted
 when a new worker activates. `sw.js` is served `no-store`, so a new version is picked up on the next visit, and the
 CSP allows workers and the manifest only from the same origin.
+
+**A network failure is not a sign-out.** Opening the app restores the session from the refresh cookie. Before,
+any failure of that call counted as "signed out" and sent the user to the login page, whose own navigation then
+failed offline and left a spinner. Now only a refused cookie (401/403) means signed out; if the API doesn't answer,
+signed-in pages say **Can't reach Rentora**, with **Try again**, and retry by themselves when the browser reports
+the connection is back. Found by e2e spec 13, which flips the network off and on.
 
 ## Consequences
 

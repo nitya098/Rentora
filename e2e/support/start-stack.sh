@@ -20,7 +20,7 @@ start() { # name, command...
 start smtp python3 "$E2E/support/smtp.py"
 start fake-ai python3 "$E2E/support/fake_ai.py"
 
-JAR=$(ls "$ROOT"/api/target/rentora-api-*.jar | grep -v plain | head -1)
+JAR=$(ls -t "$ROOT"/api/target/rentora-api-*.jar | grep -v plain | head -1)  # the newest, if an older version is still there
 (
   export RENTORA_COOKIE_SECURE=false RENTORA_STORAGE_ROOT="$WORK/photos" MAIL_HOST=127.0.0.1 MAIL_PORT=1025
   # The whole suite logs in more people from one IP than production allows in 15 minutes.

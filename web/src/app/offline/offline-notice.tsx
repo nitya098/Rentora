@@ -4,11 +4,19 @@ import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 
 export function OfflineNotice() {
-  // Come back by themselves as soon as the connection does.
+  // Come back by themselves when the connection does, after a moment for it to settle ("online" can fire
+  // before requests get through).
   useEffect(() => {
-    const back = () => window.location.reload();
+    let timer: number | undefined;
+    const back = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => window.location.reload(), 1500);
+    };
     window.addEventListener("online", back);
-    return () => window.removeEventListener("online", back);
+    return () => {
+      window.removeEventListener("online", back);
+      window.clearTimeout(timer);
+    };
   }, []);
 
   return (

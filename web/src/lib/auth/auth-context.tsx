@@ -4,7 +4,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { SessionClient } from "./session-client";
 import type { Session, User } from "./types";
 
-type AuthStatus = "loading" | "authenticated" | "anonymous";
+/** "unreachable": the session couldn't be checked because the API didn't answer (offline, or the server is down). */
+type AuthStatus = "loading" | "authenticated" | "anonymous" | "unreachable";
 
 type AuthContextValue = {
   status: AuthStatus;
@@ -18,6 +19,8 @@ type AuthContextValue = {
   api: SessionClient["fetch"];
   /** Authenticated file download, saved by the browser. */
   download: (path: string, fallbackName: string) => Promise<void>;
+  /** Checks the session again after it was unreachable. */
+  retry: () => void;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -34,10 +37,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }),
   );
 
-  // On first load, try to restore the session from the refresh cookie.
+  // On first load, try to restore the session from the refresh cookie. The client resolves a refused cookie to
+  // "anonymous"; any other failure means the API didn't answer, which is not the same as being signed out.
   useEffect(() => {
-    client.refresh().catch(() => setStatus("anonymous"));
+    client.refresh().catch(() => setStatus("unreachable"));
   }, [client]);
+
+  const restore = useCallback(() => {
+    setStatus("loading");
+    client.refresh().catch(() => setStatus("unreachable"));
+  }, [client]);
+
+  // Try again by itself when the connection comes back.
+  useEffect(() => {
+    if (status !== "unreachable") return;
+    window.addEventListener("online", restore);
+    return () => window.removeEventListener("online", restore);
+  }, [status, restore]);
 
   const signIn = useCallback((session: Session) => client.setSession(session), [client]);
   const signOut = useCallback(() => client.logout(), [client]);
@@ -58,8 +74,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo<AuthContextValue>(
-    () => ({ status, user, signIn, signOut, updateUser: setUser, api, download }),
-    [status, user, signIn, signOut, api, download],
+    () => ({ status, user, signIn, signOut, updateUser: setUser, api, download, retry: restore }),
+    [status, user, signIn, signOut, api, download, restore],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -7,6 +7,7 @@ import {
   BASE,
   clickText,
   launch,
+  loadPhotos,
   mails,
   textHas,
 } from "../support/helpers.mjs";
@@ -44,7 +45,7 @@ try {
   await p.goto(`${tenancyUrl}/inspection`);
   await textHas(p, "record locked");
   await clickText(p, "Living room", "summary");
-  await p.waitForFunction(() => [...document.images].some((i) => i.complete && i.naturalWidth > 0 && i.src.includes("/photos/")), { timeout: 15000 });
+  await loadPhotos(p);
   await p.goto(`${tenancyUrl}/rent`);
   await textHas(p, "Awaiting landlord");
   await textHas(p, "Balanced");

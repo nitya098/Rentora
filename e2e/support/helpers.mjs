@@ -65,6 +65,19 @@ export async function clickText(page, text, selector = "button, a") {
     text, selector);
 }
 
+/**
+ * Photos in the app load lazily, and headless Chrome doesn't always run the visibility checks that trigger that.
+ * Waits for the page's photo elements, loads them now, and resolves once one has decoded.
+ */
+export async function loadPhotos(page, timeout = 15000) {
+  await page.waitForFunction(() => [...document.images].some((i) => i.src.includes("/photos/")), { timeout });
+  await page.evaluate(async () => {
+    const photos = [...document.images].filter((i) => i.src.includes("/photos/"));
+    for (const img of photos) img.loading = "eager";
+    await Promise.any(photos.map((img) => img.decode()));
+  });
+}
+
 export const textHas = (page, text, timeout = 15000) =>
   page.waitForFunction((x) => document.body.innerText.includes(x), { timeout }, text);
 

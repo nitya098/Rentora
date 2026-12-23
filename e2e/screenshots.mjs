@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { BASE, clickText, launch, textHas } from "./support/helpers.mjs";
+import { BASE, clickText, launch, loadPhotos, textHas } from "./support/helpers.mjs";
 
 const out = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "docs", "screenshots");
 fs.mkdirSync(out, { recursive: true });
@@ -16,15 +16,6 @@ async function shot(page, name) {
   console.log("saved", name);
 }
 
-async function waitForPhotos(page) {
-  await page.waitForFunction(() => [...document.images].filter((i) => i.src.includes("/photos/")).length > 0, { timeout: 15000 });
-  await page.evaluate(async () => {
-    for (const img of [...document.images].filter((i) => i.src.includes("/photos/"))) {
-      img.loading = "eager";
-      await img.decode().catch(() => undefined);
-    }
-  });
-}
 
 try {
   const ctx = await browser.createBrowserContext();
@@ -45,7 +36,7 @@ try {
   await p.goto(`${tenancy}/inspection`);
   await textHas(p, "record locked");
   await clickText(p, "Living room", "summary");
-  await waitForPhotos(p);
+  await loadPhotos(p);
   await p.evaluate(() => {
     const room = [...document.querySelectorAll("summary")].find((s) => s.textContent.includes("Living room"));
     window.scrollTo(0, room.getBoundingClientRect().top + window.scrollY - 24);
@@ -66,7 +57,7 @@ try {
   await textHas(p, "Kitchen sink is leaking");
   await clickText(p, "Kitchen sink is leaking");
   await textHas(p, "Acknowledged");
-  await waitForPhotos(p);
+  await loadPhotos(p);
   await shot(p, "repair-ticket");
 
   // Phone: the landlord's view of the move-in record.
