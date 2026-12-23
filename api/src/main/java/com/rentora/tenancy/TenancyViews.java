@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /** Response bodies. Entities are never serialised directly. */
 public final class TenancyViews {
@@ -17,8 +18,8 @@ public final class TenancyViews {
             UUID id,
             String nickname,
             String addressLine1,
-            String addressLine2,
-            String locality,
+            @Nullable String addressLine2,
+            @Nullable String locality,
             String city,
             String state,
             String pincode,
@@ -29,23 +30,23 @@ public final class TenancyViews {
             long securityDepositPaise,
             int rentDueDay,
             LocalDate startDate,
-            LocalDate endDate,
+            @Nullable LocalDate endDate,
             int noticePeriodDays) {}
 
     public record MemberView(
             UUID userId,
             String displayName,
-            String email,
+            @Nullable String email,
             TenancyRole role,
             boolean confirmedCurrentVersion,
-            Instant confirmedAt,
+            @Nullable Instant confirmedAt,
             boolean isMe) {}
 
     public record ItemView(UUID id, String name, ItemCategory category, int quantity) {}
 
     public record RoomView(UUID id, String name, RoomType roomType, List<ItemView> items) {}
 
-    public record InviteView(UUID id, TenancyRole role, String email, Instant createdAt, Instant expiresAt) {}
+    public record InviteView(UUID id, TenancyRole role, @Nullable String email, Instant createdAt, Instant expiresAt) {}
 
     public record TenancySummary(
             UUID id,
@@ -71,12 +72,12 @@ public final class TenancyViews {
             List<InviteView> pendingInvites,
             List<RoomView> rooms,
             Instant createdAt,
-            Instant activatedAt) {}
+            @Nullable Instant activatedAt) {}
 
     public record ActivityView(UUID id, String action, String summary, String actorName, Instant createdAt) {}
 
     /** Returned once when an invite is created: the only time the raw token is visible. */
-    public record CreatedInvite(UUID id, TenancyRole role, String email, String token, Instant expiresAt, boolean emailed) {}
+    public record CreatedInvite(UUID id, TenancyRole role, @Nullable String email, String token, Instant expiresAt, boolean emailed) {}
 
     /** What someone holding an invite link may see before accepting. */
     public record InvitePreview(

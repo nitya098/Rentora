@@ -8,15 +8,16 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 public final class AgreementViews {
 
     private AgreementViews() {}
 
     public record AgreementView(
-            DocumentView document,
+            @Nullable DocumentView document,
             List<ClauseView> clauses,
-            AnalysisView analysis,
+            @Nullable AnalysisView analysis,
             List<Comparison> comparison,
             List<QuestionView> questions,
             AiInfo ai,
@@ -27,30 +28,30 @@ public final class AgreementViews {
 
     public record ClauseView(int number, String label, int page, String text) {}
 
-    public record AnalysisView(UUID id, String engine, String model, Instant createdAt, String requestedBy, List<Point> summary,
+    public record AnalysisView(UUID id, String engine, @Nullable String model, Instant createdAt, String requestedBy, List<Point> summary,
             List<TermView> terms, List<WatchOut> watchOuts, List<String> notes, int verifiedCount, int itemCount) {}
 
-    public record TermView(TermKey key, String label, TermKey.Unit unit, Long amount, LocalDate date, String value, String summary,
-            String evidence, List<Integer> citations, boolean verified) {}
+    public record TermView(TermKey key, String label, TermKey.Unit unit, @Nullable Long amount, @Nullable LocalDate date, @Nullable String value, String summary,
+            @Nullable String evidence, List<Integer> citations, boolean verified) {}
 
     /**
      * How a term in the agreement compares with what both parties recorded in Rentora.
      *
      * @param status {@code MATCH}, {@code DIFFERS}, or {@code NOT_IN_RENTORA}
      */
-    public record Comparison(TermKey key, String label, String agreement, String rentora, String status, List<Integer> citations,
+    public record Comparison(TermKey key, String label, @Nullable String agreement, String rentora, String status, List<Integer> citations,
             boolean verified) {}
 
-    public record QuestionView(UUID id, String question, Instant askedAt, boolean answered, String answer, String evidence,
+    public record QuestionView(UUID id, String question, Instant askedAt, boolean answered, String answer, @Nullable String evidence,
             List<Integer> citations, boolean verified, List<Integer> relevant, String engine) {}
 
     /** @param providerName who the text goes to when explained, or null when only the built-in reader is used */
-    public record AiInfo(boolean enabled, String providerName) {}
+    public record AiInfo(boolean enabled, @Nullable String providerName) {}
 
     public record Actions(boolean upload, boolean delete, boolean analyze, boolean ask) {}
 
     public record TextRequest(
-            @Size(max = 200) String title,
+            @Size(max = 200) @Nullable String title,
             @NotBlank @Size(min = 200, max = PdfText.MAX_CHARS, message = "Paste between 200 and 150,000 characters") String text) {}
 
     public record QuestionRequest(@NotBlank @Size(min = 3, max = 500) String question) {}

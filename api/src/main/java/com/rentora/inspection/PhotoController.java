@@ -1,5 +1,9 @@
 package com.rentora.inspection;
 
+import com.rentora.common.web.PublicEndpoint;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import java.time.Duration;
 import java.util.UUID;
 import org.springframework.core.io.InputStreamResource;
@@ -23,7 +27,12 @@ public class PhotoController {
         this.photos = photos;
     }
 
+    @PublicEndpoint("the expiring HMAC signature in the link")
     @GetMapping("/api/v1/photos/{photoId}")
+    @ApiResponse(responseCode = "200", description = "The photo as stored", content = {
+            @Content(mediaType = "image/jpeg", schema = @Schema(type = "string", format = "binary")),
+            @Content(mediaType = "image/png", schema = @Schema(type = "string", format = "binary")),
+            @Content(mediaType = "image/webp", schema = @Schema(type = "string", format = "binary"))})
     public ResponseEntity<InputStreamResource> photo(
             @PathVariable UUID photoId, @RequestParam long expires, @RequestParam String signature) {
         PhotoService.StoredPhoto photo = photos.open(photoId, expires, signature);

@@ -29,10 +29,11 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Primary;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.MockMvcBuilderCustomizer;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.MediaType;
@@ -54,7 +55,7 @@ public abstract class IntegrationTest {
     protected static final String ADMIN_EMAIL = "admin@rentora.test";
     protected static final String METRICS_TOKEN = "test-metrics-token-0123456789abcdef-0123";
 
-    /** Replaces the application clock with one tests can move forward. */
+    /** Replaces the application clock with one tests can move forward; checks every response against the contract. */
     @TestConfiguration(proxyBeanMethods = false)
     static class ClockOverride {
         @Bean
@@ -62,7 +63,20 @@ public abstract class IntegrationTest {
         TestClock testClock() {
             return new TestClock();
         }
+
+        @Bean
+        ContractCheck contractCheck() {
+            return new ContractCheck();
+        }
+
+        @Bean
+        MockMvcBuilderCustomizer checkResponsesAgainstTheContract(ContractCheck check) {
+            return builder -> builder.alwaysDo(check);
+        }
     }
+
+    @Autowired
+    private ContractCheck contractCheck;
 
     @Autowired
     protected TestClock clock;
@@ -119,6 +133,15 @@ public abstract class IntegrationTest {
     @AfterEach
     void resetClock() {
         clock.reset();
+    }
+
+    /** Every response this test received matched contract/openapi.json (see ContractCheck). */
+    @AfterEach
+    void responsesMatchedTheContract() {
+        List<String> violations = contractCheck.drain();
+        if (!violations.isEmpty()) {
+            throw new AssertionError("Responses that don't match contract/openapi.json:\n  " + String.join("\n  ", violations));
+        }
     }
 
     @BeforeEach

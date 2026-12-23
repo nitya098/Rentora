@@ -28,10 +28,10 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
  * control: anonymous callers get 401 everywhere except the deliberately public endpoints, and a signed-in user
  * who isn't a member of a tenancy can't reach anything in it (404, so its existence isn't revealed).
  */
-class EndpointSecurityIT extends IntegrationTest {
+public class EndpointSecurityIT extends IntegrationTest {
 
     /** Public on purpose; each is authenticated another way (see SecurityConfig). */
-    static final Set<String> PUBLIC = Set.of(
+    public static final Set<String> PUBLIC = Set.of(
             "POST /api/v1/auth/otp/request", "POST /api/v1/auth/otp/verify", "POST /api/v1/auth/refresh", "POST /api/v1/auth/logout",
             "GET /api/v1/meta", "GET /api/v1/invites/{token}", "POST /api/v1/webhooks/razorpay", "GET /api/v1/photos/{photoId}", "GET /api/v1/verify/{code}");
 
@@ -48,6 +48,9 @@ class EndpointSecurityIT extends IntegrationTest {
     private List<Endpoint> endpoints() {
         List<Endpoint> out = new ArrayList<>();
         mappings.getHandlerMethods().forEach((info, handler) -> {
+            if (handler.getBeanType().getPackageName().startsWith("org.springdoc")) {
+                return; // the API reference: public by design, checked in OpenApiContractIT
+            }
             for (String pattern : info.getPatternValues()) {
                 if (!pattern.startsWith("/api/")) {
                     continue;

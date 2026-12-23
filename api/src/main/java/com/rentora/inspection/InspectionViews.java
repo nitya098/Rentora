@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /** Request and response bodies for inspections. */
 public final class InspectionViews {
@@ -19,14 +20,14 @@ public final class InspectionViews {
 
     public record StartRequest(@NotNull InspectionType type) {}
 
-    public record UpdateItemRequest(@NotNull ItemCondition condition, @Size(max = 1000) String note) {}
+    public record UpdateItemRequest(@NotNull ItemCondition condition, @Size(max = 1000) @Nullable String note) {}
 
     public record AddItemRequest(
             @NotBlank @Size(max = 60) String roomName, @NotBlank @Size(max = 80) String name, @NotNull ItemCategory category) {}
 
-    public record ReviewRequest(@NotNull ReviewDecision decision, @Size(max = 1000) String comment) {}
+    public record ReviewRequest(@NotNull ReviewDecision decision, @Size(max = 1000) @Nullable String comment) {}
 
-    public record AmendRequest(UUID itemId, @NotBlank @Size(max = 2000) String text) {}
+    public record AmendRequest(@Nullable UUID itemId, @NotBlank @Size(max = 2000) String text) {}
 
     // ---- responses ----
 
@@ -35,14 +36,14 @@ public final class InspectionViews {
             String url,
             String sha256,
             long sizeBytes,
-            Integer width,
-            Integer height,
+            @Nullable Integer width,
+            @Nullable Integer height,
             Instant receivedAt,
             String uploadedByName,
             PhotoPurpose purpose,
             boolean canDelete) {}
 
-    public record ReviewView(String reviewerName, ReviewDecision decision, String comment, Instant decidedAt, boolean mine) {}
+    public record ReviewView(String reviewerName, ReviewDecision decision, @Nullable String comment, Instant decidedAt, boolean mine) {}
 
     public record ItemView(
             UUID id,
@@ -50,15 +51,15 @@ public final class InspectionViews {
             ItemCategory category,
             int quantity,
             ItemCondition condition,
-            String note,
-            String updatedByName,
-            Instant updatedAt,
+            @Nullable String note,
+            @Nullable String updatedByName,
+            @Nullable Instant updatedAt,
             List<PhotoView> photos,
             List<ReviewView> reviews,
-            BaselineView baseline) {}
+            @Nullable BaselineView baseline) {}
 
     /** On a move-out item: the same item as recorded at move-in, and how it changed. */
-    public record BaselineView(ItemCondition condition, String note, List<PhotoView> photos, ItemChange change) {}
+    public record BaselineView(@Nullable ItemCondition condition, @Nullable String note, List<PhotoView> photos, ItemChange change) {}
 
     /** Move-out only: how many items changed since move-in. */
     public record ComparisonSummary(int worse, int better, int same, int changed, int added, int pending) {}
@@ -71,18 +72,18 @@ public final class InspectionViews {
             InspectionStatus status,
             Instant startedAt,
             String startedByName,
-            Instant completedAt,
-            String completedByName,
+            @Nullable Instant completedAt,
+            @Nullable String completedByName,
             int totalItems,
             int checkedItems,
             int photoCount,
-            Instant reviewDeadline,
-            Instant lockedAt,
-            String recordHash) {}
+            @Nullable Instant reviewDeadline,
+            @Nullable Instant lockedAt,
+            @Nullable String recordHash) {}
 
     public record SignoffView(UUID userId, String name, TenancyRole role, SignoffOutcome outcome, Instant at) {}
 
-    public record AmendmentView(UUID id, UUID itemId, String itemName, String authorName, String text, Instant createdAt) {}
+    public record AmendmentView(UUID id, @Nullable UUID itemId, @Nullable String itemName, String authorName, String text, Instant createdAt) {}
 
     /**
      * What the viewer can do now. {@code itemsAwaitingMyReview} counts down as they review; {@code
@@ -104,7 +105,7 @@ public final class InspectionViews {
             ReviewState review,
             List<SignoffView> signoffs,
             List<AmendmentView> amendments,
-            ComparisonSummary comparison) {}
+            @Nullable ComparisonSummary comparison) {}
 
     public record VerificationView(
             String storedFingerprint,

@@ -2,6 +2,7 @@ package com.rentora.user;
 
 import java.time.Instant;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The user as the API exposes them. Never return the entity itself.
@@ -11,12 +12,12 @@ import java.util.UUID;
 public record UserResponse(
         UUID id,
         String email,
-        String displayName,
+        @Nullable String displayName,
         Instant createdAt,
         boolean admin,
         boolean termsAccepted,
-        String termsVersion,
-        Instant termsAcceptedAt,
+        @Nullable String termsVersion,
+        @Nullable Instant termsAcceptedAt,
         String currentTermsVersion) {
 
     public static UserResponse from(User user) {

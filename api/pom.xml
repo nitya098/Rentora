@@ -54,6 +54,12 @@
             <artifactId>core</artifactId>
             <version>3.5.3</version>
         </dependency>
+        <!-- OpenAPI spec generated from the controllers, and the API docs page (ADR 0016) -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <version>3.3.0</version>
+        </dependency>
         <!-- Metrics in Prometheus format, scraped from a token-protected endpoint (ADR 0013) -->
         <dependency>
             <groupId>io.micrometer</groupId>

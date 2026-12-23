@@ -7,15 +7,16 @@ import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 public final class MoveOutViews {
 
     private MoveOutViews() {}
 
-    public record NoticeRequest(@NotNull LocalDate moveOutDate, @Size(max = 500) String note) {}
+    public record NoticeRequest(@NotNull LocalDate moveOutDate, @Size(max = 500) @Nullable String note) {}
 
-    public record NoticeView(UUID id, String givenByName, TenancyRole givenByRole, Instant givenAt, LocalDate moveOutDate,
-            String note, boolean canWithdraw) {}
+    public record NoticeView(UUID id, String givenByName, @Nullable TenancyRole givenByRole, Instant givenAt, LocalDate moveOutDate,
+            @Nullable String note, boolean canWithdraw) {}
 
     public record InspectionRef(UUID id, InspectionStatus status) {}
 
@@ -26,14 +27,14 @@ public final class MoveOutViews {
     public record MoveOutOverview(
             boolean active,
             int noticePeriodDays,
-            LocalDate agreedEndDate,
-            LocalDate lastDay,
-            NoticeView notice,
+            @Nullable LocalDate agreedEndDate,
+            @Nullable LocalDate lastDay,
+            @Nullable NoticeView notice,
             boolean canGiveNotice,
             LocalDate earliestMoveOutDate,
-            InspectionRef moveIn,
-            InspectionRef moveOut,
+            @Nullable InspectionRef moveIn,
+            @Nullable InspectionRef moveOut,
             boolean canStartInspection,
-            String inspectionBlockedReason,
-            LocalDate inspectionOpensOn) {}
+            @Nullable String inspectionBlockedReason,
+            @Nullable LocalDate inspectionOpensOn) {}
 }

@@ -1,5 +1,6 @@
 package com.rentora.meta;
 
+import com.rentora.common.web.PublicEndpoint;
 import com.rentora.config.RentoraProperties;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.info.BuildProperties;
@@ -9,6 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Lightweight endpoint the web app uses to show which API build and environment it is talking to. */
 @RestController
+@PublicEndpoint("build information only")
 @RequestMapping("/api/v1/meta")
 public class MetaController {
 

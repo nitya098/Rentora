@@ -1,14 +1,19 @@
 package com.rentora.config;
 
+import com.rentora.common.security.Hashing;
 import com.rentora.common.web.RequestIdFilter;
+import com.rentora.rent.RentController;
 import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -27,8 +32,39 @@ public class SecurityConfig {
      * Prometheus scrape endpoint: only with the configured bearer token, compared in constant time. With no token
      * configured, it's closed to everyone.
      */
+    /** Paths of the OpenAPI description and the API reference page (springdoc, ADR 0016). */
+    static final String[] API_DOCS = {"/api/openapi.json", "/api/openapi.json/**", "/api/docs", "/api/swagger-ui/**"};
+
+    /**
+     * The API reference is public, read-only and holds no data, only the shape of the API. It is the one place the
+     * API serves a page, so it gets a policy that lets that page run its own scripts and nothing else's. It can't
+     * call the API ("try it out" is off) and can't be framed.
+     */
     @Bean
-    @org.springframework.core.annotation.Order(1)
+    @Order(0)
+    SecurityFilterChain apiDocsSecurity(HttpSecurity http) throws Exception {
+        http.securityMatcher(API_DOCS)
+                .csrf(csrf -> csrf.disable())
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .headers(headers -> headers
+                        .contentSecurityPolicy(csp -> csp.policyDirectives(String.join("; ",
+                                "default-src 'none'",
+                                "script-src 'self'",
+                                "style-src 'self' 'unsafe-inline'",
+                                "img-src 'self' data:",
+                                "font-src 'self' data:",
+                                "connect-src 'self'",
+                                "base-uri 'none'",
+                                "form-action 'none'",
+                                "frame-ancestors 'none'")))
+                        .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.NO_REFERRER))
+                        .httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).maxAgeInSeconds(31_536_000)))
+                .authorizeHttpRequests(auth -> auth.requestMatchers(HttpMethod.GET, API_DOCS).permitAll().anyRequest().denyAll());
+        return http.build();
+    }
+
+    @Bean
+    @Order(1)
     SecurityFilterChain metricsSecurity(HttpSecurity http, AdminProperties admin) throws Exception {
         http.securityMatcher("/actuator/prometheus")
                 .csrf(csrf -> csrf.disable())
@@ -36,8 +72,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth.anyRequest().access((authentication, context) -> {
                     String header = context.getRequest().getHeader("Authorization");
                     boolean ok = !admin.metricsToken().isBlank() && header != null
-                            && com.rentora.common.security.Hashing.constantTimeEquals(header, "Bearer " + admin.metricsToken());
-                    return new org.springframework.security.authorization.AuthorizationDecision(ok);
+                            && Hashing.constantTimeEquals(header, "Bearer " + admin.metricsToken());
+                    return new AuthorizationDecision(ok);
                 }))
                 .exceptionHandling(e -> e.authenticationEntryPoint((request, response, ex) -> response.sendError(401))
                         .accessDeniedHandler((request, response, ex) -> response.sendError(401)));
@@ -45,14 +81,14 @@ public class SecurityConfig {
     }
 
     @Bean
-    @org.springframework.core.annotation.Order(2)
+    @Order(2)
     SecurityFilterChain apiSecurity(HttpSecurity http) throws Exception {
         http.csrf(csrf -> csrf.disable())
                 // The API serves JSON, PDFs and images, never pages: nothing it returns may run scripts or be framed.
                 .headers(headers -> headers
                         .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'none'; frame-ancestors 'none'; sandbox"))
                         .referrerPolicy(referrer -> referrer.policy(
-                                org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER))
+                                ReferrerPolicy.NO_REFERRER))
                         .httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).maxAgeInSeconds(31_536_000)))
                 .cors(Customizer.withDefaults())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -90,7 +126,7 @@ public class SecurityConfig {
         cors.setAllowedOrigins(properties.cors().allowedOrigins());
         cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         cors.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Rentora-Client", RequestIdFilter.HEADER));
-        cors.setExposedHeaders(List.of(RequestIdFilter.HEADER, "Retry-After", "Content-Disposition", com.rentora.rent.RentController.DOCUMENT_CODE));
+        cors.setExposedHeaders(List.of(RequestIdFilter.HEADER, "Retry-After", "Content-Disposition", RentController.DOCUMENT_CODE));
         cors.setAllowCredentials(true);
         cors.setMaxAge(3600L);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

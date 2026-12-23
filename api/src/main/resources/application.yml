@@ -55,6 +55,28 @@ logging:
     # Adds the request ID to every log line, e.g. "INFO [3f2a...]".
     level: "%5p [%X{requestId:-}]"
 
+# OpenAPI description generated from the controllers, and the API reference page (ADR 0016).
+# All under /api (the page itself is /api/swagger-ui/), so the web app's /api proxy serves them too.
+springdoc:
+  api-docs:
+    enabled: ${RENTORA_API_DOCS_ENABLED:true}
+    path: /api/openapi.json
+  swagger-ui:
+    enabled: ${RENTORA_API_DOCS_ENABLED:true}
+    path: /api/docs
+    document-title: Rentora API reference
+    try-it-out-enabled: false
+    persist-authorization: false
+    display-request-duration: true
+    default-models-expand-depth: 0
+    tags-sorter: alpha
+    operations-sorter: alpha
+  # Unique schema names; ContractSchemas shortens them to <Module><Name>.
+  use-fqn: true
+  default-produces-media-type: application/json
+  writer-with-order-by-keys: true
+  paths-to-match: /api/**
+
 management:
   endpoints:
     web:

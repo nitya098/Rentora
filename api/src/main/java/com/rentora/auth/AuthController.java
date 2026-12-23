@@ -6,9 +6,11 @@ import com.rentora.auth.token.AccessTokenService.IssuedAccessToken;
 import com.rentora.auth.token.RefreshTokenService;
 import com.rentora.auth.token.RefreshTokenService.IssuedRefreshToken;
 import com.rentora.common.web.ApiException;
+import com.rentora.common.web.PublicEndpoint;
 import com.rentora.user.User;
 import com.rentora.user.UserRepository;
 import com.rentora.user.UserResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -65,7 +67,9 @@ public class AuthController {
     }
 
     /** Always 202, whether or not an account exists, so this can't reveal who uses Rentora. */
+    @PublicEndpoint("rate limited per email and IP; the code goes to the email")
     @PostMapping("/otp/request")
+    @ApiResponse(responseCode = "202", description = "Accepted, whether or not the email has an account")
     public ResponseEntity<CodeRequestedResponse> requestCode(
             @Valid @RequestBody CodeRequest body, HttpServletRequest request) {
         otpService.requestCode(body.email(), request.getRemoteAddr());
@@ -73,6 +77,7 @@ public class AuthController {
                 .body(new CodeRequestedResponse(properties.otp().ttl().toSeconds()));
     }
 
+    @PublicEndpoint("the emailed one-time code is the credential")
     @PostMapping("/otp/verify")
     public ResponseEntity<SessionResponse> verifyCode(
             @Valid @RequestBody VerifyRequest body, HttpServletRequest request) {
@@ -83,6 +88,7 @@ public class AuthController {
         return session(login.user(), login.isNewUser(), refresh);
     }
 
+    @PublicEndpoint("the refresh-token cookie is the credential")
     @PostMapping("/refresh")
     public ResponseEntity<SessionResponse> refresh(
             @RequestHeader(name = CLIENT_HEADER, required = false) String client,
@@ -99,7 +105,9 @@ public class AuthController {
         return session(user, false, next);
     }
 
+    @PublicEndpoint("revokes the refresh-token cookie it is sent with")
     @PostMapping("/logout")
+    @ApiResponse(responseCode = "204", description = "Signed out; the refresh-token cookie is cleared")
     public ResponseEntity<Void> logout(
             @RequestHeader(name = CLIENT_HEADER, required = false) String client,
             @CookieValue(name = "${rentora.auth.cookie.name}", required = false) String refreshToken) {

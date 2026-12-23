@@ -2,6 +2,7 @@ package com.rentora.agreement;
 
 import java.time.LocalDate;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * What Rentora found in an agreement. Every item cites clause numbers ({@code [C3]} is clause 3) and quotes the
@@ -20,7 +21,7 @@ public record Analysis(
         List<WatchOut> watchOuts,
         List<String> notes) {
 
-    public record Point(String text, String evidence, List<Integer> citations, boolean verified) {}
+    public record Point(String text, @Nullable String evidence, List<Integer> citations, boolean verified) {}
 
     /**
      * {@code amount} holds numeric terms in the key's unit (paise, days, months, basis points, day of month);
@@ -40,7 +41,7 @@ public record Analysis(
         WARNING
     }
 
-    public record WatchOut(WatchOutCode code, String title, String explanation, Severity severity, String evidence,
+    public record WatchOut(WatchOutCode code, String title, String explanation, Severity severity, @Nullable String evidence,
             List<Integer> citations, boolean verified) {
 
         WatchOut withVerified(boolean value) {

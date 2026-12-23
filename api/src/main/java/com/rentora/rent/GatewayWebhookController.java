@@ -1,5 +1,6 @@
 package com.rentora.rent;
 
+import com.rentora.common.web.PublicEndpoint;
 import java.util.Map;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -20,6 +21,7 @@ public class GatewayWebhookController {
         this.webhooks = webhooks;
     }
 
+    @PublicEndpoint("the Razorpay HMAC signature, checked in code")
     @PostMapping(path = "/api/v1/webhooks/razorpay", consumes = MediaType.ALL_VALUE)
     public Map<String, String> razorpay(@RequestBody byte[] body,
             @RequestHeader(name = "X-Razorpay-Signature", required = false) String signature,

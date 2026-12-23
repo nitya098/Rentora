@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /** What administrators see: counts and operational state, never the contents of anyone's tenancy. */
 public final class AdminViews {
@@ -48,12 +49,12 @@ public final class AdminViews {
             Outbox outbox) {}
 
     /** Emails waiting, given up on, sent in the last day, and when the oldest waiting one was written. */
-    public record Outbox(long pending, long dead, long sentLast24Hours, Instant oldestPendingSince) {}
+    public record Outbox(long pending, long dead, long sentLast24Hours, @Nullable Instant oldestPendingSince) {}
 
     public record Component(boolean up, long latencyMillis, String detail) {}
 
-    public record UserRow(UUID id, String email, String displayName, Instant createdAt, Instant lastLoginAt, long tenancies,
-            boolean admin, Instant suspendedAt, String suspendedReason) {}
+    public record UserRow(UUID id, String email, @Nullable String displayName, Instant createdAt, @Nullable Instant lastLoginAt, long tenancies,
+            boolean admin, @Nullable Instant suspendedAt, @Nullable String suspendedReason) {}
 
     public record UserPage(List<UserRow> users, int page, int size, long total) {}
 

@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,7 +29,7 @@ public class NotificationController {
         this.notifications = notifications;
     }
 
-    public record NotificationView(UUID id, Category category, String title, String body, String link, UUID tenancyId,
+    public record NotificationView(UUID id, Category category, String title, String body, @Nullable String link, @Nullable UUID tenancyId,
             Instant createdAt, boolean read) {}
 
     public record NotificationPage(List<NotificationView> notifications, long unread, boolean more) {}

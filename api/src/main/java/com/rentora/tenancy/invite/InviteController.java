@@ -1,6 +1,7 @@
 package com.rentora.tenancy.invite;
 
 import com.rentora.common.web.CurrentUser;
+import com.rentora.common.web.PublicEndpoint;
 import com.rentora.tenancy.TenancyRequests.InviteRequest;
 import com.rentora.tenancy.TenancyViews.AcceptedInvite;
 import com.rentora.tenancy.TenancyViews.CreatedInvite;
@@ -41,6 +42,7 @@ public class InviteController {
     }
 
     /** Public: lets the invitee see what they're joining before logging in. */
+    @PublicEndpoint("the 256-bit token in the URL is the credential")
     @GetMapping("/api/v1/invites/{token}")
     public InvitePreview preview(@PathVariable String token) {
         return service.preview(token);

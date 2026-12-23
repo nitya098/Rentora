@@ -15,6 +15,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
+import org.jspecify.annotations.Nullable;
 
 /** Request bodies for tenancy, room and invite endpoints, with their validation rules. */
 public final class TenancyRequests {
@@ -27,8 +28,8 @@ public final class TenancyRequests {
     public record PropertyRequest(
             @NotBlank @Size(max = 80) String nickname,
             @NotBlank @Size(max = 200) String addressLine1,
-            @Size(max = 200) String addressLine2,
-            @Size(max = 100) String locality,
+            @Size(max = 200) @Nullable String addressLine2,
+            @Size(max = 100) @Nullable String locality,
             @NotBlank @Size(max = 100) String city,
             @NotBlank @Size(max = 100) String state,
             @NotBlank @Pattern(regexp = "[1-9][0-9]{5}", message = "must be a 6-digit PIN code") String pincode,
@@ -52,7 +53,7 @@ public final class TenancyRequests {
             @Min(0) @Max(MAX_RENT_PAISE * 24) long securityDepositPaise,
             @Min(1) @Max(28) int rentDueDay,
             @NotNull LocalDate startDate,
-            LocalDate endDate,
+            @Nullable LocalDate endDate,
             @Min(0) @Max(365) int noticePeriodDays) {
 
         @AssertTrue(message = "end date must be after the start date")
@@ -80,7 +81,7 @@ public final class TenancyRequests {
 
     public record ItemRequest(@NotBlank @Size(max = 80) String name, @NotNull ItemCategory category, @Min(1) @Max(99) int quantity) {}
 
-    public record InviteRequest(@NotNull TenancyRole role, @Email @Size(max = 320) String email) {}
+    public record InviteRequest(@NotNull TenancyRole role, @Email @Size(max = 320) @Nullable String email) {}
 
     static String blankToNull(String value) {
         return value == null || value.isBlank() ? null : value.strip();

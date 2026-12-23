@@ -8,6 +8,7 @@ import com.rentora.tenancy.TenancyRequests.TermsRequest;
 import com.rentora.tenancy.TenancyViews.ActivityView;
 import com.rentora.tenancy.TenancyViews.TenancyDetail;
 import com.rentora.tenancy.TenancyViews.TenancySummary;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
@@ -39,6 +40,7 @@ public class TenancyController {
     }
 
     @PostMapping
+    @ApiResponse(responseCode = "201", description = "Created; Location points at the tenancy")
     public ResponseEntity<TenancyDetail> create(
             @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreateTenancyRequest request) {
         TenancyDetail created = service.create(CurrentUser.id(jwt), request);

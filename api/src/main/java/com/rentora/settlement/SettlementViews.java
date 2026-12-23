@@ -14,6 +14,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /** Request and response shapes for the deposit settlement. Amounts are paise. */
 public final class SettlementViews {
@@ -26,21 +27,21 @@ public final class SettlementViews {
             @NotNull ClaimKind kind,
             @NotBlank @Size(max = 1000) String description,
             @Min(100) @Max(1_000_000_000L) long amountPaise,
-            UUID inspectionItemId,
-            UUID repairTicketId) {}
+            @Nullable UUID inspectionItemId,
+            @Nullable UUID repairTicketId) {}
 
     public enum Decision {
         ACCEPT,
         DISPUTE
     }
 
-    public record RespondRequest(@NotNull Decision decision, @Size(max = 1000) String reason, @Min(0) Long counterPaise) {}
+    public record RespondRequest(@NotNull Decision decision, @Size(max = 1000) @Nullable String reason, @Min(0) @Nullable Long counterPaise) {}
 
-    public record ReviseRequest(@Min(100) long amountPaise, @Size(max = 1000) String note) {}
+    public record ReviseRequest(@Min(100) long amountPaise, @Size(max = 1000) @Nullable String note) {}
 
-    public record NoteRequest(@Size(max = 1000) String note) {}
+    public record NoteRequest(@Size(max = 1000) @Nullable String note) {}
 
-    public record RefundRequest(@NotNull PaymentMethod method, @NotNull LocalDate paidOn, @Size(max = 100) String reference) {}
+    public record RefundRequest(@NotNull PaymentMethod method, @NotNull LocalDate paidOn, @Size(max = 100) @Nullable String reference) {}
 
     // ---- responses ----
 
@@ -48,21 +49,21 @@ public final class SettlementViews {
 
     /** A move-out inspection item, before and after. */
     public record ItemEvidence(UUID itemId, String name, String roomName, ItemCondition before, ItemCondition after,
-            ItemChange change, String beforeNote, String afterNote, List<PhotoRef> beforePhotos, List<PhotoRef> afterPhotos) {}
+            ItemChange change, @Nullable String beforeNote, String afterNote, List<PhotoRef> beforePhotos, List<PhotoRef> afterPhotos) {}
 
-    public record RepairEvidence(UUID ticketId, int number, String title, RepairStatus status, Long costPaise,
-            CostBorneBy costBorneBy) {}
+    public record RepairEvidence(UUID ticketId, int number, String title, RepairStatus status, @Nullable Long costPaise,
+            @Nullable CostBorneBy costBorneBy) {}
 
     public record ClaimActions(boolean edit, boolean respond, boolean revise, boolean withdraw) {}
 
     public record ClaimView(UUID id, int position, ClaimKind kind, String description, long originalPaise, long amountPaise,
-            ClaimStatus status, String responseReason, Long counterPaise, String respondedByName, Instant respondedAt,
-            ItemEvidence item, RepairEvidence repair, ClaimActions actions) {}
+            ClaimStatus status, @Nullable String responseReason, @Nullable Long counterPaise, @Nullable String respondedByName, @Nullable Instant respondedAt,
+            @Nullable ItemEvidence item, @Nullable RepairEvidence repair, ClaimActions actions) {}
 
     public record RefundView(UUID id, long amountPaise, PaymentMethod method, LocalDate paidOn, String reference,
-            Instant recordedAt, RefundStatus status, String decisionReason) {}
+            Instant recordedAt, RefundStatus status, @Nullable String decisionReason) {}
 
-    public record EventView(SettlementEventKind kind, String actorName, String message, Instant createdAt) {}
+    public record EventView(SettlementEventKind kind, String actorName, @Nullable String message, Instant createdAt) {}
 
     /**
      * {@code deposit}: the deposit charged (what's held on the tenants' behalf); {@code depositPaid}: how much of it
@@ -84,20 +85,20 @@ public final class SettlementViews {
     public record SettlementView(
             boolean exists,
             boolean isLandlord,
-            String blockedReason,
-            SettlementStatus status,
-            Instant createdAt,
-            Instant proposedAt,
-            Instant responseDueAt,
+            @Nullable String blockedReason,
+            @Nullable SettlementStatus status,
+            @Nullable Instant createdAt,
+            @Nullable Instant proposedAt,
+            @Nullable Instant responseDueAt,
             boolean deadlinePassed,
-            Instant agreedAt,
-            Settlement.AgreementBasis agreementBasis,
+            @Nullable Instant agreedAt,
+            Settlement.@Nullable AgreementBasis agreementBasis,
             Totals totals,
             List<ClaimView> claims,
-            RefundView refund,
+            @Nullable RefundView refund,
             List<EventView> events,
             List<Suggestion> suggestions,
             List<RepairOption> repairs,
             Actions actions,
-            String recordHash) {}
+            @Nullable String recordHash) {}
 }

@@ -13,6 +13,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /** Request and response shapes for the rent API. Amounts are paise. */
 public final class RentViews {
@@ -34,11 +35,11 @@ public final class RentViews {
             @Min(100) @Max(1_000_000_000L) long amountPaise,
             @NotNull PaymentMethod method,
             @NotNull LocalDate paidOn,
-            UUID payerId,
-            @Size(max = 100) String reference,
-            @Size(max = 500) String note) {}
+            @Nullable UUID payerId,
+            @Size(max = 100) @Nullable String reference,
+            @Size(max = 500) @Nullable String note) {}
 
-    public record DecisionRequest(@Size(max = 300) String reason) {}
+    public record DecisionRequest(@Size(max = 300) @Nullable String reason) {}
 
     public record SimulateRequest(boolean succeed) {}
 
@@ -52,13 +53,13 @@ public final class RentViews {
         UPCOMING
     }
 
-    public record ChargeView(UUID id, ChargeKind kind, String label, String period, LocalDate dueDate, long amountPaise,
+    public record ChargeView(UUID id, ChargeKind kind, String label, @Nullable String period, LocalDate dueDate, long amountPaise,
             long paidPaise, long remainingPaise, ChargeStatus status) {}
 
     public record PaymentView(UUID id, long amountPaise, PaymentMethod method, PaymentStatus status, UUID payerId,
-            String payerName, String recordedByName, LocalDate paidOn, String reference, String note,
-            String gatewayPaymentId, String failureReason, String decisionReason, Instant createdAt, Instant settledAt,
-            String receiptNumber, boolean canConfirm, boolean canVoid) {}
+            String payerName, String recordedByName, @Nullable LocalDate paidOn, @Nullable String reference, @Nullable String note,
+            @Nullable String gatewayPaymentId, @Nullable String failureReason, @Nullable String decisionReason, Instant createdAt, @Nullable Instant settledAt,
+            @Nullable String receiptNumber, boolean canConfirm, boolean canVoid) {}
 
     public record StatementRowView(LocalDate date, EntryKind kind, String description, long chargedPaise, long paidPaise,
             long balancePaise) {}
@@ -77,15 +78,15 @@ public final class RentViews {
 
     public record Permissions(boolean canPayOnline, boolean canRecordPayment, boolean isLandlord) {}
 
-    public record RentOverview(boolean active, GatewayMode gateway, Totals totals, ChargeView nextDue,
+    public record RentOverview(boolean active, GatewayMode gateway, Totals totals, @Nullable ChargeView nextDue,
             List<ChargeView> charges, List<PaymentView> payments, List<StatementRowView> statement, LedgerCheck ledger,
-            List<Party> tenants, Permissions permissions, LocalDate endsOn, boolean ended) {}
+            List<Party> tenants, Permissions permissions, @Nullable LocalDate endsOn, boolean ended) {}
 
     /** Everything the browser needs to open checkout for one order. */
-    public record CheckoutView(UUID paymentId, GatewayMode gateway, String keyId, String orderId, long amountPaise,
+    public record CheckoutView(UUID paymentId, GatewayMode gateway, @Nullable String keyId, String orderId, long amountPaise,
             String currency, String description, String payerName, String payerEmail) {}
 
     /** The simulated checkout's answer: the same fields Razorpay Checkout returns, or a failure. */
-    public record SimulatedCheckout(boolean succeeded, String gatewayOrderId, String gatewayPaymentId, String signature,
-            String error) {}
+    public record SimulatedCheckout(boolean succeeded, String gatewayOrderId, String gatewayPaymentId, @Nullable String signature,
+            @Nullable String error) {}
 }

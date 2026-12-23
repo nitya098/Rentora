@@ -2,6 +2,7 @@ package com.rentora.verify;
 
 import com.rentora.common.ratelimit.RateLimiter;
 import com.rentora.common.web.ApiException;
+import com.rentora.common.web.PublicEndpoint;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Duration;
 import java.time.Instant;
@@ -35,6 +36,7 @@ public class VerifyController {
     public record VerifiedDocument(String code, String kind, String title, Instant issuedAt, String city, int pages, long sizeBytes,
             String sha256) {}
 
+    @PublicEndpoint("public by design; shows no personal details (ADR 0014)")
     @GetMapping("/{code}")
     public ResponseEntity<VerifiedDocument> verify(@PathVariable String code, HttpServletRequest request) {
         rateLimiter.check("verify:" + request.getRemoteAddr(), PER_IP_PER_MINUTE, Duration.ofMinutes(1));
