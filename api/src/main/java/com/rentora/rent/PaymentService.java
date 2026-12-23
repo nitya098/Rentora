@@ -5,6 +5,7 @@ import com.rentora.common.money.Money;
 import com.rentora.common.ratelimit.RateLimiter;
 import com.rentora.common.web.ApiException;
 import com.rentora.common.web.WebLinks;
+import com.rentora.demo.Sandboxes;
 import com.rentora.ledger.Account;
 import com.rentora.ledger.EntryKind;
 import com.rentora.ledger.Ledger;
@@ -68,10 +69,15 @@ public class PaymentService {
     private final Clock clock;
     private final ApplicationEventPublisher events;
 
+    private final Sandboxes sandboxes;
+
+
     public PaymentService(ApplicationEventPublisher events, TenancyAccess access, PaymentRepository payments, ReceiptRepository receipts,
             ChargeService chargeService, Ledger ledger, PaymentGateway gateway, RateLimiter rateLimiter,
             UserRepository users, RentMailer mailer, WebLinks links, AuditLog audit, JdbcClient jdbc,
-            EntityManager entityManager, Clock clock) {
+            EntityManager entityManager, Clock clock, Sandboxes sandboxes) {
+
+        this.sandboxes = sandboxes;
         this.events = events;
         this.access = access;
         this.payments = payments;
@@ -100,6 +106,10 @@ public class PaymentService {
         Tenancy tenancy = requireActive(tenancyId, userId);
         if (role(tenancy, userId) != TenancyRole.TENANT) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Tenants only", "Only tenants pay rent online.");
+        }
+        if (sandboxes.isSandboxTenancy(tenancyId)) {
+            throw new ApiException(HttpStatus.CONFLICT, "Not in the demo",
+                    "Online payments are off in the demo, so nothing reaches a real payment provider. Record a payment instead.");
         }
         if (gateway.mode() == GatewayMode.DISABLED) {
             throw new ApiException(HttpStatus.CONFLICT, "Online payments are off",

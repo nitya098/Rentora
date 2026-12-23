@@ -825,6 +825,32 @@
         "enum" : [ "LANDLORD", "TENANT", "SHARED" ],
         "type" : "string"
       },
+      "DemoInfo" : {
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "lifetimeMinutes" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "enabled", "lifetimeMinutes" ],
+        "type" : "object"
+      },
+      "DemoRole" : {
+        "enum" : [ "TENANT", "LANDLORD" ],
+        "type" : "string"
+      },
+      "DemoStartRequest" : {
+        "properties" : {
+          "role" : {
+            "$ref" : "#/components/schemas/DemoRole"
+          }
+        },
+        "required" : [ "role" ],
+        "type" : "object"
+      },
       "EntryKind" : {
         "enum" : [ "RENT_CHARGE", "RENT_ADJUSTMENT", "DEPOSIT_CHARGE", "ONLINE_PAYMENT", "OFFLINE_PAYMENT", "PAYMENT_VOID", "DEDUCTION_CHARGE", "DEPOSIT_APPLIED", "DEPOSIT_REFUND", "REFUND_REVERSAL" ],
         "type" : "string"
@@ -3467,6 +3493,13 @@
           "currentTermsVersion" : {
             "type" : "string"
           },
+          "demo" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/UserResponseDemo"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "displayName" : {
             "type" : [ "string", "null" ]
           },
@@ -3488,7 +3521,24 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "admin", "createdAt", "currentTermsVersion", "displayName", "email", "id", "termsAccepted", "termsAcceptedAt", "termsVersion" ],
+        "required" : [ "admin", "createdAt", "currentTermsVersion", "demo", "displayName", "email", "id", "termsAccepted", "termsAcceptedAt", "termsVersion" ],
+        "type" : "object"
+      },
+      "UserResponseDemo" : {
+        "properties" : {
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "otherName" : {
+            "type" : "string"
+          },
+          "role" : {
+            "enum" : [ "TENANT", "LANDLORD" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "expiresAt", "otherName", "role" ],
         "type" : "object"
       },
       "VerifyVerifiedDocument" : {
@@ -3944,6 +3994,139 @@
           }
         },
         "tags" : [ "auth" ]
+      }
+    },
+    "/api/v1/demo" : {
+      "delete" : {
+        "operationId" : "demoEnd",
+        "responses" : {
+          "204" : {
+            "description" : "Deleted; the refresh-token cookie is cleared"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Error (problem details)"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "tags" : [ "demo" ]
+      },
+      "get" : {
+        "operationId" : "demoInfo",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DemoInfo"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Error (problem details)"
+          }
+        },
+        "tags" : [ "demo" ]
+      },
+      "post" : {
+        "operationId" : "demoStart",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Rentora-Client",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DemoStartRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthSessionResponse"
+                }
+              }
+            },
+            "description" : "Signed in to a new demo sandbox; the refresh-token cookie is set"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Error (problem details)"
+          }
+        },
+        "tags" : [ "demo" ]
+      }
+    },
+    "/api/v1/demo/switch" : {
+      "post" : {
+        "operationId" : "demoSwitchSides",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Rentora-Client",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthSessionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Error (problem details)"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "tags" : [ "demo" ]
       }
     },
     "/api/v1/invites/{token}" : {
@@ -8471,6 +8654,9 @@
   }, {
     "description" : "Sign-in with an emailed one-time code; sessions",
     "name" : "auth"
+  }, {
+    "description" : "The one-click demo: fictional sandboxes that are deleted when they expire",
+    "name" : "demo"
   }, {
     "description" : "Move-in and move-out inspections: items, photos, review, sign-off, reports",
     "name" : "inspection"

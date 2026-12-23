@@ -60,6 +60,12 @@ public class OtpService {
         rateLimiter.check("otp:request:email:" + Hashing.sha256Hex(email), otp.requestsPerEmail(), otp.window());
         rateLimiter.check("otp:request:ip:" + clientIp, otp.requestsPerIp(), otp.window());
 
+        if (email.endsWith(".invalid")) {
+            // The reserved .invalid domain (RFC 2606): demo sandbox and deleted accounts live there. Nobody can
+            // receive mail at it, so nobody can sign in as one of them. Same response as for anyone else.
+            log.info("Login code not sent: reserved .invalid address");
+            return;
+        }
         Instant now = clock.instant();
         challenges.invalidateOpenChallenges(email, now);
         if (users.findByEmail(email).map(User::isSuspended).orElse(false)) {

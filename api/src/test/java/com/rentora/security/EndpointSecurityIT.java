@@ -35,7 +35,7 @@ public class EndpointSecurityIT extends IntegrationTest {
     /** Public on purpose; each is authenticated another way (see SecurityConfig). */
     public static final Set<String> PUBLIC = Set.of(
             "POST /api/v1/auth/otp/request", "POST /api/v1/auth/otp/verify", "POST /api/v1/auth/refresh", "POST /api/v1/auth/logout",
-            "GET /api/v1/meta", "GET /api/v1/invites/{token}", "POST /api/v1/webhooks/razorpay", "GET /api/v1/photos/{photoId}", "GET /api/v1/verify/{code}");
+            "GET /api/v1/meta", "GET /api/v1/demo", "POST /api/v1/demo", "GET /api/v1/invites/{token}", "POST /api/v1/webhooks/razorpay", "GET /api/v1/photos/{photoId}", "GET /api/v1/verify/{code}");
 
     @Autowired
     @Qualifier("requestMappingHandlerMapping")

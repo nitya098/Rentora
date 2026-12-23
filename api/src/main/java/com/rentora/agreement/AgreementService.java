@@ -20,6 +20,7 @@ import com.rentora.audit.AuditLog;
 import com.rentora.common.ratelimit.RateLimiter;
 import com.rentora.common.security.Hashing;
 import com.rentora.common.web.ApiException;
+import com.rentora.demo.Sandboxes;
 import com.rentora.storage.PhotoStorage;
 import com.rentora.tenancy.Tenancy;
 import com.rentora.tenancy.TenancyAccess;
@@ -68,9 +69,14 @@ public class AgreementService {
     private final TransactionTemplate tx;
     private final Clock clock;
 
+    private final Sandboxes sandboxes;
+
+
     public AgreementService(TenancyAccess access, AgreementStore store, AgreementExplainer explainer, PhotoStorage storage,
             RateLimiter rateLimiter, AiProperties ai, AuditLog audit, UserRepository users, JsonMapper json, TransactionTemplate tx,
-            Clock clock) {
+            Clock clock, Sandboxes sandboxes) {
+
+        this.sandboxes = sandboxes;
         this.access = access;
         this.store = store;
         this.explainer = explainer;
@@ -140,9 +146,10 @@ public class AgreementService {
     public AgreementView analyze(UUID tenancyId, UUID userId) {
         TenancyInfo tenancy = member(tenancyId, userId);
         Document doc = store.document(tenancyId).orElseThrow(AgreementService::noAgreement);
-        rateLimiter.check("agreement-analysis:" + tenancyId, explainer.aiEnabled() ? ai.analysesPerDay() : 50, Duration.ofDays(1));
+        rateLimiter.check("agreement-analysis:" + tenancyId, explainer.aiEnabled() && !sandboxes.isSandboxTenancy(tenancyId) ? ai.analysesPerDay() : 50, Duration.ofDays(1));
         List<Clause> clauses = store.clauses(doc.id());
-        AgreementExplainer.Explanation explanation = explainer.explain(clauses);
+        // Demo sandboxes never send text to the AI provider: it costs money and the demo must stay self-contained.
+        AgreementExplainer.Explanation explanation = explainer.explain(clauses, !sandboxes.isSandboxTenancy(tenancyId));
         String result = json.writeValueAsString(explanation.analysis());
         Instant now = clock.instant();
         return tx.execute(s -> {
@@ -163,7 +170,7 @@ public class AgreementService {
         Document doc = store.document(tenancyId).orElseThrow(AgreementService::noAgreement);
         rateLimiter.check("agreement-question:" + userId, ai.questionsPerDay(), Duration.ofDays(1));
         String q = question.strip().replaceAll("\\s+", " ");
-        QuestionAnswerer.Answer answer = explainer.answer(store.clauses(doc.id()), q);
+        QuestionAnswerer.Answer answer = explainer.answer(store.clauses(doc.id()), q, !sandboxes.isSandboxTenancy(tenancyId));
         UUID id = UUID.randomUUID();
         Instant now = clock.instant();
         tx.executeWithoutResult(s -> store.insertQuestion(id, doc.id(), userId, q, json.writeValueAsString(answer), now));
@@ -254,7 +261,8 @@ public class AgreementService {
 
     private AgreementView render(TenancyInfo tenancy, UUID userId, Optional<Document> maybeDoc) {
         boolean open = tenancy.open();
-        AiInfo aiInfo = new AiInfo(explainer.aiEnabled(), explainer.providerName());
+        boolean useAi = explainer.aiEnabled() && !sandboxes.isSandboxTenancy(tenancy.id());
+        AiInfo aiInfo = new AiInfo(useAi, useAi ? explainer.providerName() : null);
         if (maybeDoc.isEmpty()) {
             return new AgreementView(null, List.of(), null, List.of(), List.of(), aiInfo, new Actions(open, false, false, false));
         }

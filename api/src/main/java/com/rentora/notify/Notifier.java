@@ -51,6 +51,10 @@ public class Notifier {
         if (user.isPresent() && notice.category().optional() && !emailEnabled(user.get(), notice.category())) {
             return;
         }
+        if (email.endsWith(".invalid")) {
+            // Demo sandbox and deleted accounts (RFC 2606 reserved domain): in-app only, never an email.
+            return;
+        }
         jdbc.sql("""
                 INSERT INTO outbox_emails (id, recipient, subject, body, category, sensitive, next_attempt_at, created_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)""")

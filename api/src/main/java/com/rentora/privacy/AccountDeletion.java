@@ -5,6 +5,7 @@ import com.rentora.auth.AuthProperties;
 import com.rentora.common.ratelimit.RateLimiter;
 import com.rentora.common.security.Hashing;
 import com.rentora.common.web.ApiException;
+import com.rentora.demo.Sandboxes;
 import com.rentora.notify.Category;
 import com.rentora.notify.Notice;
 import com.rentora.notify.Notifier;
@@ -64,8 +65,13 @@ public class AccountDeletion {
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
 
+    private final Sandboxes sandboxes;
+
+
     public AccountDeletion(JdbcClient jdbc, UserRepository users, StringRedisTemplate redis, RateLimiter rateLimiter,
-            Notifier notifier, AuditLog audit, SuspendedUsers blocked, AuthProperties auth, Clock clock) {
+            Notifier notifier, AuditLog audit, SuspendedUsers blocked, AuthProperties auth, Clock clock, Sandboxes sandboxes) {
+
+        this.sandboxes = sandboxes;
         this.jdbc = jdbc;
         this.users = users;
         this.redis = redis;
@@ -105,6 +111,7 @@ public class AccountDeletion {
     @Transactional
     public void requestCode(UUID userId) {
         User user = load(userId);
+        requireRealAccount(userId);
         requireAllowed(preview(userId));
         rateLimiter.check("account-delete:request:" + userId, REQUESTS_PER_HOUR, Duration.ofHours(1));
         String code = "%06d".formatted(random.nextInt(1_000_000));
@@ -192,6 +199,14 @@ public class AccountDeletion {
                 blocked.reload(); // refuse its access tokens on this instance at once
             }
         });
+    }
+
+    /** Demo accounts are deleted with their sandbox; their code would go to an address nobody can read. */
+    private void requireRealAccount(UUID userId) {
+        if (sandboxes.isSandboxUser(userId)) {
+            throw new ApiException(HttpStatus.CONFLICT, "Not in the demo",
+                    "Demo accounts are deleted with the demo. Use \"End demo\" in the demo bar to delete everything now.");
+        }
     }
 
     private User load(UUID userId) {

@@ -60,9 +60,14 @@ public class AgreementExplainer {
     }
 
     public Explanation explain(List<Clause> clauses) {
+        return explain(clauses, true);
+    }
+
+    /** @param allowAi false keeps the text away from the AI provider (the demo sandbox): built-in reader only */
+    public Explanation explain(List<Clause> clauses, boolean allowAi) {
         long started = System.nanoTime();
         Analysis rules = verify(RuleReader.read(clauses), clauses);
-        if (!model.enabled()) {
+        if (!model.enabled() || !allowAi) {
             record("explain", "rules", "ok", started);
             return new Explanation(rules, null, 0, 0, 0);
         }
@@ -90,9 +95,14 @@ public class AgreementExplainer {
     }
 
     public QuestionAnswerer.Answer answer(List<Clause> clauses, String question) {
+        return answer(clauses, question, true);
+    }
+
+    /** @param allowAi false keeps the text away from the AI provider (the demo sandbox): relevant clauses only */
+    public QuestionAnswerer.Answer answer(List<Clause> clauses, String question, boolean allowAi) {
         long started = System.nanoTime();
         List<Clause> relevant = ClauseSearch.top(clauses, question, QuestionAnswerer.RELEVANT);
-        if (!model.enabled() || relevant.isEmpty()) {
+        if (!model.enabled() || !allowAi || relevant.isEmpty()) {
             record("question", "rules", "ok", started);
             return QuestionAnswerer.withoutAi(relevant);
         }

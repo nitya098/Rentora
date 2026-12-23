@@ -16,8 +16,8 @@ import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
-import io.swagger.v3.oas.models.servers.Server;
 import io.swagger.v3.oas.models.security.SecurityScheme;
+import io.swagger.v3.oas.models.servers.Server;
 import io.swagger.v3.oas.models.tags.Tag;
 import java.beans.Introspector;
 import java.util.ArrayList;
@@ -156,6 +156,7 @@ public class OpenApiConfig {
             Map.entry("admin", "Administrators: counts, system state, suspending accounts (no access to tenancies)"),
             Map.entry("agreement", "The rental agreement: upload, explanation with cited clauses, questions"),
             Map.entry("auth", "Sign-in with an emailed one-time code; sessions"),
+            Map.entry("demo", "The one-click demo: fictional sandboxes that are deleted when they expire"),
             Map.entry("inspection", "Move-in and move-out inspections: items, photos, review, sign-off, reports"),
             Map.entry("invite", "Inviting the other party to a tenancy"),
             Map.entry("meta", "Build information"),

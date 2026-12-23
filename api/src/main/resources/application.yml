@@ -155,6 +155,13 @@ rentora:
     admin-emails: ${RENTORA_ADMIN_EMAILS:}
     # Bearer token (32+ characters) for scraping /actuator/prometheus. Empty: metrics endpoint closed.
     metrics-token: ${RENTORA_METRICS_TOKEN:}
+  demo:
+    # The one-click demo (ADR 0018): fictional sandboxes, deleted when they expire. Off unless enabled.
+    enabled: ${RENTORA_DEMO_ENABLED:false}
+    lifetime: ${RENTORA_DEMO_LIFETIME:2h}
+    max-active: ${RENTORA_DEMO_MAX_ACTIVE:200}
+    per-ip-per-hour: ${RENTORA_DEMO_PER_IP_PER_HOUR:5}
+    purge-every: 5m
   jobs:
     # Daily rent job (charges and reminders, 9:00 India time) and payment reconciliation.
     enabled: ${RENTORA_JOBS_ENABLED:true}

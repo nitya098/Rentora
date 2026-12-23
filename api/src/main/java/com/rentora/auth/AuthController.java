@@ -1,13 +1,10 @@
 package com.rentora.auth;
 
 import com.rentora.auth.otp.OtpService;
-import com.rentora.auth.token.AccessTokenService;
-import com.rentora.auth.token.AccessTokenService.IssuedAccessToken;
 import com.rentora.auth.token.RefreshTokenService;
 import com.rentora.auth.token.RefreshTokenService.IssuedRefreshToken;
 import com.rentora.common.web.ApiException;
 import com.rentora.common.web.PublicEndpoint;
-import com.rentora.config.AdminProperties;
 import com.rentora.user.User;
 import com.rentora.user.UserRepository;
 import com.rentora.user.UserResponse;
@@ -18,10 +15,8 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import java.time.Duration;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -43,27 +38,22 @@ public class AuthController {
     /** Required on cookie-authenticated endpoints; see ADR 0004 ("cross-site request forgery"). */
     static final String CLIENT_HEADER = "X-Rentora-Client";
 
-    private static final String COOKIE_PATH = "/api/v1/auth";
-
     private final OtpService otpService;
-    private final AccessTokenService accessTokens;
     private final RefreshTokenService refreshTokens;
     private final UserRepository users;
     private final AuthProperties properties;
-    private final AdminProperties admin;
+    private final SessionIssuer sessions;
 
     public AuthController(
             OtpService otpService,
-            AccessTokenService accessTokens,
             RefreshTokenService refreshTokens,
             UserRepository users,
             AuthProperties properties,
-            AdminProperties admin) {
-        this.admin = admin;
+            SessionIssuer sessions) {
         this.otpService = otpService;
-        this.accessTokens = accessTokens;
         this.refreshTokens = refreshTokens;
         this.users = users;
+        this.sessions = sessions;
         this.properties = properties;
     }
 
@@ -117,29 +107,12 @@ public class AuthController {
             refreshTokens.revoke(refreshToken);
         }
         return ResponseEntity.noContent()
-                .header(HttpHeaders.SET_COOKIE, refreshCookie("", Duration.ZERO).toString())
+                .header(HttpHeaders.SET_COOKIE, sessions.clearCookie().toString())
                 .build();
     }
 
     private ResponseEntity<SessionResponse> session(User user, boolean isNewUser, IssuedRefreshToken refresh) {
-        IssuedAccessToken access = accessTokens.issue(user);
-        ResponseCookie cookie = refreshCookie(refresh.value(), properties.refreshTokenTtl());
-        return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, cookie.toString())
-                .header(HttpHeaders.CACHE_CONTROL, "no-store")
-                .body(new SessionResponse(
-                        access.value(), "Bearer", access.expiresInSeconds(), isNewUser, UserResponse.from(user, admin.isAdmin(user.getEmail()))));
-    }
-
-    private ResponseCookie refreshCookie(String value, Duration maxAge) {
-        AuthProperties.Cookie cookie = properties.cookie();
-        return ResponseCookie.from(cookie.name(), value)
-                .httpOnly(true)
-                .secure(cookie.secure())
-                .sameSite(cookie.sameSite())
-                .path(COOKIE_PATH)
-                .maxAge(maxAge)
-                .build();
+        return sessions.respond(user, isNewUser, refresh);
     }
 
     private static void requireWebClient(String client) {

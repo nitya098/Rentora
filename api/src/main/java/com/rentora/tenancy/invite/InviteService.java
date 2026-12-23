@@ -4,6 +4,7 @@ import com.rentora.audit.AuditLog;
 import com.rentora.common.security.Hashing;
 import com.rentora.common.web.ApiException;
 import com.rentora.config.RentoraProperties;
+import com.rentora.demo.Sandboxes;
 import com.rentora.tenancy.Tenancy;
 import com.rentora.tenancy.TenancyAccess;
 import com.rentora.tenancy.TenancyMapper;
@@ -46,10 +47,13 @@ public class InviteService {
     private final AuditLog audit;
     private final RentoraProperties properties;
     private final Clock clock;
+    private final Sandboxes sandboxes;
     private final SecureRandom random = new SecureRandom();
 
     public InviteService(TenancyInviteRepository invites, TenancyRepository tenancies, TenancyAccess access,
-            UserRepository users, InviteMailer mailer, AuditLog audit, RentoraProperties properties, Clock clock) {
+            UserRepository users, InviteMailer mailer, AuditLog audit, RentoraProperties properties, Clock clock,
+            Sandboxes sandboxes) {
+        this.sandboxes = sandboxes;
         this.invites = invites;
         this.tenancies = tenancies;
         this.access = access;
@@ -64,6 +68,12 @@ public class InviteService {
     public CreatedInvite create(UUID tenancyId, UUID userId, InviteRequest request) {
         Tenancy tenancy = access.requireMember(tenancyId, userId);
         tenancy.requireEditable();
+        if (sandboxes.isSandboxTenancy(tenancyId)) {
+            // An invite would reach a real person, by email or by a shared link. The demo has both sides already.
+            throw new ApiException(HttpStatus.CONFLICT, "Not in the demo",
+                    "Invites are switched off in the demo: both sides of the demo tenancy already exist. Use "
+                            + "\"Switch\" in the demo bar to see the other side.");
+        }
         if (request.role() == TenancyRole.LANDLORD && tenancy.hasRole(TenancyRole.LANDLORD)) {
             throw new ApiException(HttpStatus.CONFLICT, "Landlord already set", "This tenancy already has a landlord.");
         }
@@ -144,6 +154,11 @@ public class InviteService {
                     "This invite was sent to " + mask(invite.getEmail()) + ". Log in with that email address to accept it.");
         }
         Tenancy tenancy = tenancies.findById(invite.getTenancyId()).orElseThrow(InviteService::invalidLink);
+        if (!sandboxes.sameWorld(userId, tenancy.getId())) {
+            // A demo account can't join a real tenancy, nor a real account a demo one (also enforced in the
+            // database). Answer as for any invalid link.
+            throw invalidLink();
+        }
         tenancy.addMember(userId, invite.getRole(), now);
         invite.accept(userId, now);
         audit.record(tenancy.getId(), userId, "MEMBER_JOINED", "%s joined as %s".formatted(

@@ -9,7 +9,7 @@ const session = (token: string): Session => ({
   expiresInSeconds: 900,
   isNewUser: false,
   user: { id: "u1", email: "asha@example.com", displayName: "Asha", createdAt: "2026-12-21T00:00:00Z", admin: false,
-    termsAccepted: true, termsVersion: "2026-12", termsAcceptedAt: "2026-12-21T00:00:00Z", currentTermsVersion: "2026-12" },
+    termsAccepted: true, termsVersion: "2026-12", termsAcceptedAt: "2026-12-21T00:00:00Z", currentTermsVersion: "2026-12", demo: null },
 });
 
 const json = (status: number, body: unknown) =>

@@ -1,7 +1,6 @@
 package com.rentora.user;
 
 import com.rentora.common.web.ApiException;
-import com.rentora.config.AdminProperties;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -26,10 +25,10 @@ public class MeController {
     private final UserRepository users;
     private final Clock clock;
 
-    private final AdminProperties admin;
+    private final UserResponses responses;
 
-    public MeController(UserRepository users, Clock clock, AdminProperties admin) {
-        this.admin = admin;
+    public MeController(UserRepository users, Clock clock, UserResponses responses) {
+        this.responses = responses;
         this.users = users;
         this.clock = clock;
     }
@@ -38,7 +37,7 @@ public class MeController {
     @Transactional(readOnly = true)
     public UserResponse me(@AuthenticationPrincipal Jwt jwt) {
         User user = load(jwt);
-        return UserResponse.from(user, admin.isAdmin(user.getEmail()));
+        return responses.of(user);
     }
 
     @PatchMapping
@@ -46,7 +45,7 @@ public class MeController {
     public UserResponse update(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody UpdateProfileRequest request) {
         User user = load(jwt);
         user.changeDisplayName(request.displayName().strip(), clock.instant());
-        return UserResponse.from(user, admin.isAdmin(user.getEmail()));
+        return responses.of(user);
     }
 
     /** Records that the user accepted the terms and privacy notice they were shown. */
@@ -62,7 +61,7 @@ public class MeController {
         if (!Terms.CURRENT_VERSION.equals(user.getTermsVersion())) {
             user.acceptTerms(request.version(), clock.instant());
         }
-        return UserResponse.from(user, admin.isAdmin(user.getEmail()));
+        return responses.of(user);
     }
 
     private User load(Jwt jwt) {

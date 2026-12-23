@@ -127,6 +127,7 @@ public abstract class IntegrationTest {
         registry.add("rentora.jobs.enabled", () -> "false");
         // Tests dispatch the outbox themselves (OutboxDispatcher.dispatchDue) against the mocked mail sender.
         registry.add("rentora.outbox.dispatch-enabled", () -> "false");
+        registry.add("rentora.demo.enabled", () -> "true");
         registry.add("rentora.admin.admin-emails", () -> ADMIN_EMAIL);
         registry.add("rentora.admin.metrics-token", () -> METRICS_TOKEN);
     }

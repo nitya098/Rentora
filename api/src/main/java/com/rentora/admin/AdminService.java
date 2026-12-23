@@ -105,26 +105,29 @@ public class AdminService {
         Users userCounts = jdbc.sql("""
                 SELECT count(*), count(*) FILTER (WHERE last_login_at >= ?), count(*) FILTER (WHERE created_at >= ?),
                        count(*) FILTER (WHERE suspended_at IS NOT NULL)
-                FROM users""").params(since, since)
+                FROM users WHERE sandbox_id IS NULL""").params(since, since)
                 .query((rs, n) -> new Users(rs.getLong(1), rs.getLong(2), rs.getLong(3), rs.getLong(4))).single();
         Payments paymentCounts = jdbc.sql("""
                 SELECT count(*) FILTER (WHERE status IN ('CAPTURED', 'CONFIRMED') AND settled_at >= ?),
                        coalesce(sum(amount_paise) FILTER (WHERE status IN ('CAPTURED', 'CONFIRMED') AND settled_at >= ?), 0),
                        count(*) FILTER (WHERE status = 'CREATED' AND created_at < ?),
                        count(*) FILTER (WHERE status = 'PENDING_CONFIRMATION')
-                FROM payments""").params(since, since, Timestamp.from(clock.instant().minus(payments.reconcileAfter())))
+                FROM payments WHERE tenancy_id IN (SELECT id FROM tenancies WHERE sandbox_id IS NULL)""").params(since, since, Timestamp.from(clock.instant().minus(payments.reconcileAfter())))
                 .query((rs, n) -> new Payments(rs.getLong(1), rs.getLong(2), rs.getLong(3), rs.getLong(4),
                         count("SELECT count(*) FROM gateway_events WHERE received_at >= ?", since)))
                 .single();
         Agreements agreements = new Agreements(
-                count("SELECT count(*) FROM agreement_documents"),
-                count("SELECT count(*) FROM agreement_analyses"),
-                count("SELECT count(*) FROM agreement_analyses WHERE engine = 'ai'"),
-                count("SELECT count(*) FROM agreement_questions"),
+                count("SELECT count(*) FROM agreement_documents WHERE tenancy_id IN " + REAL_TENANCIES),
+                count("SELECT count(*) FROM agreement_analyses a JOIN agreement_documents d ON d.id = a.document_id "
+                        + "WHERE d.tenancy_id IN " + REAL_TENANCIES),
+                count("SELECT count(*) FROM agreement_analyses a JOIN agreement_documents d ON d.id = a.document_id "
+                        + "WHERE a.engine = 'ai' AND d.tenancy_id IN " + REAL_TENANCIES),
+                count("SELECT count(*) FROM agreement_questions q JOIN agreement_documents d ON d.id = q.document_id "
+                        + "WHERE d.tenancy_id IN " + REAL_TENANCIES),
                 count("SELECT coalesce(sum(prompt_tokens + completion_tokens), 0) FROM agreement_analyses WHERE created_at >= ?", since));
         List<DailyCount> signups = jdbc.sql("""
                 SELECT d::date, count(u.id) FROM generate_series(?::date - 13, ?::date, interval '1 day') d
-                LEFT JOIN users u ON (u.created_at AT TIME ZONE 'Asia/Kolkata')::date = d::date
+                LEFT JOIN users u ON (u.created_at AT TIME ZONE 'Asia/Kolkata')::date = d::date AND u.sandbox_id IS NULL
                 GROUP BY d ORDER BY d""")
                 .params(today(), today())
                 .query((rs, n) -> new DailyCount(rs.getDate(1).toLocalDate(), rs.getLong(2))).list();
@@ -159,12 +162,13 @@ public class AdminService {
         int offset = Math.max(page, 0) * limit;
         String like = query == null || query.isBlank() ? "%" : "%" + query.strip().toLowerCase(Locale.ROOT)
                 .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
-        long total = jdbc.sql("SELECT count(*) FROM users WHERE lower(email) LIKE ? OR lower(coalesce(display_name, '')) LIKE ?")
+        // Demo sandbox accounts are fictional and short-lived: not listed (ADR 0018).
+        long total = jdbc.sql("SELECT count(*) FROM users WHERE sandbox_id IS NULL AND (lower(email) LIKE ? OR lower(coalesce(display_name, '')) LIKE ?)")
                 .params(like, like).query(Long.class).single();
         List<UserRow> rows = jdbc.sql("""
                 SELECT u.id, u.email, u.display_name, u.created_at, u.last_login_at, u.suspended_at, u.suspended_reason,
                        (SELECT count(*) FROM tenancy_members m WHERE m.user_id = u.id)
-                FROM users u WHERE lower(u.email) LIKE ? OR lower(coalesce(u.display_name, '')) LIKE ?
+                FROM users u WHERE u.sandbox_id IS NULL AND (lower(u.email) LIKE ? OR lower(coalesce(u.display_name, '')) LIKE ?)
                 ORDER BY u.created_at DESC, u.id LIMIT ? OFFSET ?""")
                 .params(like, like, limit, offset)
                 .query((rs, n) -> new UserRow(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3),
@@ -177,7 +181,8 @@ public class AdminService {
     @Transactional
     public UserRow suspend(UUID adminId, UUID userId, String reason) {
         User actor = requireAdmin(adminId);
-        User target = users.findById(userId).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No such user", "That user doesn't exist."));
+        User target = users.findById(userId).filter(u -> u.getSandboxId() == null)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No such user", "That user doesn't exist."));
         if (admin.isAdmin(target.getEmail())) {
             throw new ApiException(HttpStatus.CONFLICT, "Administrator", "Administrators can't be suspended here. Remove them from RENTORA_ADMIN_EMAILS first.");
         }
@@ -196,7 +201,8 @@ public class AdminService {
     @Transactional
     public UserRow restore(UUID adminId, UUID userId) {
         User actor = requireAdmin(adminId);
-        User target = users.findById(userId).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No such user", "That user doesn't exist."));
+        User target = users.findById(userId).filter(u -> u.getSandboxId() == null)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No such user", "That user doesn't exist."));
         if (!target.isSuspended()) {
             throw new ApiException(HttpStatus.CONFLICT, "Not suspended", "This account isn't suspended.");
         }
@@ -246,9 +252,13 @@ public class AdminService {
     }
 
     /** Table names here are constants from this class, never user input. */
+    /** Real (non-demo) tenancies: the statistics leave demo sandboxes out (ADR 0018). */
+    static final String REAL_TENANCIES = "(SELECT id FROM tenancies WHERE sandbox_id IS NULL)";
+
     private Map<String, Long> byStatus(String table) {
         Map<String, Long> out = new LinkedHashMap<>();
-        jdbc.sql("SELECT status, count(*) FROM " + table + " GROUP BY status ORDER BY status")
+        String real = table.equals("tenancies") ? "sandbox_id IS NULL" : "tenancy_id IN " + REAL_TENANCIES;
+        jdbc.sql("SELECT status, count(*) FROM " + table + " WHERE " + real + " GROUP BY status ORDER BY status")
                 .query((rs, n) -> out.put(rs.getString(1), rs.getLong(2))).list();
         return out;
     }

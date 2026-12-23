@@ -113,6 +113,11 @@ public class SecurityConfig {
                         // Document verification is public by design; it reveals no personal details (ADR 0014).
                         .requestMatchers(HttpMethod.GET, "/api/v1/verify/*")
                         .permitAll()
+                        // The demo: whether it's on, and starting one (fictional accounts only; ADR 0018).
+                        .requestMatchers(HttpMethod.GET, "/api/v1/demo")
+                        .permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/demo")
+                        .permitAll()
                         .anyRequest()
                         .authenticated())
                 .oauth2ResourceServer(resourceServer -> resourceServer.jwt(Customizer.withDefaults()));

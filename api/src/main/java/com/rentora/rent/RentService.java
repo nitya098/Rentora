@@ -1,5 +1,6 @@
 package com.rentora.rent;
 
+import com.rentora.demo.Sandboxes;
 import com.rentora.ledger.Account;
 import com.rentora.ledger.Ledger;
 import com.rentora.ledger.Ledger.TrialBalance;
@@ -49,8 +50,13 @@ public class RentService {
     private final UserRepository users;
     private final TenancyEnd tenancyEnd;
 
+    private final Sandboxes sandboxes;
+
+
     public RentService(TenancyAccess access, ChargeService chargeService, PaymentRepository payments,
-            ReceiptRepository receipts, Ledger ledger, PaymentGateway gateway, UserRepository users, TenancyEnd tenancyEnd) {
+            ReceiptRepository receipts, Ledger ledger, PaymentGateway gateway, UserRepository users, TenancyEnd tenancyEnd, Sandboxes sandboxes) {
+
+        this.sandboxes = sandboxes;
         this.tenancyEnd = tenancyEnd;
         this.access = access;
         this.chargeService = chargeService;
@@ -133,10 +139,12 @@ public class RentService {
                 tenancy.terms().securityDepositPaise(), depositHeld, tenancy.terms().monthlyRentPaise());
         LedgerCheck check = new LedgerCheck(books.balanced(), books.entries(), books.totalDebits(), books.totalCredits(),
                 books.balances());
+        // No payment gateway in a demo sandbox: nothing there may reach a real payment provider.
+        GatewayMode mode = sandboxes.isSandboxTenancy(tenancyId) ? GatewayMode.DISABLED : gateway.mode();
         Permissions permissions = new Permissions(
-                active && myRole == TenancyRole.TENANT && gateway.mode() != GatewayMode.DISABLED && receivable > 0,
+                active && myRole == TenancyRole.TENANT && mode != GatewayMode.DISABLED && receivable > 0,
                 active, landlord);
-        return new RentOverview(active, gateway.mode(), totals, nextDue, chargeViews, paymentViews, statement, check,
+        return new RentOverview(active, mode, totals, nextDue, chargeViews, paymentViews, statement, check,
                 tenants, permissions, tenancyEnd.lastDay(tenancy), tenancy.getStatus() == TenancyStatus.ENDED);
     }
 

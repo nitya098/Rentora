@@ -48,6 +48,10 @@ public class User {
     @Column(name = "deleted_at")
     private Instant deletedAt;
 
+    /** The demo sandbox this fictional account belongs to; null for every real account. Set once, at creation. */
+    @Column(name = "sandbox_id", updatable = false)
+    private UUID sandboxId;
+
     protected User() {
         // for JPA
     }
@@ -101,6 +105,18 @@ public class User {
     }
 
     public static final String DELETED_NAME = "Deleted user";
+
+    /** A fictional account in a demo sandbox (ADR 0018). */
+    public static User sandbox(UUID sandboxId, String email, String displayName, Instant now) {
+        User user = new User(email, now);
+        user.sandboxId = sandboxId;
+        user.displayName = displayName;
+        return user;
+    }
+
+    public UUID getSandboxId() {
+        return sandboxId;
+    }
 
     public boolean isDeleted() {
         return deletedAt != null;

@@ -164,6 +164,38 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/demo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["demoInfo"];
+        put?: never;
+        post: operations["demoStart"];
+        delete: operations["demoEnd"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/demo/switch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["demoSwitchSides"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invites/{token}": {
         parameters: {
             query?: never;
@@ -1787,6 +1819,16 @@ export type components = {
         ClaimStatus: "PENDING" | "ACCEPTED" | "DEEMED_ACCEPTED" | "DISPUTED" | "WITHDRAWN";
         /** @enum {string} */
         CostBorneBy: "LANDLORD" | "TENANT" | "SHARED";
+        DemoInfo: {
+            enabled: boolean;
+            /** Format: int64 */
+            lifetimeMinutes: number;
+        };
+        /** @enum {string} */
+        DemoRole: "TENANT" | "LANDLORD";
+        DemoStartRequest: {
+            role: components["schemas"]["DemoRole"];
+        };
         /** @enum {string} */
         EntryKind: "RENT_CHARGE" | "RENT_ADJUSTMENT" | "DEPOSIT_CHARGE" | "ONLINE_PAYMENT" | "OFFLINE_PAYMENT" | "PAYMENT_VOID" | "DEDUCTION_CHARGE" | "DEPOSIT_APPLIED" | "DEPOSIT_REFUND" | "REFUND_REVERSAL";
         /** @enum {string} */
@@ -2739,6 +2781,7 @@ export type components = {
             /** Format: date-time */
             createdAt: string;
             currentTermsVersion: string;
+            demo: components["schemas"]["UserResponseDemo"] | null;
             displayName: string | null;
             email: string;
             /** Format: uuid */
@@ -2747,6 +2790,13 @@ export type components = {
             /** Format: date-time */
             termsAcceptedAt: string | null;
             termsVersion: string | null;
+        };
+        UserResponseDemo: {
+            /** Format: date-time */
+            expiresAt: string;
+            otherName: string;
+            /** @enum {string} */
+            role: "TENANT" | "LANDLORD";
         };
         VerifyVerifiedDocument: {
             city: string;
@@ -3065,6 +3115,128 @@ export interface operations {
             cookie?: {
                 rentora_refresh?: string;
             };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthSessionResponse"];
+                };
+            };
+            /** @description Error (problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    demoInfo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoInfo"];
+                };
+            };
+            /** @description Error (problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    demoStart: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Rentora-Client"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemoStartRequest"];
+            };
+        };
+        responses: {
+            /** @description Signed in to a new demo sandbox; the refresh-token cookie is set */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthSessionResponse"];
+                };
+            };
+            /** @description Error (problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    demoEnd: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted; the refresh-token cookie is cleared */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error (problem details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    demoSwitchSides: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Rentora-Client"?: string;
+            };
+            path?: never;
+            cookie?: never;
         };
         requestBody?: never;
         responses: {
