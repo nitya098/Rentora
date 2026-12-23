@@ -10,6 +10,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import net from "node:net";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { workDir } from "./work-dir.mjs";
@@ -109,11 +110,15 @@ function commandLine(pid) {
   }
 }
 
-/** Still the process we started? Guards against a recycled process ID after a restart. */
-function ours(info) {
+/**
+ * Still the process we started? Guards against a recycled process ID. If the command line can't be read (no
+ * PowerShell, say), trust the record only if it was made since the machine last started.
+ */
+function ours(info, startedAt) {
   if (!alive(info.pid)) return false;
   const line = commandLine(info.pid);
-  return line !== null && line.includes(info.marker);
+  if (line !== null) return line.includes(info.marker);
+  return Date.parse(startedAt ?? 0) > Date.now() - os.uptime() * 1000;
 }
 
 /** Stops a process and everything it started. */
@@ -152,7 +157,7 @@ function forceKill(pid) {
 async function stop({ quiet = false } = {}) {
   const state = readState();
   const entries = Object.entries(state.processes ?? {}).filter(([name, info]) => {
-    if (ours(info)) return true;
+    if (ours(info, state.startedAt)) return true;
     if (alive(info.pid) && !quiet) console.log(`Not stopping pid ${info.pid}: it is no longer the ${name} process started here`);
     return false;
   });
@@ -217,7 +222,7 @@ async function start() {
   // Refuse to start twice, or on top of something else: the old e2e stack once kept an email catcher running
   // that swallowed the next run's login codes.
   const previous = readState();
-  if (Object.values(previous.processes ?? {}).some((p) => ours(p))) {
+  if (Object.values(previous.processes ?? {}).some((p) => ours(p, previous.startedAt))) {
     fail("The test stack is already running. Stop it first:  node e2e/support/stack.mjs stop");
   }
   const taken = [];
@@ -291,7 +296,7 @@ async function start() {
 async function status() {
   const state = readState();
   for (const [name, p] of Object.entries(state.processes ?? {})) {
-    console.log(`${name.padEnd(8)} pid ${p.pid} ${ours(p) ? "running" : "not running"}`);
+    console.log(`${name.padEnd(8)} pid ${p.pid} ${ours(p, state.startedAt) ? "running" : "not running"}`);
   }
   for (const [name, port] of [["api", API_PORT], ["web", WEB_PORT], ["smtp", SMTP_PORT], ["fake-ai", AI_PORT]]) {
     console.log(`port ${String(port).padEnd(5)} (${name}) ${(await portOpen(port)) ? "open" : "closed"}`);
