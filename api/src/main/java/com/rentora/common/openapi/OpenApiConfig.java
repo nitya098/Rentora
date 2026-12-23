@@ -1,6 +1,7 @@
 package com.rentora.common.openapi;
 
 import com.rentora.common.web.PublicEndpoint;
+import io.swagger.v3.core.jackson.ModelResolver;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
@@ -38,6 +39,11 @@ import org.springframework.web.method.HandlerMethod;
 public class OpenApiConfig {
 
     static final String BEARER = "bearer";
+
+    static {
+        // Enums become named schemas (RepairCategory, PaymentMethod...) that clients can refer to.
+        ModelResolver.enumsAsRef = true;
+    }
 
     @Bean
     OpenAPI rentoraOpenApi() {

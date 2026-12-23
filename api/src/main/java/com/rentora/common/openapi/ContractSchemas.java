@@ -7,10 +7,12 @@ import io.swagger.v3.oas.models.PathItem;
 import io.swagger.v3.oas.models.headers.Header;
 import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.MediaType;
+import io.swagger.v3.oas.models.media.ObjectSchema;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import java.lang.reflect.AnnotatedType;
+import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -177,6 +179,10 @@ public final class ContractSchemas {
             if (property == null) {
                 continue;
             }
+            if (enumKeys(component) instanceof Class<?> keys && property.getAdditionalProperties() instanceof Schema<?> values) {
+                property = enumKeyedMap(keys, values);
+                schema.getProperties().put(component.getName(), property);
+            }
             boolean optional = isNullable(component);
             if (!(input && optional)) {
                 required.add(component.getName());
@@ -186,6 +192,30 @@ public final class ContractSchemas {
             }
         }
         schema.setRequired(new ArrayList<>(required));
+    }
+
+    /** The key type of a {@code Map<SomeEnum, V>} component, or null. */
+    private static @Nullable Class<?> enumKeys(RecordComponent component) {
+        if (Map.class.isAssignableFrom(component.getType())
+                && component.getGenericType() instanceof ParameterizedType map
+                && map.getActualTypeArguments()[0] instanceof Class<?> key && key.isEnum()) {
+            return key;
+        }
+        return null;
+    }
+
+    /**
+     * JSON keys of an enum-keyed map are the enum's names, each one optional. OpenAPI's {@code propertyNames}
+     * says the same but code generators ignore it, so the keys are spelled out as properties.
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static Schema<?> enumKeyedMap(Class<?> keys, Schema<?> values) {
+        Schema map = new ObjectSchema();
+        for (Object constant : keys.getEnumConstants()) {
+            map.addProperty(((Enum<?>) constant).name(), values);
+        }
+        map.setAdditionalProperties(false);
+        return map;
     }
 
     static boolean isNullable(RecordComponent component) {

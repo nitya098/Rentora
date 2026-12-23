@@ -392,6 +392,7 @@
             "type" : "string"
           },
           "engine" : {
+            "enum" : [ "rules", "ai" ],
             "type" : "string"
           },
           "id" : {
@@ -473,8 +474,7 @@
             "type" : "array"
           },
           "key" : {
-            "enum" : [ "MONTHLY_RENT", "SECURITY_DEPOSIT", "MAINTENANCE", "RENT_DUE_DAY", "START_DATE", "DURATION", "LOCK_IN", "NOTICE_PERIOD", "RENT_ESCALATION", "DEPOSIT_REFUND", "UTILITIES", "LATE_PAYMENT" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/TermKey"
           },
           "label" : {
             "type" : "string"
@@ -483,6 +483,7 @@
             "type" : "string"
           },
           "status" : {
+            "enum" : [ "MATCH", "DIFFERS", "NOT_IN_RENTORA" ],
             "type" : "string"
           },
           "verified" : {
@@ -509,6 +510,7 @@
             "type" : "integer"
           },
           "source" : {
+            "enum" : [ "PDF", "TEXT" ],
             "type" : "string"
           },
           "uploadedAt" : {
@@ -556,6 +558,7 @@
             "type" : "array"
           },
           "engine" : {
+            "enum" : [ "rules", "ai" ],
             "type" : "string"
           },
           "evidence" : {
@@ -603,8 +606,7 @@
             "type" : [ "string", "null" ]
           },
           "key" : {
-            "enum" : [ "MONTHLY_RENT", "SECURITY_DEPOSIT", "MAINTENANCE", "RENT_DUE_DAY", "START_DATE", "DURATION", "LOCK_IN", "NOTICE_PERIOD", "RENT_ESCALATION", "DEPOSIT_REFUND", "UTILITIES", "LATE_PAYMENT" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/TermKey"
           },
           "label" : {
             "type" : "string"
@@ -613,8 +615,7 @@
             "type" : "string"
           },
           "unit" : {
-            "enum" : [ "PAISE", "DAY_OF_MONTH", "DATE", "MONTHS", "DAYS", "BASIS_POINTS", "TEXT" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/TermKeyUnit"
           },
           "value" : {
             "type" : [ "string", "null" ]
@@ -708,6 +709,10 @@
         "required" : [ "citations", "evidence", "text", "verified" ],
         "type" : "object"
       },
+      "AnalysisSeverity" : {
+        "enum" : [ "INFO", "CAUTION", "WARNING" ],
+        "type" : "string"
+      },
       "AnalysisWatchOut" : {
         "properties" : {
           "citations" : {
@@ -718,8 +723,7 @@
             "type" : "array"
           },
           "code" : {
-            "enum" : [ "NON_REFUNDABLE_DEPOSIT", "LOCK_IN_PENALTY", "MOVE_OUT_CHARGES", "ENTRY_WITHOUT_NOTICE", "ONE_SIDED_TERMINATION", "HIGH_ESCALATION", "LATE_FEE", "HIGH_DEPOSIT", "OTHER" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/WatchOutCode"
           },
           "evidence" : {
             "type" : [ "string", "null" ]
@@ -728,8 +732,7 @@
             "type" : "string"
           },
           "severity" : {
-            "enum" : [ "INFO", "CAUTION", "WARNING" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/AnalysisSeverity"
           },
           "title" : {
             "type" : "string"
@@ -802,11 +805,38 @@
         "required" : [ "code", "email" ],
         "type" : "object"
       },
+      "Category" : {
+        "enum" : [ "ACCOUNT", "RENT", "INSPECTION", "REPAIRS", "MOVE_OUT", "SETTLEMENT" ],
+        "type" : "string"
+      },
+      "ChargeKind" : {
+        "enum" : [ "DEPOSIT", "RENT", "RENT_ADJUSTMENT", "DEDUCTION" ],
+        "type" : "string"
+      },
+      "ClaimKind" : {
+        "enum" : [ "DAMAGE", "MISSING_ITEM", "CLEANING", "REPAIR", "UTILITIES", "OTHER" ],
+        "type" : "string"
+      },
+      "ClaimStatus" : {
+        "enum" : [ "PENDING", "ACCEPTED", "DEEMED_ACCEPTED", "DISPUTED", "WITHDRAWN" ],
+        "type" : "string"
+      },
+      "CostBorneBy" : {
+        "enum" : [ "LANDLORD", "TENANT", "SHARED" ],
+        "type" : "string"
+      },
+      "EntryKind" : {
+        "enum" : [ "RENT_CHARGE", "RENT_ADJUSTMENT", "DEPOSIT_CHARGE", "ONLINE_PAYMENT", "OFFLINE_PAYMENT", "PAYMENT_VOID", "DEDUCTION_CHARGE", "DEPOSIT_APPLIED", "DEPOSIT_REFUND", "REFUND_REVERSAL" ],
+        "type" : "string"
+      },
+      "GatewayMode" : {
+        "enum" : [ "RAZORPAY", "SIMULATED", "DISABLED" ],
+        "type" : "string"
+      },
       "InspectionAddItemRequest" : {
         "properties" : {
           "category" : {
-            "enum" : [ "WALLS", "FLOOR", "CEILING", "DOOR", "WINDOW", "ELECTRICAL", "PLUMBING", "FIXTURE", "FURNITURE", "APPLIANCE", "METER", "KEYS", "OTHER" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/ItemCategory"
           },
           "name" : {
             "maxLength" : 80,
@@ -867,12 +897,14 @@
       "InspectionBaselineView" : {
         "properties" : {
           "change" : {
-            "enum" : [ "SAME", "WORSE", "BETTER", "CHANGED", "NEW", "PENDING" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/ItemChange"
           },
           "condition" : {
-            "enum" : [ "NOT_CHECKED", "GOOD", "WORN", "DAMAGED", "NOT_WORKING", "MISSING", "NOT_APPLICABLE", null ],
-            "type" : [ "string", "null" ]
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ItemCondition"
+            }, {
+              "type" : "null"
+            } ]
           },
           "note" : {
             "type" : [ "string", "null" ]
@@ -967,12 +999,10 @@
             } ]
           },
           "category" : {
-            "enum" : [ "WALLS", "FLOOR", "CEILING", "DOOR", "WINDOW", "ELECTRICAL", "PLUMBING", "FIXTURE", "FURNITURE", "APPLIANCE", "METER", "KEYS", "OTHER" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/ItemCategory"
           },
           "condition" : {
-            "enum" : [ "NOT_CHECKED", "GOOD", "WORN", "DAMAGED", "NOT_WORKING", "MISSING", "NOT_APPLICABLE" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/ItemCondition"
           },
           "id" : {
             "format" : "uuid",
@@ -1025,8 +1055,7 @@
             "type" : "string"
           },
           "purpose" : {
-            "enum" : [ "RECORD", "DISPUTE" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/PhotoPurpose"
           },
           "receivedAt" : {
             "format" : "date-time",
@@ -1061,8 +1090,7 @@
             "type" : [ "string", "null" ]
           },
           "decision" : {
-            "enum" : [ "ACCEPTED", "DISPUTED" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/ReviewDecision"
           }
         },
         "required" : [ "decision" ],
@@ -1110,8 +1138,7 @@
             "type" : "string"
           },
           "decision" : {
-            "enum" : [ "ACCEPTED", "DISPUTED" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/ReviewDecision"
           },
           "mine" : {
             "type" : "boolean"
@@ -1139,8 +1166,7 @@
             "type" : "string"
           },
           "roomType" : {
-            "enum" : [ "GENERAL", "LIVING", "BEDROOM", "KITCHEN", "BATHROOM", "BALCONY", "DINING", "STUDY", "UTILITY", "OTHER" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/RoomType"
           }
         },
         "required" : [ "checkedItems", "items", "name", "roomType" ],
@@ -1156,12 +1182,10 @@
             "type" : "string"
           },
           "outcome" : {
-            "enum" : [ "SIGNED", "NO_RESPONSE" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/SignoffOutcome"
           },
           "role" : {
-            "enum" : [ "LANDLORD", "TENANT" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/TenancyRole"
           },
           "userId" : {
             "format" : "uuid",
@@ -1174,12 +1198,15 @@
       "InspectionStartRequest" : {
         "properties" : {
           "type" : {
-            "enum" : [ "MOVE_IN", "MOVE_OUT" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/InspectionType"
           }
         },
         "required" : [ "type" ],
         "type" : "object"
+      },
+      "InspectionStatus" : {
+        "enum" : [ "IN_PROGRESS", "COMPLETED", "LOCKED" ],
+        "type" : "string"
       },
       "InspectionSummary" : {
         "properties" : {
@@ -1221,26 +1248,27 @@
             "type" : "string"
           },
           "status" : {
-            "enum" : [ "IN_PROGRESS", "COMPLETED", "LOCKED" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/InspectionStatus"
           },
           "totalItems" : {
             "format" : "int32",
             "type" : "integer"
           },
           "type" : {
-            "enum" : [ "MOVE_IN", "MOVE_OUT" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/InspectionType"
           }
         },
         "required" : [ "checkedItems", "completedAt", "completedByName", "id", "lockedAt", "photoCount", "recordHash", "reviewDeadline", "startedAt", "startedByName", "status", "totalItems", "type" ],
         "type" : "object"
       },
+      "InspectionType" : {
+        "enum" : [ "MOVE_IN", "MOVE_OUT" ],
+        "type" : "string"
+      },
       "InspectionUpdateItemRequest" : {
         "properties" : {
           "condition" : {
-            "enum" : [ "NOT_CHECKED", "GOOD", "WORN", "DAMAGED", "NOT_WORKING", "MISSING", "NOT_APPLICABLE" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/ItemCondition"
           },
           "note" : {
             "maxLength" : 1000,
@@ -1280,6 +1308,18 @@
         },
         "required" : [ "checkedAt", "intact", "photosChecked", "photosMismatched", "recomputedFingerprint", "recordMatches", "storedFingerprint" ],
         "type" : "object"
+      },
+      "ItemCategory" : {
+        "enum" : [ "WALLS", "FLOOR", "CEILING", "DOOR", "WINDOW", "ELECTRICAL", "PLUMBING", "FIXTURE", "FURNITURE", "APPLIANCE", "METER", "KEYS", "OTHER" ],
+        "type" : "string"
+      },
+      "ItemChange" : {
+        "enum" : [ "SAME", "WORSE", "BETTER", "CHANGED", "NEW", "PENDING" ],
+        "type" : "string"
+      },
+      "ItemCondition" : {
+        "enum" : [ "NOT_CHECKED", "GOOD", "WORN", "DAMAGED", "NOT_WORKING", "MISSING", "NOT_APPLICABLE" ],
+        "type" : "string"
       },
       "MeAcceptTermsRequest" : {
         "properties" : {
@@ -1325,8 +1365,7 @@
             "type" : "string"
           },
           "status" : {
-            "enum" : [ "IN_PROGRESS", "COMPLETED", "LOCKED" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/InspectionStatus"
           }
         },
         "required" : [ "id", "status" ],
@@ -1360,8 +1399,11 @@
             "type" : "string"
           },
           "givenByRole" : {
-            "enum" : [ "LANDLORD", "TENANT", null ],
-            "type" : [ "string", "null" ]
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/TenancyRole"
+            }, {
+              "type" : "null"
+            } ]
           },
           "id" : {
             "format" : "uuid",
@@ -1459,8 +1501,7 @@
       "NotificationPreference" : {
         "properties" : {
           "category" : {
-            "enum" : [ "ACCOUNT", "RENT", "INSPECTION", "REPAIRS", "MOVE_OUT", "SETTLEMENT" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/Category"
           },
           "email" : {
             "type" : "boolean"
@@ -1478,8 +1519,7 @@
       "NotificationPreferenceUpdate" : {
         "properties" : {
           "category" : {
-            "enum" : [ "ACCOUNT", "RENT", "INSPECTION", "REPAIRS", "MOVE_OUT", "SETTLEMENT" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/Category"
           },
           "email" : {
             "type" : "boolean"
@@ -1504,8 +1544,7 @@
             "type" : "string"
           },
           "category" : {
-            "enum" : [ "ACCOUNT", "RENT", "INSPECTION", "REPAIRS", "MOVE_OUT", "SETTLEMENT" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/Category"
           },
           "createdAt" : {
             "format" : "date-time",
@@ -1531,6 +1570,18 @@
         },
         "required" : [ "body", "category", "createdAt", "id", "link", "read", "tenancyId", "title" ],
         "type" : "object"
+      },
+      "PaymentMethod" : {
+        "enum" : [ "ONLINE", "UPI", "BANK_TRANSFER", "CASH", "CHEQUE", "OTHER" ],
+        "type" : "string"
+      },
+      "PaymentStatus" : {
+        "enum" : [ "CREATED", "CAPTURED", "FAILED", "PENDING_CONFIRMATION", "CONFIRMED", "REJECTED", "VOIDED" ],
+        "type" : "string"
+      },
+      "PhotoPurpose" : {
+        "enum" : [ "RECORD", "DISPUTE" ],
+        "type" : "string"
       },
       "PrivacyDeleteRequest" : {
         "properties" : {
@@ -1582,6 +1633,18 @@
         "required" : [ "status", "title" ],
         "type" : "object"
       },
+      "PropertyType" : {
+        "enum" : [ "APARTMENT", "INDEPENDENT_HOUSE", "BUILDER_FLOOR", "PG_ROOM", "OTHER" ],
+        "type" : "string"
+      },
+      "RefundStatus" : {
+        "enum" : [ "SENT", "CONFIRMED", "NOT_RECEIVED" ],
+        "type" : "string"
+      },
+      "RentChargeStatus" : {
+        "enum" : [ "PAID", "PARTLY_PAID", "OVERDUE", "DUE_TODAY", "UPCOMING" ],
+        "type" : "string"
+      },
       "RentChargeView" : {
         "properties" : {
           "amountPaise" : {
@@ -1597,8 +1660,7 @@
             "type" : "string"
           },
           "kind" : {
-            "enum" : [ "DEPOSIT", "RENT", "RENT_ADJUSTMENT", "DEDUCTION" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/ChargeKind"
           },
           "label" : {
             "type" : "string"
@@ -1615,8 +1677,7 @@
             "type" : "integer"
           },
           "status" : {
-            "enum" : [ "PAID", "PARTLY_PAID", "OVERDUE", "DUE_TODAY", "UPCOMING" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/RentChargeStatus"
           }
         },
         "required" : [ "amountPaise", "dueDate", "id", "kind", "label", "paidPaise", "period", "remainingPaise", "status" ],
@@ -1656,8 +1717,7 @@
             "type" : "string"
           },
           "gateway" : {
-            "enum" : [ "RAZORPAY", "SIMULATED", "DISABLED" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/GatewayMode"
           },
           "keyId" : {
             "type" : [ "string", "null" ]
@@ -1695,9 +1755,32 @@
             "type" : "boolean"
           },
           "balances" : {
-            "additionalProperties" : {
-              "format" : "int64",
-              "type" : "integer"
+            "additionalProperties" : false,
+            "properties" : {
+              "DEDUCTIONS" : {
+                "format" : "int64",
+                "type" : "integer"
+              },
+              "DEPOSIT_LIABILITY" : {
+                "format" : "int64",
+                "type" : "integer"
+              },
+              "GATEWAY_CLEARING" : {
+                "format" : "int64",
+                "type" : "integer"
+              },
+              "LANDLORD_DIRECT" : {
+                "format" : "int64",
+                "type" : "integer"
+              },
+              "RENT_INCOME" : {
+                "format" : "int64",
+                "type" : "integer"
+              },
+              "TENANT_RECEIVABLE" : {
+                "format" : "int64",
+                "type" : "integer"
+              }
             },
             "type" : "object"
           },
@@ -1726,8 +1809,7 @@
             "type" : "integer"
           },
           "method" : {
-            "enum" : [ "ONLINE", "UPI", "BANK_TRANSFER", "CASH", "CHEQUE", "OTHER" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/PaymentMethod"
           },
           "note" : {
             "maxLength" : 500,
@@ -1782,8 +1864,7 @@
             "type" : [ "string", "null" ]
           },
           "gateway" : {
-            "enum" : [ "RAZORPAY", "SIMULATED", "DISABLED" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/GatewayMode"
           },
           "ledger" : {
             "$ref" : "#/components/schemas/RentLedgerCheck"
@@ -1866,8 +1947,7 @@
             "type" : "string"
           },
           "method" : {
-            "enum" : [ "ONLINE", "UPI", "BANK_TRANSFER", "CASH", "CHEQUE", "OTHER" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/PaymentMethod"
           },
           "note" : {
             "type" : [ "string", "null" ]
@@ -1897,8 +1977,7 @@
             "type" : [ "string", "null" ]
           },
           "status" : {
-            "enum" : [ "CREATED", "CAPTURED", "FAILED", "PENDING_CONFIRMATION", "CONFIRMED", "REJECTED", "VOIDED" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/PaymentStatus"
           }
         },
         "required" : [ "amountPaise", "canConfirm", "canVoid", "createdAt", "decisionReason", "failureReason", "gatewayPaymentId", "id", "method", "note", "paidOn", "payerId", "payerName", "receiptNumber", "recordedByName", "reference", "settledAt", "status" ],
@@ -1967,8 +2046,7 @@
             "type" : "string"
           },
           "kind" : {
-            "enum" : [ "RENT_CHARGE", "RENT_ADJUSTMENT", "DEPOSIT_CHARGE", "ONLINE_PAYMENT", "OFFLINE_PAYMENT", "PAYMENT_VOID", "DEDUCTION_CHARGE", "DEPOSIT_APPLIED", "DEPOSIT_REFUND", "REFUND_REVERSAL" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/EntryKind"
           },
           "paidPaise" : {
             "format" : "int64",
@@ -2039,6 +2117,14 @@
         "required" : [ "acknowledge", "cancel", "close", "comment", "reopen", "resolve", "start" ],
         "type" : "object"
       },
+      "RepairCategory" : {
+        "enum" : [ "PLUMBING", "ELECTRICAL", "APPLIANCE", "FURNITURE", "STRUCTURE", "PEST", "OTHER" ],
+        "type" : "string"
+      },
+      "RepairEventKind" : {
+        "enum" : [ "RAISED", "COMMENT", "PHOTO", "ACKNOWLEDGED", "STARTED", "RESOLVED", "REOPENED", "CLOSED", "AUTO_CLOSED", "CANCELLED" ],
+        "type" : "string"
+      },
       "RepairEventView" : {
         "properties" : {
           "actorName" : {
@@ -2053,8 +2139,7 @@
             "type" : "string"
           },
           "kind" : {
-            "enum" : [ "RAISED", "COMMENT", "PHOTO", "ACKNOWLEDGED", "STARTED", "RESOLVED", "REOPENED", "CLOSED", "AUTO_CLOSED", "CANCELLED" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/RepairEventKind"
           },
           "message" : {
             "type" : [ "string", "null" ]
@@ -2105,8 +2190,7 @@
       "RepairRaiseRequest" : {
         "properties" : {
           "category" : {
-            "enum" : [ "PLUMBING", "ELECTRICAL", "APPLIANCE", "FURNITURE", "STRUCTURE", "PEST", "OTHER" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/RepairCategory"
           },
           "description" : {
             "maxLength" : 2000,
@@ -2124,8 +2208,7 @@
             "type" : "string"
           },
           "urgency" : {
-            "enum" : [ "URGENT", "NORMAL", "LOW" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/RepairUrgency"
           }
         },
         "required" : [ "category", "description", "title", "urgency" ],
@@ -2134,8 +2217,11 @@
       "RepairResolveRequest" : {
         "properties" : {
           "costBorneBy" : {
-            "enum" : [ "LANDLORD", "TENANT", "SHARED", null ],
-            "type" : [ "string", "null" ]
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/CostBorneBy"
+            }, {
+              "type" : "null"
+            } ]
           },
           "costPaise" : {
             "format" : "int64",
@@ -2151,6 +2237,10 @@
         },
         "type" : "object"
       },
+      "RepairStatus" : {
+        "enum" : [ "OPEN", "ACKNOWLEDGED", "IN_PROGRESS", "RESOLVED", "CLOSED", "CANCELLED" ],
+        "type" : "string"
+      },
       "RepairTicketDetail" : {
         "properties" : {
           "acknowledgedAt" : {
@@ -2165,8 +2255,11 @@
             "type" : [ "string", "null" ]
           },
           "costBorneBy" : {
-            "enum" : [ "LANDLORD", "TENANT", "SHARED", null ],
-            "type" : [ "string", "null" ]
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/CostBorneBy"
+            }, {
+              "type" : "null"
+            } ]
           },
           "costPaise" : {
             "format" : "int64",
@@ -2228,8 +2321,7 @@
       "RepairTicketSummary" : {
         "properties" : {
           "category" : {
-            "enum" : [ "PLUMBING", "ELECTRICAL", "APPLIANCE", "FURNITURE", "STRUCTURE", "PEST", "OTHER" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/RepairCategory"
           },
           "comments" : {
             "format" : "int32",
@@ -2265,8 +2357,7 @@
             "type" : [ "string", "null" ]
           },
           "status" : {
-            "enum" : [ "OPEN", "ACKNOWLEDGED", "IN_PROGRESS", "RESOLVED", "CLOSED", "CANCELLED" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/RepairStatus"
           },
           "title" : {
             "type" : "string"
@@ -2276,12 +2367,27 @@
             "type" : "string"
           },
           "urgency" : {
-            "enum" : [ "URGENT", "NORMAL", "LOW" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/RepairUrgency"
           }
         },
         "required" : [ "category", "comments", "id", "number", "overdue", "photos", "raisedAt", "raisedByName", "responseDueAt", "roomName", "status", "title", "updatedAt", "urgency" ],
         "type" : "object"
+      },
+      "RepairUrgency" : {
+        "enum" : [ "URGENT", "NORMAL", "LOW" ],
+        "type" : "string"
+      },
+      "ReviewDecision" : {
+        "enum" : [ "ACCEPTED", "DISPUTED" ],
+        "type" : "string"
+      },
+      "RoomTemplatesLayout" : {
+        "enum" : [ "RK_1", "BHK_1", "BHK_2", "BHK_3", "BHK_4", "EMPTY" ],
+        "type" : "string"
+      },
+      "RoomType" : {
+        "enum" : [ "GENERAL", "LIVING", "BEDROOM", "KITCHEN", "BATHROOM", "BALCONY", "DINING", "STUDY", "UTILITY", "OTHER" ],
+        "type" : "string"
       },
       "SettlementActions" : {
         "properties" : {
@@ -2309,6 +2415,10 @@
         },
         "required" : [ "addClaims", "confirmRefund", "finalizeAfterDeadline", "propose", "recordRefund", "reportNotReceived", "start" ],
         "type" : "object"
+      },
+      "SettlementAgreementBasis" : {
+        "enum" : [ "ALL_ACCEPTED", "DEADLINE_PASSED" ],
+        "type" : "string"
       },
       "SettlementClaimActions" : {
         "properties" : {
@@ -2346,8 +2456,7 @@
             "type" : [ "string", "null" ]
           },
           "kind" : {
-            "enum" : [ "DAMAGE", "MISSING_ITEM", "CLEANING", "REPAIR", "UTILITIES", "OTHER" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/ClaimKind"
           },
           "repairTicketId" : {
             "format" : "uuid",
@@ -2385,8 +2494,7 @@
             } ]
           },
           "kind" : {
-            "enum" : [ "DAMAGE", "MISSING_ITEM", "CLEANING", "REPAIR", "UTILITIES", "OTHER" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/ClaimKind"
           },
           "originalPaise" : {
             "format" : "int64",
@@ -2414,12 +2522,19 @@
             "type" : [ "string", "null" ]
           },
           "status" : {
-            "enum" : [ "PENDING", "ACCEPTED", "DEEMED_ACCEPTED", "DISPUTED", "WITHDRAWN" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/ClaimStatus"
           }
         },
         "required" : [ "actions", "amountPaise", "counterPaise", "description", "id", "item", "kind", "originalPaise", "position", "repair", "respondedAt", "respondedByName", "responseReason", "status" ],
         "type" : "object"
+      },
+      "SettlementDecision" : {
+        "enum" : [ "ACCEPT", "DISPUTE" ],
+        "type" : "string"
+      },
+      "SettlementEventKind" : {
+        "enum" : [ "STARTED", "PROPOSED", "CLAIM_ACCEPTED", "CLAIM_DISPUTED", "CLAIM_REVISED", "CLAIM_WITHDRAWN", "AGREED", "REFUND_SENT", "REFUND_CONFIRMED", "REFUND_NOT_RECEIVED", "SETTLED" ],
+        "type" : "string"
       },
       "SettlementEventView" : {
         "properties" : {
@@ -2431,8 +2546,7 @@
             "type" : "string"
           },
           "kind" : {
-            "enum" : [ "STARTED", "PROPOSED", "CLAIM_ACCEPTED", "CLAIM_DISPUTED", "CLAIM_REVISED", "CLAIM_WITHDRAWN", "AGREED", "REFUND_SENT", "REFUND_CONFIRMED", "REFUND_NOT_RECEIVED", "SETTLED" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/SettlementEventKind"
           },
           "message" : {
             "type" : [ "string", "null" ]
@@ -2444,8 +2558,7 @@
       "SettlementItemEvidence" : {
         "properties" : {
           "after" : {
-            "enum" : [ "NOT_CHECKED", "GOOD", "WORN", "DAMAGED", "NOT_WORKING", "MISSING", "NOT_APPLICABLE" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/ItemCondition"
           },
           "afterNote" : {
             "type" : "string"
@@ -2457,8 +2570,7 @@
             "type" : "array"
           },
           "before" : {
-            "enum" : [ "NOT_CHECKED", "GOOD", "WORN", "DAMAGED", "NOT_WORKING", "MISSING", "NOT_APPLICABLE" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/ItemCondition"
           },
           "beforeNote" : {
             "type" : [ "string", "null" ]
@@ -2470,8 +2582,7 @@
             "type" : "array"
           },
           "change" : {
-            "enum" : [ "SAME", "WORSE", "BETTER", "CHANGED", "NEW", "PENDING" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/ItemChange"
           },
           "itemId" : {
             "format" : "uuid",
@@ -2513,8 +2624,7 @@
       "SettlementRefundRequest" : {
         "properties" : {
           "method" : {
-            "enum" : [ "ONLINE", "UPI", "BANK_TRANSFER", "CASH", "CHEQUE", "OTHER" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/PaymentMethod"
           },
           "paidOn" : {
             "format" : "date",
@@ -2543,8 +2653,7 @@
             "type" : "string"
           },
           "method" : {
-            "enum" : [ "ONLINE", "UPI", "BANK_TRANSFER", "CASH", "CHEQUE", "OTHER" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/PaymentMethod"
           },
           "paidOn" : {
             "format" : "date",
@@ -2558,8 +2667,7 @@
             "type" : "string"
           },
           "status" : {
-            "enum" : [ "SENT", "CONFIRMED", "NOT_RECEIVED" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/RefundStatus"
           }
         },
         "required" : [ "amountPaise", "decisionReason", "id", "method", "paidOn", "recordedAt", "reference", "status" ],
@@ -2568,8 +2676,11 @@
       "SettlementRepairEvidence" : {
         "properties" : {
           "costBorneBy" : {
-            "enum" : [ "LANDLORD", "TENANT", "SHARED", null ],
-            "type" : [ "string", "null" ]
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/CostBorneBy"
+            }, {
+              "type" : "null"
+            } ]
           },
           "costPaise" : {
             "format" : "int64",
@@ -2580,8 +2691,7 @@
             "type" : "integer"
           },
           "status" : {
-            "enum" : [ "OPEN", "ACKNOWLEDGED", "IN_PROGRESS", "RESOLVED", "CLOSED", "CANCELLED" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/RepairStatus"
           },
           "ticketId" : {
             "format" : "uuid",
@@ -2597,8 +2707,7 @@
       "SettlementRepairOption" : {
         "properties" : {
           "costBorneBy" : {
-            "enum" : [ "LANDLORD", "TENANT", "SHARED" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/CostBorneBy"
           },
           "costPaise" : {
             "format" : "int64",
@@ -2627,8 +2736,7 @@
             "type" : [ "integer", "null" ]
           },
           "decision" : {
-            "enum" : [ "ACCEPT", "DISPUTE" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/SettlementDecision"
           },
           "reason" : {
             "maxLength" : 1000,
@@ -2655,15 +2763,17 @@
         "required" : [ "amountPaise" ],
         "type" : "object"
       },
+      "SettlementStatus" : {
+        "enum" : [ "DRAFT", "PROPOSED", "AGREED", "REFUND_SENT", "SETTLED" ],
+        "type" : "string"
+      },
       "SettlementSuggestion" : {
         "properties" : {
           "after" : {
-            "enum" : [ "NOT_CHECKED", "GOOD", "WORN", "DAMAGED", "NOT_WORKING", "MISSING", "NOT_APPLICABLE" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/ItemCondition"
           },
           "before" : {
-            "enum" : [ "NOT_CHECKED", "GOOD", "WORN", "DAMAGED", "NOT_WORKING", "MISSING", "NOT_APPLICABLE" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/ItemCondition"
           },
           "itemId" : {
             "format" : "uuid",
@@ -2718,8 +2828,11 @@
             "type" : [ "string", "null" ]
           },
           "agreementBasis" : {
-            "enum" : [ "ALL_ACCEPTED", "DEADLINE_PASSED", null ],
-            "type" : [ "string", "null" ]
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/SettlementAgreementBasis"
+            }, {
+              "type" : "null"
+            } ]
           },
           "blockedReason" : {
             "type" : [ "string", "null" ]
@@ -2774,8 +2887,11 @@
             "type" : [ "string", "null" ]
           },
           "status" : {
-            "enum" : [ "DRAFT", "PROPOSED", "AGREED", "REFUND_SENT", "SETTLED", null ],
-            "type" : [ "string", "null" ]
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/SettlementStatus"
+            }, {
+              "type" : "null"
+            } ]
           },
           "suggestions" : {
             "items" : {
@@ -2789,6 +2905,10 @@
         },
         "required" : [ "actions", "agreedAt", "agreementBasis", "blockedReason", "claims", "createdAt", "deadlinePassed", "events", "exists", "isLandlord", "proposedAt", "recordHash", "refund", "repairs", "responseDueAt", "status", "suggestions", "totals" ],
         "type" : "object"
+      },
+      "SignoffOutcome" : {
+        "enum" : [ "SIGNED", "NO_RESPONSE" ],
+        "type" : "string"
       },
       "TenancyAcceptedInvite" : {
         "properties" : {
@@ -2840,8 +2960,7 @@
             "type" : "string"
           },
           "role" : {
-            "enum" : [ "LANDLORD", "TENANT" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/TenancyRole"
           },
           "token" : {
             "type" : "string"
@@ -2877,8 +2996,7 @@
             "type" : "array"
           },
           "myRole" : {
-            "enum" : [ "LANDLORD", "TENANT" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/TenancyRole"
           },
           "pendingInvites" : {
             "items" : {
@@ -2896,8 +3014,7 @@
             "type" : "array"
           },
           "status" : {
-            "enum" : [ "DRAFT", "PENDING_CONFIRMATION", "ACTIVE", "CANCELLED", "ENDED" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/TenancyStatus"
           },
           "terms" : {
             "$ref" : "#/components/schemas/TenancyTermsView"
@@ -2933,8 +3050,7 @@
             "type" : "boolean"
           },
           "role" : {
-            "enum" : [ "LANDLORD", "TENANT" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/TenancyRole"
           },
           "securityDepositPaise" : {
             "format" : "int64",
@@ -2966,8 +3082,7 @@
             "type" : "string"
           },
           "role" : {
-            "enum" : [ "LANDLORD", "TENANT" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/TenancyRole"
           }
         },
         "required" : [ "createdAt", "email", "expiresAt", "id", "role" ],
@@ -2976,8 +3091,7 @@
       "TenancyItemView" : {
         "properties" : {
           "category" : {
-            "enum" : [ "WALLS", "FLOOR", "CEILING", "DOOR", "WINDOW", "ELECTRICAL", "PLUMBING", "FIXTURE", "FURNITURE", "APPLIANCE", "METER", "KEYS", "OTHER" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/ItemCategory"
           },
           "id" : {
             "format" : "uuid",
@@ -3013,8 +3127,7 @@
             "type" : "boolean"
           },
           "role" : {
-            "enum" : [ "LANDLORD", "TENANT" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/TenancyRole"
           },
           "userId" : {
             "format" : "uuid",
@@ -3049,8 +3162,7 @@
             "type" : "string"
           },
           "propertyType" : {
-            "enum" : [ "APARTMENT", "INDEPENDENT_HOUSE", "BUILDER_FLOOR", "PG_ROOM", "OTHER" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/PropertyType"
           },
           "state" : {
             "type" : "string"
@@ -3073,12 +3185,10 @@
       "TenancyRequestsCreateTenancyRequest" : {
         "properties" : {
           "layout" : {
-            "enum" : [ "RK_1", "BHK_1", "BHK_2", "BHK_3", "BHK_4", "EMPTY" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/RoomTemplatesLayout"
           },
           "myRole" : {
-            "enum" : [ "LANDLORD", "TENANT" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/TenancyRole"
           },
           "property" : {
             "$ref" : "#/components/schemas/TenancyRequestsPropertyRequest"
@@ -3099,8 +3209,7 @@
             "type" : [ "string", "null" ]
           },
           "role" : {
-            "enum" : [ "LANDLORD", "TENANT" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/TenancyRole"
           }
         },
         "required" : [ "role" ],
@@ -3109,8 +3218,7 @@
       "TenancyRequestsItemRequest" : {
         "properties" : {
           "category" : {
-            "enum" : [ "WALLS", "FLOOR", "CEILING", "DOOR", "WINDOW", "ELECTRICAL", "PLUMBING", "FIXTURE", "FURNITURE", "APPLIANCE", "METER", "KEYS", "OTHER" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/ItemCategory"
           },
           "name" : {
             "maxLength" : 80,
@@ -3160,8 +3268,7 @@
             "type" : "string"
           },
           "propertyType" : {
-            "enum" : [ "APARTMENT", "INDEPENDENT_HOUSE", "BUILDER_FLOOR", "PG_ROOM", "OTHER" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/PropertyType"
           },
           "state" : {
             "maxLength" : 100,
@@ -3191,8 +3298,7 @@
             "type" : "string"
           },
           "roomType" : {
-            "enum" : [ "GENERAL", "LIVING", "BEDROOM", "KITCHEN", "BATHROOM", "BALCONY", "DINING", "STUDY", "UTILITY", "OTHER" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/RoomType"
           },
           "withDefaultItems" : {
             "type" : "boolean"
@@ -3242,6 +3348,10 @@
         "required" : [ "monthlyRentPaise", "noticePeriodDays", "rentDueDay", "securityDepositPaise", "startDate" ],
         "type" : "object"
       },
+      "TenancyRole" : {
+        "enum" : [ "LANDLORD", "TENANT" ],
+        "type" : "string"
+      },
       "TenancyRoomView" : {
         "properties" : {
           "id" : {
@@ -3258,12 +3368,15 @@
             "type" : "string"
           },
           "roomType" : {
-            "enum" : [ "GENERAL", "LIVING", "BEDROOM", "KITCHEN", "BATHROOM", "BALCONY", "DINING", "STUDY", "UTILITY", "OTHER" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/RoomType"
           }
         },
         "required" : [ "id", "items", "name", "roomType" ],
         "type" : "object"
+      },
+      "TenancyStatus" : {
+        "enum" : [ "DRAFT", "PENDING_CONFIRMATION", "ACTIVE", "CANCELLED", "ENDED" ],
+        "type" : "string"
       },
       "TenancySummary" : {
         "properties" : {
@@ -3279,8 +3392,7 @@
             "type" : "integer"
           },
           "myRole" : {
-            "enum" : [ "LANDLORD", "TENANT" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/TenancyRole"
           },
           "needsMyConfirmation" : {
             "type" : "boolean"
@@ -3299,8 +3411,7 @@
             "type" : "string"
           },
           "status" : {
-            "enum" : [ "DRAFT", "PENDING_CONFIRMATION", "ACTIVE", "CANCELLED", "ENDED" ],
-            "type" : "string"
+            "$ref" : "#/components/schemas/TenancyStatus"
           }
         },
         "required" : [ "city", "id", "monthlyRentPaise", "myRole", "needsMyConfirmation", "otherMembers", "propertyNickname", "startDate", "status" ],
@@ -3335,6 +3446,14 @@
         },
         "required" : [ "endDate", "monthlyRentPaise", "noticePeriodDays", "rentDueDay", "securityDepositPaise", "startDate" ],
         "type" : "object"
+      },
+      "TermKey" : {
+        "enum" : [ "MONTHLY_RENT", "SECURITY_DEPOSIT", "MAINTENANCE", "RENT_DUE_DAY", "START_DATE", "DURATION", "LOCK_IN", "NOTICE_PERIOD", "RENT_ESCALATION", "DEPOSIT_REFUND", "UTILITIES", "LATE_PAYMENT" ],
+        "type" : "string"
+      },
+      "TermKeyUnit" : {
+        "enum" : [ "PAISE", "DAY_OF_MONTH", "DATE", "MONTHS", "DAYS", "BASIS_POINTS", "TEXT" ],
+        "type" : "string"
       },
       "UserResponse" : {
         "properties" : {
@@ -3404,6 +3523,10 @@
         },
         "required" : [ "city", "code", "issuedAt", "kind", "pages", "sha256", "sizeBytes", "title" ],
         "type" : "object"
+      },
+      "WatchOutCode" : {
+        "enum" : [ "NON_REFUNDABLE_DEPOSIT", "LOCK_IN_PENALTY", "MOVE_OUT_CHARGES", "ENTRY_WITHOUT_NOTICE", "ONE_SIDED_TERMINATION", "HIGH_ESCALATION", "LATE_FEE", "HIGH_DEPOSIT", "OTHER" ],
+        "type" : "string"
       }
     },
     "securitySchemes" : {
