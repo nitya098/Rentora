@@ -14,7 +14,9 @@ const overview = (overrides: Partial<MoveOutOverview> = {}): MoveOutOverview => 
 });
 
 describe("NoticeCard", () => {
-  beforeEach(() => api.mockReset());
+  beforeEach(() => {
+    api.mockReset();
+  });
 
   it("won't send a date earlier than the notice period allows", async () => {
     render(<NoticeCard tenancyId="t1" overview={overview()} onChange={vi.fn()} />);

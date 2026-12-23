@@ -181,30 +181,43 @@ export function InspectionWorkspace({
 }
 
 /** Speeds up rooms in good shape: one tap records "Good" for every item not yet checked. */
-function MarkRestGood({ base, items, onItem }: { base: string; items: InspectionItem[]; onItem: (i: InspectionItem) => void }) {
+export function MarkRestGood({ base, items, onItem }: { base: string; items: InspectionItem[]; onItem: (i: InspectionItem) => void }) {
   const { api } = useAuth();
   const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const unchecked = items.filter((i) => i.condition === "NOT_CHECKED");
-  if (unchecked.length === 0) return null;
+  if (unchecked.length === 0 && !error) return null;
   return (
-    <Button
-      variant="ghost"
-      size="sm"
-      loading={pending}
-      onClick={async () => {
-        setPending(true);
-        for (const item of unchecked) {
-          try {
-            onItem(await api<InspectionItem>(`${base}/items/${item.id}`, { method: "PATCH", json: { condition: "GOOD", note: item.note } }));
-          } catch {
-            break;
-          }
-        }
-        setPending(false);
-      }}
-    >
-      Mark {unchecked.length} unchecked as good
-    </Button>
+    <div className="flex flex-col items-end gap-1">
+      {unchecked.length > 0 && (
+        <Button
+          variant="ghost"
+          size="sm"
+          loading={pending}
+          onClick={async () => {
+            setPending(true);
+            setError(null);
+            for (const item of unchecked) {
+              try {
+                onItem(await api<InspectionItem>(`${base}/items/${item.id}`, { method: "PATCH", json: { condition: "GOOD", note: item.note } }));
+              } catch (e) {
+                // Say so: the items already done stay done, and the button offers the rest again.
+                setError(errorMessage(e));
+                break;
+              }
+            }
+            setPending(false);
+          }}
+        >
+          Mark {unchecked.length} unchecked as good
+        </Button>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
 

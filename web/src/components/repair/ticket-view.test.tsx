@@ -23,7 +23,9 @@ function ticket(actions: Partial<TicketDetail["actions"]> = {}, overrides: Parti
 }
 
 describe("TicketView", () => {
-  beforeEach(() => api.mockReset());
+  beforeEach(() => {
+    api.mockReset();
+  });
 
   it("shows an overdue warning and the history", () => {
     render(<TicketView tenancyId="t1" ticket={ticket()} onChange={vi.fn()} />);

@@ -25,7 +25,9 @@ const settlement = (overrides: Partial<Settlement> = {}): Settlement => ({
 });
 
 describe("SettlementView", () => {
-  beforeEach(() => api.mockReset());
+  beforeEach(() => {
+    api.mockReset();
+  });
 
   it("summarises the result", () => {
     expect(resultLabel(4_900_000, (p) => `₹${p / 100}`)).toBe("Refund ₹49000");

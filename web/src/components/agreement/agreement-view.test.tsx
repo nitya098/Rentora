@@ -45,7 +45,9 @@ const explained = (overrides: Partial<Agreement> = {}): Agreement => ({
 });
 
 describe("AgreementView", () => {
-  beforeEach(() => api.mockReset());
+  beforeEach(() => {
+    api.mockReset();
+  });
 
   it("says where the text goes before anything is uploaded", async () => {
     const { rerender } = render(<AgreementView tenancyId="t1" agreement={empty()} onChange={vi.fn()} />);

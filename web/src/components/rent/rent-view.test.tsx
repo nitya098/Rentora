@@ -45,7 +45,9 @@ function overview(overrides: Partial<RentOverview> = {}): RentOverview {
 }
 
 describe("RentView", () => {
-  beforeEach(() => api.mockReset());
+  beforeEach(() => {
+    api.mockReset();
+  });
 
   it("explains that rent starts once the tenancy is active", () => {
     render(<RentView tenancyId="t1" rent={overview({ active: false })} setRent={vi.fn()} />);
