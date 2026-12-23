@@ -1,7 +1,8 @@
 name: E2E
 
 # Browser tests against the real API and web app: Postgres and Redis as services, the built jar, the
-# production web build, an email catcher and a stand-in AI provider. Runs on pushes to main and on demand.
+# production web build, an email catcher and a stand-in AI provider (both Node, started by e2e/support/stack.mjs).
+# Runs on pushes to main and on demand.
 on:
   push:
     branches: [main]
@@ -47,10 +48,6 @@ jobs:
           cache-dependency-path: |
             web/package-lock.json
             e2e/package-lock.json
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install --quiet aiosmtpd
       - name: Build the API
         run: mvn -B -q package -DskipTests
         working-directory: api
@@ -62,7 +59,7 @@ jobs:
       - run: npm ci
         working-directory: e2e
       - name: Start the stack
-        run: e2e/support/start-stack.sh
+        run: node e2e/support/stack.mjs start
       - name: Run the browser tests
         run: npm test
         working-directory: e2e
@@ -74,6 +71,9 @@ jobs:
           STAGES: "10:15,25:15"
           PAIRS: "5"
           MAIL_LOG: ${{ github.workspace }}/e2e/.run/mail.log
+      - name: Stop the stack
+        if: always()
+        run: node e2e/support/stack.mjs stop
       - name: Keep screenshots and logs
         if: always()
         uses: actions/upload-artifact@v4

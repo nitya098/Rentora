@@ -158,7 +158,9 @@ The reasoning behind these, and what was hard, is in the **[case study](docs/cas
 | 13 browser specs: every user journey for both parties, the demo, the PWA, and accessibility | `e2e/` |
 | Load test: 0 errors at 100 concurrent users, p95 370 ms on a 2-core VM | [docs/performance.md](docs/performance.md) |
 
-All of it runs in GitHub Actions on every push ([ci.yml](.github/workflows/ci.yml), [e2e.yml](.github/workflows/e2e.yml)).
+All of it runs in GitHub Actions on every push ([ci.yml](.github/workflows/ci.yml), [e2e.yml](.github/workflows/e2e.yml)),
+with the unit tests and web checks also on Windows. Every suite runs locally in PowerShell as well as bash
+([development guide](docs/development.md#tests)).
 
 ## Getting started
 

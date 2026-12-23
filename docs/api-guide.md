@@ -223,7 +223,7 @@ DPDP mapping and retention table: [docs/privacy.md](privacy.md).
 **Changing the API:** change the code, then regenerate and commit both files. CI tells you if you forgot one.
 
 ```bash
-cd api && mvn verify -Dit.test=OpenApiContractIT -Drentora.openapi.update=true   # contract/openapi.json
+cd api && mvn verify "-Dit.test=OpenApiContractIT" "-Drentora.openapi.update=true"   # contract/openapi.json (quoted for PowerShell)
 cd web && npm run api:types                                                      # src/lib/api/schema.ts
 ```
 

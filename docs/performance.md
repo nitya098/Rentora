@@ -13,9 +13,12 @@ then runs virtual users in stages. Each user acts for one tenancy, in a loop wit
   tenancy's advisory lock).
 
 ```bash
-e2e/support/start-stack.sh                         # API jar + web + email catcher (needs Postgres and Redis)
+node e2e/support/stack.mjs start                   # API jar + web + email catcher (needs Postgres and Redis)
 STAGES="10:30,25:30,50:30,100:30" PAIRS=10 node load/run.mjs
+node e2e/support/stack.mjs stop
 ```
+
+In PowerShell, set the stages first: `$env:STAGES = "10:30,25:30,50:30,100:30"; $env:PAIRS = "10"; node load/run.mjs`.
 
 CI runs a short version (10 and 25 users, 15 s each) after the browser tests.
 

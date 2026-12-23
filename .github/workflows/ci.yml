@@ -64,3 +64,44 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  windows:
+    name: Windows (API unit tests, web checks, e2e scripts)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: api/pom.xml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            e2e/package-lock.json
+      # Unit and web-layer tests only: integration tests need Docker, which Windows runners don't offer for Linux
+      # containers. The Linux job runs them.
+      - run: mvn -B test
+        working-directory: api
+      - run: npm ci
+        working-directory: web
+      - run: npm run api:check
+        working-directory: web
+      - run: npm run typecheck
+        working-directory: web
+      - run: npm test
+        working-directory: web
+      # The browser-test scripts load and fail with a clear message, not a crash (no database here).
+      - run: npm ci
+        working-directory: e2e
+      - name: e2e stack script
+        shell: pwsh
+        run: |
+          node e2e/support/stack.mjs status
+          node e2e/support/stack.mjs start 2>&1 | Tee-Object -Variable out
+          if ($LASTEXITCODE -ne 1 -or -not ($out -match "PostgreSQL isn't answering")) { throw "unexpected: $out" }
+          node e2e/support/stack.mjs stop
