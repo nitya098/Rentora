@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { Alert } from "@/components/ui/alert";
@@ -109,7 +110,8 @@ export function LoginFlow() {
           Email me a code
         </Button>
         <p className="text-xs leading-relaxed text-ink-faint">
-          New here? Your account is created when you enter your first code.
+          New here? Your account is created when you enter your first code. Or{" "}
+          <Link href="/demo" className="text-sage-700 underline underline-offset-2">try the demo</Link> first, no sign-up needed.
         </p>
       </form>
     );

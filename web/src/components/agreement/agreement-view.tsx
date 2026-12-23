@@ -520,10 +520,10 @@ function Citations({ numbers, onShow }: { numbers: number[]; onShow: (n: number)
           key={n}
           type="button"
           onClick={() => onShow(n)}
-          aria-label={`Show clause ${n}`}
           className="rounded border border-sage-300 bg-sage-50 px-1.5 text-xs leading-5 font-medium text-sage-900 hover:bg-sage-100"
         >
-          C{n}
+          {/* The accessible name contains the visible "C3" (WCAG 2.5.3, label in name). */}
+          <span className="sr-only">Show clause</span> C{n}
         </button>
       ))}
     </span>

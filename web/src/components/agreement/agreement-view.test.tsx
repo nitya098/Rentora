@@ -81,7 +81,7 @@ describe("AgreementView", () => {
     const lockIn = screen.getByText("Lock-in period").closest("div")!;
     expect(within(lockIn).getByText(/Couldn't be confirmed/)).toBeInTheDocument();
 
-    await userEvent.click(screen.getAllByRole("button", { name: "Show clause 3" })[0]);
+    await userEvent.click(screen.getAllByRole("button", { name: "Show clause C3" })[0]);
     expect(document.getElementById("clause-3")).toHaveAttribute("aria-current", "true");
     expect(screen.getByRole("button", { name: "Hide clauses" })).toHaveAttribute("aria-expanded", "true");
   });

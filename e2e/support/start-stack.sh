@@ -27,6 +27,7 @@ JAR=$(ls "$ROOT"/api/target/rentora-api-*.jar | grep -v plain | head -1)
   export RENTORA_AUTH_OTP_REQUESTSPERIP=1000 RENTORA_AUTH_OTP_VERIFICATIONSPERIP=1000
   export RENTORA_ADMIN_EMAILS="${E2E_ADMIN_EMAIL:-admin@rentora.e2e}"
   export RENTORA_METRICS_TOKEN="e2e-metrics-token-0123456789abcdef0123"
+  export RENTORA_DEMO_ENABLED=true RENTORA_DEMO_PER_IP_PER_HOUR=100
   export RENTORA_AI_PROVIDER=OPENAI_COMPATIBLE RENTORA_AI_BASE_URL=http://127.0.0.1:5600/v1
   export RENTORA_AI_API_KEY=fake-key RENTORA_AI_MODEL=fake-gemini RENTORA_AI_PROVIDER_NAME="Fake Gemini"
   start api java -jar "$JAR"

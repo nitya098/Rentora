@@ -49,7 +49,14 @@ export function YourData() {
           </Button>
         </div>
         <div className="border-t border-line pt-6">
-          <DeleteAccount email={user?.email ?? ""} />
+          {user?.demo ? (
+            <p className="text-sm leading-relaxed text-ink-soft">
+              This is a demo account: it and everything in it are deleted when the demo ends. Use &ldquo;End demo&rdquo;
+              at the top of the page to delete it now.
+            </p>
+          ) : (
+            <DeleteAccount email={user?.email ?? ""} />
+          )}
         </div>
         <p className="text-sm text-ink-faint">
           How we use and keep your data: <Link href="/privacy" className="text-sage-700 underline underline-offset-2">privacy notice</Link>.

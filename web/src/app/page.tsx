@@ -44,11 +44,13 @@ export default function LandingPage() {
               <ButtonLink href="/login" size="lg">
                 Start your move-in record
               </ButtonLink>
-              <ButtonLink href="#how-it-works" size="lg" variant="secondary">
-                How it works
+              <ButtonLink href="/demo" size="lg" variant="secondary">
+                Try the demo
               </ButtonLink>
             </div>
-            <p className="mt-5 text-sm text-ink-faint">Free to use. Rentora never holds your money.</p>
+            <p className="mt-5 text-sm text-ink-faint">
+              Free to use. Rentora never holds your money. The demo needs no sign-up.
+            </p>
           </div>
           <InspectionPreview />
         </section>

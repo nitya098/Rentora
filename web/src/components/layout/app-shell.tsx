@@ -9,6 +9,7 @@ import { cn } from "@/lib/cn";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { TermsGate } from "@/components/legal/terms-gate";
 import { MAIN_ID } from "@/components/ui/skip-link";
+import { DemoBar } from "@/components/demo/demo-bar";
 
 const NAV = [{ href: "/app", label: "Home", exact: true }];
 
@@ -18,6 +19,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   return (
     <div className="flex min-h-full flex-1 flex-col">
+      <DemoBar />
       <header className="sticky top-0 z-20 border-b border-line bg-ivory/90 backdrop-blur supports-[backdrop-filter]:bg-ivory/75">
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-8 px-5 sm:px-8">
           <Logo href="/app" />

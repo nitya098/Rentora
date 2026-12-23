@@ -63,7 +63,7 @@ for (const t of ["Monthly rent", "Rent due by", "Start date", "Duration", "Notic
 const terms = await a.$eval("dl", (d) => d.innerText);
 if (!terms.includes("5%") || terms.includes("8%")) throw new Error("escalation should be the verified 5%: " + terms);
 // Citations open the clause.
-await a.evaluate(() => [...document.querySelectorAll('button[aria-label^="Show clause"]')].find((b) => b.closest("table")).click());
+await a.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.closest("table") && b.textContent.startsWith("Show clause")).click());
 await a.waitForSelector('li[aria-current="true"]');
 const focusedClause = await a.$eval('li[aria-current="true"]', (li) => li.innerText);
 console.log("focused clause:", focusedClause.slice(0, 80));
