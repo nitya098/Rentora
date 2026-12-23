@@ -56,6 +56,9 @@ services:
       RENTORA_ENV: docker
       RENTORA_STORAGE_ROOT: /data/photos
       RENTORA_CORS_ORIGINS: http://localhost:3000
+      RENTORA_WEB_URL: http://localhost:3000
+      # The one-click demo at http://localhost:3000/demo
+      RENTORA_DEMO_ENABLED: "true"
     ports:
       - "8081:8081"
     volumes:

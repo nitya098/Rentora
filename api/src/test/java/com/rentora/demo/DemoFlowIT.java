@@ -17,6 +17,7 @@ import com.jayway.jsonpath.JsonPath;
 import com.rentora.storage.PhotoStorage;
 import com.rentora.support.IntegrationTest;
 import com.rentora.user.SuspendedUsers;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -51,6 +52,9 @@ class DemoFlowIT extends IntegrationTest {
     @Autowired
     private SuspendedUsers suspended;
 
+    @Autowired
+    private MeterRegistry meters;
+
     record Demo(String token, String email, String tenancyId) {
         String bearer() {
             return "Bearer " + token;
@@ -64,8 +68,11 @@ class DemoFlowIT extends IntegrationTest {
         mvc.perform(post("/api/v1/demo").contentType(MediaType.APPLICATION_JSON).content("{\"role\":\"TENANT\"}"))
                 .andExpect(status().isForbidden());
         long emailsBefore = count("SELECT count(*) FROM outbox_emails");
+        double startedBefore = meters.counter("rentora.demo.started", "role", "tenant").count();
 
         Demo asha = start("TENANT");
+        assertThat(meters.counter("rentora.demo.started", "role", "tenant").count()).isEqualTo(startedBefore + 1);
+        assertThat(meters.get("rentora.demo.sandboxes").gauge().value()).isGreaterThanOrEqualTo(1);
         assertThat(asha.email()).startsWith("tenant-").endsWith("@demo.rentora.invalid");
         mvc.perform(get("/api/v1/me").header("Authorization", asha.bearer()))
                 .andExpect(jsonPath("$.displayName").value("Asha Rao"))

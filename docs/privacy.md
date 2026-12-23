@@ -19,6 +19,8 @@ is in [ADR 0015](adr/0015-privacy-and-account-lifecycle.md); the user-facing tex
 | IP address, browser | `login_challenges.requested_ip`, `refresh_tokens.ip`, `user_agent` | Security, abuse prevention |
 | Emails | `outbox_emails` | Reliable delivery |
 | Notifications, preferences | `notifications`, `notification_preferences` | In-app updates |
+| Demo: fictional accounts and records, session IP and browser | sandbox rows in the tables above (`sandbox_id`), `refresh_tokens` | The one-click demo (ADR 0018) |
+| Demo: starts per IP address | Redis key `demo:ip:<address>` | Abuse prevention |
 
 Not collected: passwords, card or bank details (handled by the payment provider), photo location or device
 metadata (stripped on upload since M11).
@@ -46,6 +48,8 @@ metadata (stripped on upload since M11).
 | In-app notifications | 1 year | `RetentionJob` |
 | Outbox emails | 30 days; secrets wiped on send | `OutboxDispatcher` |
 | Account | Until deleted | user |
+| Demo sandboxes, including their sessions' IP and browser | 2 hours (`RENTORA_DEMO_LIFETIME`), or until ended | `SandboxPurge` |
+| Demo starts per IP address | 1 hour | Redis key expiry |
 | Tenancy records | Indefinitely, as shared evidence; anonymised when a party deletes their account | design |
 
 The job runs daily at 03:17 IST (`rentora.privacy.retention-cron`), is idempotent and safe on several instances.

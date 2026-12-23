@@ -32,6 +32,8 @@ Rentora's own:
 | `rentora_emails_total` | `outcome` = sent, failed, dead | Outbox deliveries (failed = will retry) |
 | `rentora_outbox_pending`, `rentora_outbox_dead` | | Emails waiting, and given up on |
 | `rentora_jobs_last_success_seconds` | `job` | When each job last succeeded (Unix time) |
+| `rentora_demo_started_total` | `role` = tenant, landlord | Demo sandboxes started |
+| `rentora_demo_sandboxes` | | Demo sandboxes not yet expired |
 
 ### Suggested alerts
 
@@ -44,6 +46,7 @@ Rentora's own:
 | AI falling back | `rate(rentora_agreement_requests_seconds_count{outcome="fallback"}[30m]) > 0` | Provider down, quota exhausted or key revoked; users still get the built-in reading |
 | Rent job missed | `time() - rentora_jobs_last_success_seconds{job="rent-daily"} > 26*3600` | The API was asleep at 9:00 IST (free plan) or the job failed; see logs. It catches up on the next run |
 | Email backlog | `rentora_outbox_pending > 50` for 15 min, or `increase(rentora_outbox_dead[1h]) > 0` | Check SMTP credentials and the provider's status; the admin panel shows the oldest waiting email. Pending ones send on their own once the server answers |
+| Demo busy or abused | `rentora_demo_sandboxes` near `RENTORA_DEMO_MAX_ACTIVE`, or `time() - rentora_jobs_last_success_seconds{job="demo-purge"} > 1800` | Starts are already limited per address; check the logs for one address starting many. Raise the cap, or turn the demo off with `RENTORA_DEMO_ENABLED=false` |
 | Login abuse | `increase(rentora_logins_total{result="wrong_code"}[15m]) > 50` | Rate limits already apply; check IPs in logs |
 
 ## Common incidents
@@ -79,6 +82,14 @@ the DPDP rules require. `users`, `refresh_tokens` and `login_challenges` show wh
 
 **The AI explainer is down or too expensive.** Set `RENTORA_AI_PROVIDER=NONE` and redeploy: explanations continue
 with the built-in reader. Past explanations stay as they were.
+
+**The demo.** Sandboxes delete themselves; nothing needs doing day to day. To turn it off, set
+`RENTORA_DEMO_ENABLED=false` and redeploy: existing sandboxes still expire and are deleted on schedule. To end every
+sandbox now (for example before a database export), expire them:
+`UPDATE demo_sandboxes SET expires_at = now();`. Their accounts stop working at once, and within 5 minutes the
+clean-up job deletes everything they contain, in the right order and files included. Don't delete sandbox rows by
+hand: they span many tables, and the database refuses to delete inspection, ledger and audit records outside that
+job. Sandbox accounts never appear in the admin panel and can't be suspended; they don't need to be.
 
 **Rotating a secret.**
 

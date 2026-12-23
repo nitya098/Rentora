@@ -21,7 +21,7 @@ Browser ──► Vercel (Next.js web app)
 | Photos | Cloudflare R2 | 10 GB free, no egress fees |
 | Email | Brevo free SMTP (or Resend, Mailgun, SES) | Verify the sender address or domain |
 
-Generate secrets yourself where needed with `openssl rand -base64 48`. Never commit them; enter them only in each provider's dashboard.
+Every variable is described in [configuration.md](configuration.md). Generate secrets yourself where needed with `openssl rand -base64 48`. Never commit them; enter them only in each provider's dashboard.
 
 ## 1. Database: Neon
 
@@ -78,6 +78,27 @@ Without this, agreements are explained by Rentora's built-in reader, which never
 
 Explanations are limited to 10 per tenancy per day and questions to 30 per user per day (`rentora.ai.analyses-per-day`, `questions-per-day`). If the provider fails or times out, users get the built-in reading with a note.
 
+### Public demo
+
+The blueprint turns on the one-click demo (`RENTORA_DEMO_ENABLED=true`), so visitors can try Rentora at `/demo`
+without signing up. Each visitor gets a sandbox: two fictional accounts (Asha, the tenant, and Ravi, the landlord) and
+a tenancy with a locked move-in record, photos, rent history, repairs and an explained agreement. It is safe to leave
+on next to real users:
+
+- Sandbox accounts use the reserved `demo.rentora.invalid` domain, so no email can be sent for them. They can't
+  invite anyone, join or be joined by a real account, pay online, use the AI provider, or delete themselves.
+- The database enforces the boundary too: a sandbox user can't become a member of a real tenancy (or the other way
+  round), and evidence in real tenancies stays undeletable.
+- Sandboxes are deleted, files included, after `RENTORA_DEMO_LIFETIME` (2 hours), or when the visitor presses **End
+  demo**. An expired sandbox stops working at once, even before the clean-up job (every 5 minutes while the API is
+  awake) deletes it.
+- Admin counts and search leave sandboxes out.
+- Starts are limited to 5 per address per hour and 200 sandboxes at a time (`RENTORA_DEMO_PER_IP_PER_HOUR`,
+  `RENTORA_DEMO_MAX_ACTIVE`). Each one is a few hundred database rows and six small photos.
+
+To run a deployment for real users only, set `RENTORA_DEMO_ENABLED=false`: `/demo` then says the demo isn't
+available, and the landing page still links to it. Reasoning: [ADR 0018](adr/0018-demo-sandboxes.md).
+
 ### Administrators and monitoring
 
 1. Set `RENTORA_ADMIN_EMAILS` to your own email (comma-separate several) and redeploy. After logging in, **Admin**
@@ -94,11 +115,20 @@ Explanations are limited to 10 per tenancy per day and questions to 30 per user 
 2. Add the environment variable `API_PROXY_TARGET` = `https://rentora-api.onrender.com` (your Render URL, no trailing slash).
    Leave `NEXT_PUBLIC_API_URL` unset: with the proxy on, the app uses same-origin `/api/...` calls automatically.
    Set `NEXT_PUBLIC_PRIVACY_CONTACT` to the address that answers data requests; it appears on `/privacy` and `/terms`.
+   It is built into the pages, so redeploy after changing it.
 3. Deploy, then open the site, log in with your email and check the code arrives.
+
+The web app is an installable PWA: on Vercel's HTTPS address, Chrome and Edge offer **Install** in the address bar
+and Android offers **Add to Home screen**; on an iPhone, use **Share → Add to Home Screen**. The service worker keeps
+only the app's build files and an offline page, never pages or API responses
+([ADR 0019](adr/0019-installable-pwa.md)). Nothing needs configuring.
 
 ## Smoke test
 
-- [ ] Landing page loads; log in with an email code.
+- [ ] Landing page loads. **Try the demo → Start as Asha** opens a tenancy within a few seconds (on the free plan,
+      allow a minute if the API was asleep). The yellow demo bar shows the time left. **Switch to Ravi Kumar**, then
+      **End demo**: you are back on `/demo`. No email arrives anywhere, and the admin panel's counts haven't changed.
+- [ ] Log in with an email code.
 - [ ] Create a tenancy, invite a second email, accept it in a private window, confirm.
 - [ ] Start the inspection, upload a photo from a phone, complete it.
 - [ ] As the second user, dispute one item and sign; the record locks and both receive an email.
@@ -121,6 +151,8 @@ Explanations are limited to 10 per tenancy per day and questions to 30 per user 
       To keep it private, set `RENTORA_API_DOCS_ENABLED=false` on the API.
 - [ ] Accessibility, beyond the automated audit: tab through login, a tenancy and the inspection with the keyboard
       only; zoom to 200%; try one flow with a screen reader (NVDA on Windows, VoiceOver on a phone).
+- [ ] Install: on a phone, add the site to the home screen; it opens without the browser bar. Turn on airplane mode
+      and open a page: **You're offline** appears, and the page comes back by itself when you reconnect.
 - [ ] With Razorpay test keys: as the tenant, pay online with a test card; the payment shows **Paid** with a receipt.
 
 ## Operating notes
@@ -130,6 +162,8 @@ Explanations are limited to 10 per tenancy per day and questions to 30 per user 
 - **Retention** (old login code requests, expired sessions, year-old notifications) runs daily at 03:17 IST while the
   API is awake; missed days catch up on the next run.
 - **Repair reminders** (overdue responses, auto-close after a week) run hourly while the API is awake.
+- **Demo clean-up** runs every 5 minutes while the API is awake. Expired sandboxes can't be used even while it
+  sleeps; they are deleted when it wakes.
 - **Rent reminders** go out from a daily job at 9:00 India time, which only runs while the API is awake. On the free plan, have a free scheduler (e.g. cron-job.org) call `/actuator/health` at about 8:55 IST.
 - **Backups:** Neon keeps point-in-time history on its free tier; R2 objects are never overwritten by the app.
 - **Uploads through the proxy:** photos are resized in the browser to about 0.3–1 MB, well within proxy request limits.

@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import com.rentora.common.ratelimit.RateLimiter;
 import com.rentora.common.web.ApiException;
 import com.rentora.user.UserRepository;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
@@ -23,7 +24,7 @@ class DemoUnitTest {
     void theDemoIsOffUnlessEnabled() {
         DemoService off = new DemoService(new DemoProperties(false, Duration.ofHours(2), 200, 5), mock(DemoSeeder.class),
                 mock(SandboxPurge.class), mock(UserRepository.class), mock(JdbcClient.class), mock(TransactionTemplate.class),
-                mock(RateLimiter.class), Clock.systemUTC());
+                mock(RateLimiter.class), Clock.systemUTC(), new SimpleMeterRegistry());
         assertThatThrownBy(() -> off.start(DemoService.Role.TENANT, "203.0.113.9"))
                 .isInstanceOf(ApiException.class).hasMessageContaining("isn't available");
         assertThat(off.enabled()).isFalse();

@@ -12,6 +12,8 @@ const retention: [string, string][] = [
   ["Emails waiting to be sent, and sent emails", "30 days; login codes and invite links are erased as soon as they are sent"],
   ["In-app notifications", "1 year"],
   ["Your account (email, name, consent record)", "Until you delete it"],
+  ["The demo: its fictional accounts and records, and the session's device and IP address", "Deleted with the demo, after 2 hours or when you end it"],
+  ["The demo: your IP address, to limit how often one address can start it", "1 hour"],
 ];
 
 export default function PrivacyPage() {
@@ -33,6 +35,7 @@ export default function PrivacyPage() {
           <li><strong className="text-ink">Tenancies:</strong> the property address, rent, deposit, dates, and what you and the other party record: inspections, photos, payments, repairs, notices and the settlement.</li>
           <li><strong className="text-ink">Photos:</strong> the pictures you upload. We remove location, camera and other hidden information from them before they are stored.</li>
           <li><strong className="text-ink">Security:</strong> the IP address and browser used to sign in, so we can protect your account and stop abuse.</li>
+          <li><strong className="text-ink">The demo:</strong> trying the demo creates fictional accounts, not one for you. We keep the IP address and browser of the demo session, and count demo starts per IP address for an hour, to stop abuse.</li>
           <li><strong className="text-ink">Agreements:</strong> if you upload a rental agreement, its text, and the questions you ask about it.</li>
         </ul>
         <p>We do not collect payment card or bank details: online payments are handled by the payment provider.</p>

@@ -5,10 +5,14 @@ import com.rentora.common.web.ApiException;
 import com.rentora.user.Terms;
 import com.rentora.user.User;
 import com.rentora.user.UserRepository;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Locale;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,8 +44,15 @@ public class DemoService {
     private final RateLimiter rateLimiter;
     private final Clock clock;
 
+    private final MeterRegistry meters;
+
+
     public DemoService(DemoProperties properties, DemoSeeder seeder, SandboxPurge purge, UserRepository users, JdbcClient jdbc,
-            TransactionTemplate tx, RateLimiter rateLimiter, Clock clock) {
+            TransactionTemplate tx, RateLimiter rateLimiter, Clock clock, MeterRegistry meters) {
+
+        this.meters = meters;
+        Gauge.builder("rentora.demo.sandboxes", this, DemoService::active).description("Demo sandboxes not yet expired")
+                .register(meters);
         this.properties = properties;
         this.seeder = seeder;
         this.purge = purge;
@@ -86,6 +97,8 @@ public class DemoService {
             seeder.seed(tenant.getId(), landlord.getId());
             return new DemoAccount(role == Role.TENANT ? tenant : landlord, sandboxId, role);
         });
+        Counter.builder("rentora.demo.started").description("Demo sandboxes started").tag("role", role.name().toLowerCase(Locale.ROOT))
+                .register(meters).increment();
         log.info("Demo sandbox {} started as {} in {} ms", account.sandboxId(), role, (System.nanoTime() - started) / 1_000_000);
         return account;
     }

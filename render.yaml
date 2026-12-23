@@ -18,7 +18,8 @@ services:
         value: prod
       - key: JAVA_TOOL_OPTIONS
         value: "-XX:MaxRAMPercentage=70 -XX:+UseSerialGC -Xss512k"
-      # Secrets: fill these in on the Render dashboard (sync: false keeps them out of this file).
+      # Secrets. Render generates the three marked generateValue; fill in every "sync: false" value on the
+      # Render dashboard, which keeps it out of this file.
       - key: RENTORA_JWT_SECRET
         generateValue: true
       - key: RENTORA_OTP_PEPPER
@@ -86,3 +87,15 @@ services:
         sync: false
       - key: RENTORA_AI_MODEL
         sync: false
+      # One-click demo (/demo): fictional sandboxes that are isolated from real accounts, send no email, never
+      # reach the AI provider or payment gateway, and are deleted after RENTORA_DEMO_LIFETIME. Set to "false"
+      # for a deployment with real users only (docs/deploy.md, "Public demo").
+      - key: RENTORA_DEMO_ENABLED
+        value: "true"
+      - key: RENTORA_DEMO_LIFETIME
+        value: 2h
+      - key: RENTORA_DEMO_MAX_ACTIVE
+        value: "200"
+      # The API reference at /api/docs. Set to "false" to keep it private.
+      - key: RENTORA_API_DOCS_ENABLED
+        value: "true"

@@ -135,6 +135,10 @@ function DemoStartInner() {
           information.
         </p>
         <p>
+          The rent history goes back four months, but Rentora stamps every record with the moment it was really made, so
+          inspections, photos and repairs show today&apos;s date.
+        </p>
+        <p>
           By starting the demo you agree to the <Link href="/terms" className="underline underline-offset-2">terms</Link> and{" "}
           <Link href="/privacy" className="underline underline-offset-2">privacy notice</Link>.
         </p>

@@ -1,5 +1,6 @@
 package com.rentora.demo;
 
+import com.rentora.monitoring.RentoraMetrics;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -14,16 +15,20 @@ class DemoJobs {
     private static final Logger log = LoggerFactory.getLogger(DemoJobs.class);
 
     private final DemoService demo;
+    private final RentoraMetrics metrics;
 
-    DemoJobs(DemoService demo) {
+    DemoJobs(DemoService demo, RentoraMetrics metrics) {
         this.demo = demo;
+        this.metrics = metrics;
     }
 
     @Scheduled(fixedDelayString = "${rentora.demo.purge-every:5m}", initialDelayString = "1m")
     void purgeExpired() {
-        int purged = demo.purgeExpired();
-        if (purged > 0) {
-            log.info("Deleted {} expired demo sandbox(es)", purged);
-        }
+        metrics.job("demo-purge", () -> {
+            int purged = demo.purgeExpired();
+            if (purged > 0) {
+                log.info("Deleted {} expired demo sandbox(es)", purged);
+            }
+        });
     }
 }

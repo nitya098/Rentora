@@ -234,12 +234,12 @@ export function NextStep() {
         <div>
           <p className="font-medium text-sage-900">Both sides confirmed these details</p>
           <p className="mt-0.5 text-sm text-sage-900/80">
-            They&apos;re locked as of {tenancy.activatedAt ? formatDate(tenancy.activatedAt) : "now"}. Next, record the
-            flat&apos;s condition in the move-in inspection.
+            They&apos;re locked as of {tenancy.activatedAt ? formatDate(tenancy.activatedAt) : "now"}. The flat&apos;s
+            condition is recorded in the move-in inspection.
           </p>
         </div>
         <ButtonLink href={`/app/tenancies/${tenancy.id}/inspection`} className="shrink-0">
-          Go to inspection
+          Open move-in
         </ButtonLink>
       </div>
     );
