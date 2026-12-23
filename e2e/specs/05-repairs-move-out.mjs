@@ -1,109 +1,29 @@
-import puppeteer from "puppeteer-core";
 import fs from "node:fs";
 import { E2E } from "../env.mjs";
+import {
+  BASE,
+  acceptAndSign,
+  clickText,
+  createTenancy,
+  launch,
+  login,
+  setValue,
+  sleep,
+  textHas,
+  walkthrough,
+} from "../support/helpers.mjs";
 
-const BASE = E2E.baseUrl;
 const shots = E2E.shots;
 fs.mkdirSync(shots, { recursive: true });
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const download = E2E.downloads;
 fs.rmSync(download, { recursive: true, force: true });
 fs.mkdirSync(download, { recursive: true });
 
-function lastCode(email) {
-  const lines = fs.readFileSync(E2E.mailLog, "utf8").trim().split("\n").map((l) => JSON.parse(l));
-  return lines.filter((m) => m.to.includes(email) && /login code/.test(m.body)).at(-1).body.match(/login code is: (\d{6})/)[1];
-}
-async function clickText(page, text, selector = "button, a") {
-  await page.waitForFunction((t, s) => [...document.querySelectorAll(s)].some((el) => el.textContent.trim().includes(t) && !el.disabled),
-    { timeout: 15000 }, text, selector);
-  await page.evaluate((t, s) => [...document.querySelectorAll(s)].find((e) => e.textContent.trim().includes(t) && !e.disabled).click(), text, selector);
-}
-async function login(page, email, name) {
-  await page.waitForSelector("#email", { timeout: 15000 });
-  await page.type("#email", email);
-  await clickText(page, "Email me a code");
-  await page.waitForSelector('[aria-label="Digit 1 of 6"]');
-  await sleep(500);
-  await page.click('[aria-label="Digit 1 of 6"]');
-  await page.keyboard.type(lastCode(email), { delay: 40 });
-  await page.waitForSelector("#displayName", { timeout: 15000 });
-  await page.type("#displayName", name);
-  // Consent to the terms, asked once on the welcome step.
-  if (await page.$('input[type="checkbox"]')) await page.click('input[type="checkbox"]');
-  await clickText(page, "Continue");
-}
-const textHas = (page, t, timeout = 15000) => page.waitForFunction((x) => document.body.innerText.includes(x), { timeout }, t);
-const setValue = (page, sel, v) => page.$eval(sel, (el, v) => {
-  const proto = el.tagName === "SELECT" ? HTMLSelectElement.prototype : el.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
-  Object.getOwnPropertyDescriptor(proto, "value").set.call(el, v);
-  el.dispatchEvent(new Event(el.tagName === "SELECT" ? "change" : "input", { bubbles: true }));
-}, v);
-
-const browser = await puppeteer.launch({ executablePath: E2E.chrome, args: ["--no-sandbox"], headless: true });
+const browser = await launch();
 const run = Date.now();
 const asha = `asha.${run}@example.com`;
 const ravi = `ravi.${run}@example.com`;
 const errors = [];
-
-async function tenancy(a, b, { nickname, start, end }, first) {
-  await a.goto(`${BASE}/app`);
-  await clickText(a, "New tenancy");
-  await a.waitForSelector("#property-nickname");
-  await a.type("#property-nickname", nickname);
-  await a.type("#property-addressLine1", "14, 12th Main");
-  await a.type("#property-city", "Bengaluru");
-  await a.type("#property-pincode", "560038");
-  await a.type("#terms-rent", "15000");
-  await a.type("#terms-deposit", "45000");
-  await setValue(a, "#terms-startDate", start);
-  if (end) await setValue(a, "#terms-endDate", end);
-  await clickText(a, "1 RK", "button[role=radio]");
-  await clickText(a, "Create tenancy");
-  await a.waitForFunction(() => /\/app\/tenancies\/[0-9a-f-]{36}$/.test(location.pathname), { timeout: 15000 });
-  const url = a.url();
-  await clickText(a, "Create invite link");
-  await a.waitForSelector('input[aria-label="Invite link"]');
-  const link = await a.$eval('input[aria-label="Invite link"]', (el) => el.value);
-  await b.goto(link);
-  if (first) {
-    await clickText(b, "Log in or sign up to join");
-    await login(b, ravi, "Ravi Kumar");
-  }
-  await textHas(b, "Join as landlord");
-  await clickText(b, "Join as landlord");
-  await textHas(b, "Review and confirm the details");
-  await clickText(b, "Confirm version 1");
-  await textHas(b, "Both sides confirmed these details");
-  return url;
-}
-
-async function walkthrough(page) {
-  for (let i = 0; i < 8; i++) {
-    const has = await page.evaluate(() => [...document.querySelectorAll("button")].some((b) => /unchecked as good/.test(b.textContent)));
-    if (has) {
-      await clickText(page, "unchecked as good");
-      await page.waitForFunction(() => ![...document.querySelectorAll("button")].some((b) => /unchecked as good/.test(b.textContent)), { timeout: 30000 });
-    }
-    const next = await page.evaluate(() => [...document.querySelectorAll("button")].some((b) => b.textContent.includes("Next room")));
-    if (!next) break;
-    const before = await page.$eval("#room-heading", (h) => h.textContent);
-    await clickText(page, "Next room");
-    await page.waitForFunction((t) => document.querySelector("#room-heading")?.textContent !== t, { timeout: 10000 }, before);
-    await sleep(900);
-  }
-  await clickText(page, "Complete inspection");
-  await textHas(page, "Waiting for signatures");
-}
-
-async function acceptAndSign(page, url, label) {
-  await page.goto(url);
-  await textHas(page, "Your review is needed");
-  await clickText(page, "remaining");
-  await page.waitForFunction(() => { const s = [...document.querySelectorAll("button")].find((x) => x.textContent.trim() === "Sign inspection"); return s && !s.disabled; }, { timeout: 15000 });
-  await clickText(page, "Sign inspection");
-  await textHas(page, label + " record locked");
-}
 
 try {
   const ctxA = await browser.createBrowserContext();
@@ -121,7 +41,7 @@ try {
   await b.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
 
   // ===== Repairs and notice on an open-ended tenancy =====
-  const t1 = await tenancy(a, b, { nickname: "Indiranagar 2BHK", start: "2026-11-01" }, true);
+  const t1 = await createTenancy(a, b, { nickname: "Indiranagar 2BHK", start: "2026-11-01" }, { email: ravi, name: "Ravi Kumar" });
   await a.goto(t1 + "/repairs");
   await textHas(a, "No repairs reported");
   await clickText(a, "Report a repair");
@@ -197,33 +117,27 @@ try {
 
   // ===== Move-out on a tenancy ending within two weeks =====
   const end = new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10);
-  const t2 = await tenancy(a, b, { nickname: "HSR 1RK", start: "2026-06-01", end }, false);
+  const t2 = await createTenancy(a, b, { nickname: "HSR 1RK", start: "2026-06-01", end });
   await a.goto(t2 + "/inspection");
   await clickText(a, "Start move-in inspection");
   await textHas(a, "items checked");
   await walkthrough(a);
-  console.log("STEP", 'await acceptAndSign(b, t2 + "/inspection');
   await acceptAndSign(b, t2 + "/inspection", "Move-in");
 
   await a.goto(t2 + "/move-out");
-  console.log("STEP", 'await clickText(a, "Start move-out inspe');
   await clickText(a, "Start move-out inspection");
   await a.waitForSelector('section[aria-label="Compared with move-in"]');
   await textHas(a, "At move-in:");
   // First item: damaged, with a note and a photo.
   await a.evaluate(() => [...document.querySelector("article").querySelectorAll("button")].find((b) => b.textContent.trim() === "Damaged").click());
-  console.log("STEP", 'await a.waitForSelector("article textare');
   await a.waitForSelector("article textarea", { timeout: 15000 });
   await a.type("article textarea", "Deep scratch across the top, about 20 cm.");
   await a.click("h2#room-heading");
-  console.log("STEP", 'const itemFile');
   const itemFile = await a.$('article input[type=file]');
   await itemFile.uploadFile(E2E.fixture("wall.jpg"));
   await a.waitForFunction(() => [...document.querySelectorAll("button[aria-label]")].some((x) => x.getAttribute("aria-label").startsWith("Open photo of")), { timeout: 20000 });
-  console.log("STEP", 'await textHas(a, "Worse than move-in")');
   await textHas(a, "Worse than move-in");
   await a.screenshot({ path: `${shots}/m6-5-moveout-walkthrough.png`, fullPage: true });
-  console.log("STEP", 'await walkthrough(a);\n  await acceptAndS');
   await walkthrough(a);
   await acceptAndSign(b, t2 + "/move-out", "Move-out");
   await b.setViewport({ width: 1366, height: 900 });

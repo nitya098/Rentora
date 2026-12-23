@@ -1,58 +1,27 @@
 // M11: privacy notice and terms, consent (new and existing accounts), data export, account deletion,
 // and photos stored without location metadata.
-import puppeteer from "puppeteer-core";
 import fs from "node:fs";
 import path from "node:path";
 import { E2E } from "../env.mjs";
+import {
+  BASE,
+  TERMS_VERSION,
+  apiLogin,
+  clickText,
+  enterLoginCode,
+  launch,
+  lastCode,
+  mails,
+  post,
+  sleep,
+  textHas,
+} from "../support/helpers.mjs";
 
-const TERMS_VERSION = "2026-12";
-const BASE = E2E.baseUrl;
 const shots = E2E.shots;
 const download = path.join(E2E.downloads, "m11");
 fs.rmSync(download, { recursive: true, force: true });
 fs.mkdirSync(download, { recursive: true });
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const mails = () => fs.readFileSync(E2E.mailLog, "utf8").trim().split("\n").map((l) => JSON.parse(l));
-
-function lastCode(email) {
-  const mine = mails().filter((m) => m.to.includes(email) && /login code/.test(m.body));
-  return mine.at(-1).body.match(/login code is: (\d{6})/)[1];
-}
-
-async function clickText(page, text, selector = "button, a") {
-  await page.waitForFunction(
-    (t, s) => [...document.querySelectorAll(s)].some((el) => el.textContent.trim().includes(t)),
-    { timeout: 15000 }, text, selector);
-  await page.evaluate((t, s) => {
-    const el = [...document.querySelectorAll(s)].find((e) => e.textContent.trim().includes(t));
-    el.click();
-  }, text, selector);
-}
-
-async function enterLoginCode(page, email) {
-  await page.waitForSelector("#email", { timeout: 15000 });
-  await page.type("#email", email);
-  await clickText(page, "Email me a code");
-  await page.waitForSelector('[aria-label="Digit 1 of 6"]');
-  await sleep(500);
-  await page.click('[aria-label="Digit 1 of 6"]');
-  await page.keyboard.type(lastCode(email), { delay: 40 });
-}
-
-const post = (p, body, token) => fetch(`${E2E.apiUrl}${p}`, { method: "POST",
-  headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body ?? {}) });
-async function apiLogin(email, name, { acceptTerms = true } = {}) {
-  await post("/api/v1/auth/otp/request", { email });
-  await sleep(300);
-  const session = await (await post("/api/v1/auth/otp/verify", { email, code: lastCode(email) })).json();
-  await fetch(`${E2E.apiUrl}/api/v1/me`, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.accessToken}` },
-    body: JSON.stringify({ displayName: name }) });
-  if (acceptTerms) await post("/api/v1/me/terms", { version: TERMS_VERSION }, session.accessToken);
-  return session.accessToken;
-}
-
-const browser = await puppeteer.launch({ executablePath: E2E.chrome, args: ["--no-sandbox"], headless: true });
-const textHas = (page, t, timeout = 15000) => page.waitForFunction((x) => document.body.innerText.includes(x), { timeout }, t);
+const browser = await launch();
 const run = Date.now();
 const errors = [];
 

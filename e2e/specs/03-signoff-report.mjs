@@ -1,44 +1,18 @@
-import puppeteer from "puppeteer-core";
 import fs from "node:fs";
 import { E2E } from "../env.mjs";
+import {
+  BASE,
+  allowDownloads,
+  clickText,
+  launch,
+  login,
+  sleep,
+  textHas,
+} from "../support/helpers.mjs";
 
-const BASE = E2E.baseUrl;
 const shots = E2E.shots;
 fs.mkdirSync(shots, { recursive: true });
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-function lastCode(email) {
-  const lines = fs.readFileSync(E2E.mailLog, "utf8").trim().split("\n").map((l) => JSON.parse(l));
-  const mine = lines.filter((m) => m.to.includes(email) && /login code/.test(m.body));
-  return mine.at(-1).body.match(/login code is: (\d{6})/)[1];
-}
-
-async function clickText(page, text, selector = "button, a") {
-  await page.waitForFunction(
-    (t, s) => [...document.querySelectorAll(s)].some((el) => el.textContent.trim().includes(t)),
-    { timeout: 15000 }, text, selector);
-  await page.evaluate((t, s) => {
-    const el = [...document.querySelectorAll(s)].find((e) => e.textContent.trim().includes(t));
-    el.click();
-  }, text, selector);
-}
-
-async function login(page, email, name) {
-  await page.waitForSelector("#email", { timeout: 15000 });
-  await page.type("#email", email);
-  await clickText(page, "Email me a code");
-  await page.waitForSelector('[aria-label="Digit 1 of 6"]');
-  await sleep(500);
-  await page.click('[aria-label="Digit 1 of 6"]');
-  await page.keyboard.type(lastCode(email), { delay: 40 });
-  await page.waitForSelector("#displayName", { timeout: 15000 });
-  await page.type("#displayName", name);
-  // Consent to the terms, asked once on the welcome step.
-  if (await page.$('input[type="checkbox"]')) await page.click('input[type="checkbox"]');
-  await clickText(page, "Continue");
-}
-
-const browser = await puppeteer.launch({ executablePath: E2E.chrome, args: ["--no-sandbox"], headless: true });
+const browser = await launch();
 const run = Date.now();
 const asha = `asha.${run}@example.com`;
 const ravi = `ravi.${run}@example.com`;
@@ -47,12 +21,6 @@ const errors = [];
 
 const download = E2E.downloads;
 fs.mkdirSync(download, { recursive: true });
-async function allowDownloads(context) {
-  const cdp = await browser.target().createCDPSession();
-  await cdp.send("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: download, browserContextId: context.id });
-}
-const textHas = (page, t, timeout = 15000) => page.waitForFunction((x) => document.body.innerText.includes(x), { timeout }, t);
-
 try {
   // ---- Asha sets up an active tenancy with Ravi ----
   const ctxA = await browser.createBrowserContext();
@@ -152,7 +120,7 @@ try {
   await textHas(b, "Third key returned");
   await b.screenshot({ path: `${shots}/m4-locked.png`, fullPage: true });
 
-  await allowDownloads(ctxA);
+  await allowDownloads(browser, ctxA, download);
   await a.reload();
   await textHas(a, "Move-in record locked");
   await clickText(a, "Download PDF report");
