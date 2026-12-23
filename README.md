@@ -1,386 +1,200 @@
 # Rentora
 
 [![CI](https://github.com/nitya098/Rentora/actions/workflows/ci.yml/badge.svg)](https://github.com/nitya098/Rentora/actions/workflows/ci.yml)
+[![E2E](https://github.com/nitya098/Rentora/actions/workflows/e2e.yml/badge.svg)](https://github.com/nitya098/Rentora/actions/workflows/e2e.yml)
 
-**A shared, tamper-evident record of a rental flat's condition, rent and deposit, so tenants and landlords settle move-out deductions with evidence instead of arguments.**
+**A shared, tamper-evident record of a rental flat's condition, rent and deposit, so tenants and landlords settle
+move-out deductions with evidence instead of arguments.**
+
+Full-stack: Spring Boot 4 on Java 21, PostgreSQL, Redis and a Next.js 16 PWA. Built end to end as a portfolio project
+over 14 milestones, with security, privacy, accessibility and operations treated as features.
+
+![A demo tenancy in Rentora: the tenant's overview with the demo bar](docs/screenshots/tenancy-overview.png)
+
+**Try it in one click:** every deployment can offer `/demo`, which creates a private, fictional tenancy with months of
+history and signs you in as the tenant or the landlord. It sends nothing anywhere and deletes itself after two hours.
+Locally: `docker compose --profile app up --build`, then open http://localhost:3000/demo.
 
 ## The problem
 
-In Indian cities, and Bengaluru in particular, tenants often lose a large part of their security deposit at move-out to deductions for painting, cleaning and "repairs", usually with no itemised proof. Landlords face the mirror problem: real damage they cannot prove was not there on day one. Neither side has a shared, trusted record of what the flat looked like when the tenancy started.
+In Indian cities, and Bengaluru in particular, tenants routinely lose a large part of a security deposit that is often several
+months' rent to deductions for painting, cleaning and "repairs", usually with no itemised proof. Landlords face
+the mirror image: real damage they can't prove wasn't there on day one. Neither side has a record of the flat on the
+day the tenancy started that the other side has agreed to.
 
 ## What Rentora does
 
 | Stage | Feature |
 |---|---|
-| Setup | Landlord and tenant both confirm the property, rent, deposit and dates |
-| Agreement | Upload the rental agreement; key terms and risky clauses explained in plain English, each cited and checked against the text, and compared with what both sides recorded |
-| Move-in | Guided room-by-room inspection with photos; both sides accept or dispute each item; report is locked |
-| During the stay | Rent payments (online or recorded) with receipts and reminders, a shared double-entry ledger, and repair tickets |
-| Move-out | Same checklist again, with before/after photos side by side |
-| Settlement | Itemised claims with evidence, counter-offers, agreed refund, and an evidence PDF if they disagree |
-| Throughout | In-app notifications and email (with preferences); every PDF carries a code and QR anyone can use to check a copy is genuine |
-| Your data | Download everything as a ZIP, delete your account (shared evidence stays, anonymised), recorded consent, photos stored without location metadata |
+| Setup | Landlord and tenant both confirm the property, rent, deposit and dates; any change needs both again |
+| Agreement | Upload the rental agreement: key terms and risky clauses explained in plain English, each cited and checked against the text, and compared with what both sides recorded |
+| Move-in | Guided room-by-room inspection with photos, also offline; the other side accepts or disputes each item; both sign and the record locks |
+| During the stay | Rent paid online (Razorpay test mode) or recorded, with receipts and reminders, on a shared double-entry ledger; repair tickets with photos and costs |
+| Move-out | The same checklist again, with move-in and move-out photos side by side and every change flagged |
+| Settlement | Itemised deductions linked to evidence, counter-offers, the agreed refund posted to the books, and a statement PDF |
+| Throughout | In-app and email notifications; every PDF carries a code and QR anyone can use to check a copy is genuine |
+| Your data | Download everything as a ZIP, delete your account (shared evidence stays, anonymised), recorded consent, photos stored without location |
 
-Rentora **records** the deposit but never holds it.
+Rentora **records** the deposit; it never holds anyone's money.
+
+| | |
+|---|---|
+| ![Landing page](docs/screenshots/landing.png) | ![The locked move-in record, with photos and the landlord's review](docs/screenshots/move-in-record.png) |
+| **Landing page** | **Move-in record:** locked, signed by both, every photo fingerprinted |
+| ![Rent: charges, payments and the double-entry books](docs/screenshots/rent-ledger.png) | ![The agreement explained, with clause citations](docs/screenshots/agreement-explainer.png) |
+| **Rent:** charges, payments with receipts, books that must balance | **Agreement explainer:** every point cites a clause; terms compared with what both confirmed |
+| ![A repair ticket with its history](docs/screenshots/repair-ticket.png) | ![The landlord's view on a phone](docs/screenshots/phone-landlord-rent.png) |
+| **Repairs:** tickets, photos, costs and who bears them | **On a phone,** as the landlord, with a payment to confirm |
 
 ## Architecture
 
-```
-web/   Next.js 16 + TypeScript   (browser UI)
-  │  HTTPS / JSON
-  ▼
-api/   Spring Boot 4.2 on Java 21 (modular monolith)
-  │
-  ├── PostgreSQL 17   (system of record, Flyway migrations)
-  ├── Redis           (rate limits)
-  ├── Photo storage   (local disk, or S3-compatible such as Cloudflare R2)
-  └── LLM provider    (optional; any OpenAI-compatible API, e.g. Gemini)
+```mermaid
+flowchart TB
+    subgraph Client["Browser or installed PWA"]
+        direction LR
+        UI["Next.js 16 app · React 19 · Tailwind v4<br/>types generated from OpenAPI"]
+        SW["Service worker<br/>build files + offline page only"]
+        Q["Photo upload queue<br/>IndexedDB, works offline"]
+    end
+
+    NX["Vercel: Next.js server<br/>CSP and HSTS · proxies /api/* (one origin)"]
+
+    subgraph API["Render: Spring Boot 4.2 on Java 21, a modular monolith"]
+        direction TB
+        SEC["Security: OTP sign-in · JWT + rotating refresh cookie<br/>membership check on every route · rate limits · suspension"]
+        MOD["tenancy · inspection · rent + ledger · repair · move-out<br/>settlement · agreement · notify · privacy · admin · demo"]
+        OUT["Transactional outbox"]
+        JOBS["Scheduled jobs"]
+        SEC --> MOD
+        MOD --> OUT
+        JOBS --> MOD
+    end
+
+    subgraph Data["Data"]
+        direction LR
+        PG[("PostgreSQL 17<br/>Flyway · append-only triggers")]
+        RD[("Redis<br/>rate limits")]
+        S3[("Cloudflare R2<br/>private photos, PDFs")]
+    end
+
+    subgraph Ext["External services"]
+        direction LR
+        SMTP["SMTP provider"]
+        RZP["Razorpay, test mode"]
+        LLM["LLM, optional<br/>OpenAI-compatible"]
+    end
+
+    UI --> NX --> SEC
+    MOD --> PG
+    MOD --> S3
+    SEC --> RD
+    OUT --> SMTP
+    MOD <--> RZP
+    MOD --> LLM
 ```
 
-Design decisions are recorded in [`docs/adr`](docs/adr).
+The API is a **modular monolith**: one deployable, one database, with packages per business area that talk through
+services and events, never each other's tables. That fits a product with strong consistency needs (an inspection,
+its photos and its ledger entries commit together) and a team of one, and leaves clean seams if a module ever needs to
+move out ([ADR 0002](docs/adr/0002-modular-monolith.md)). The web app talks to one origin: in production, Next.js
+proxies `/api/*` to the API, so the refresh-token cookie is first-party and CORS isn't involved
+([ADR 0008](docs/adr/0008-deployment-topology.md)).
 
-## Running locally (Windows, macOS or Linux)
+## Engineering highlights
+
+- **Evidence that can't be quietly changed.** Photos are fingerprinted (SHA-256) and time-stamped by the server. A
+  locked inspection is sealed with a hash over every item, photo, review and signature, and database triggers refuse
+  any change to locked or append-only rows, even from the application. Corrections are dated amendments.
+  [ADR 0006](docs/adr/0006-inspection-evidence.md), [0007](docs/adr/0007-signoff-and-locking.md)
+- **Money as double-entry bookkeeping.** Every charge, payment, refund and deduction is a balanced journal entry;
+  balances are derived, never stored, and the books are shown balancing. Razorpay webhooks are verified by HMAC,
+  idempotent, and reconciled on a schedule. [ADR 0009](docs/adr/0009-rent-ledger-and-payments.md),
+  [0011](docs/adr/0011-deposit-settlement.md)
+- **Reliable side effects.** Emails are written to an outbox in the same transaction as the change they report, so
+  a rolled-back change sends nothing and a mail outage loses nothing.
+  [ADR 0014](docs/adr/0014-outbox-notifications-verifiable-documents.md)
+- **Verifiable documents.** Every PDF carries a code and QR; `/verify` hashes a copy in the browser and compares it
+  with what Rentora issued, without uploading it.
+- **AI that has to show its work.** The agreement explainer redacts ID numbers, phones and emails before anything
+  leaves, requires every point to cite a clause, checks every quote and number against that clause, and falls back
+  to a built-in rule reader. Measured on a labelled evaluation set.
+  [ADR 0012](docs/adr/0012-agreement-explainer.md), [results](docs/agreement-explainer.md)
+- **Security tested as an inventory.** A test enumerates every registered endpoint and checks anonymous,
+  outsider and tampered-token access against it, so a new endpoint can't ship unprotected. Passwordless OTP sign-in,
+  short-lived JWTs, rotating refresh tokens, CSP and HSTS, signed photo links.
+  [ADR 0004](docs/adr/0004-authentication.md), [0013](docs/adr/0013-production-hardening.md)
+- **A contract that can't drift.** The OpenAPI description is generated from the code, committed, validated against
+  every integration-test response, and the web app's types are generated from it; CI fails on any mismatch.
+  [ADR 0016](docs/adr/0016-api-contract.md)
+- **Privacy by design** (India's DPDP Act): consent records, self-service export and deletion by anonymisation,
+  photo metadata stripped without re-encoding, a retention job. [ADR 0015](docs/adr/0015-privacy-and-account-lifecycle.md)
+- **Accessible:** axe-core (WCAG 2.2 AA) audits every page and interactive state at desktop and phone widths, plus
+  keyboard tests. [ADR 0017](docs/adr/0017-accessibility.md)
+- **A safe public demo.** Per-visitor sandboxes isolated by database constraints and triggers, unable to send email
+  or reach the payment or AI providers, deleted with their files when they expire.
+  [ADR 0018](docs/adr/0018-demo-sandboxes.md)
+- **Installable PWA** whose service worker caches build files and an offline page, but never a page or API
+  response. [ADR 0019](docs/adr/0019-installable-pwa.md)
+
+The reasoning behind these, and what was hard, is in the **[case study](docs/case-study.md)**.
+
+## Tech stack
+
+| Layer | Choices |
+|---|---|
+| API | Java 21, Spring Boot 4.2 (Web MVC, Security, Data JPA, JdbcClient, Validation, Actuator), Jackson 3, Flyway, Apache PDFBox, springdoc-openapi |
+| Data | PostgreSQL 17 (triggers for append-only evidence), Redis 7, S3-compatible storage (Cloudflare R2) |
+| Web | Next.js 16 (App Router, Turbopack), React 19, TypeScript, Tailwind CSS v4, openapi-typescript |
+| Integrations | Razorpay (test mode), any SMTP provider, any OpenAI-compatible LLM (Gemini by default) |
+| Testing | JUnit 5, Testcontainers, MockMvc, Vitest + Testing Library, Puppeteer, axe-core, a staged load test |
+| Operations | Docker, Render blueprint, Vercel, Micrometer + Prometheus, JSON logs with request IDs, GitHub Actions, Dependabot |
+
+## Quality
+
+| Check | Where |
+|---|---|
+| API unit and integration tests against real PostgreSQL and Redis, with the contract validated on every response | `cd api && mvn verify` |
+| Web lint, type check, unit tests, production build, `npm audit`, contract freshness | `cd web` (see [development guide](docs/development.md#tests)) |
+| 13 browser specs: every user journey for both parties, the demo, the PWA, and accessibility | `e2e/` |
+| Load test: 0 errors at 100 concurrent users, p95 370 ms on a 2-core VM | [docs/performance.md](docs/performance.md) |
+
+All of it runs in GitHub Actions on every push ([ci.yml](.github/workflows/ci.yml), [e2e.yml](.github/workflows/e2e.yml)).
+
+## Getting started
 
 **Prerequisites:** Java 21, Maven 3.9+, Node.js 20.9+ and Docker Desktop.
 
 ```bash
-# 1. Start Postgres, Redis and Mailpit
-docker compose up -d
-
-# 2. Start the API on http://localhost:8081
-cd api
-mvn spring-boot:run
-
-# 3. In a second terminal, start the web app on http://localhost:3000
-cd web
-cp .env.example .env.local      # Windows (cmd): copy .env.example .env.local
-npm install
-npm run dev
+docker compose up -d                       # PostgreSQL, Redis, Mailpit
+cd api && mvn spring-boot:run              # API on http://localhost:8081
+cd web && cp .env.example .env.local && npm install && npm run dev   # web on http://localhost:3000
 ```
 
-Open http://localhost:3000. The page should say **API connected**.
+Log in with any email; the code arrives in Mailpit at http://localhost:8025. Or run the whole stack in containers,
+demo included: `docker compose --profile app up --build`.
 
-Or run everything in containers: `docker compose --profile app up --build`.
+More in the **[development guide](docs/development.md)**: Java 21 setup, useful URLs, running every test suite.
 
-### Using Java 21 without changing your global setup
+## Deploying
 
-The build refuses to run on anything older than Java 21 and says so clearly. If another JDK is your default, select Java 21 for the current terminal only:
+Rentora runs on free tiers: Vercel (web), Render (API, from [`render.yaml`](render.yaml)), Neon (PostgreSQL), Upstash
+(Redis), Cloudflare R2 (photos) and any SMTP provider. **[docs/deploy.md](docs/deploy.md)** walks through it in
+about an hour, with a smoke-test checklist.
 
-```powershell
-# PowerShell (adjust the path to where your JDK 21 is installed)
-$env:JAVA_HOME = "C:\Program Files\Java\jdk-21"
-$env:Path = "$env:JAVA_HOME\bin;$env:Path"
-java -version   # should print 21
-```
+## Documentation
 
-```bash
-# macOS / Linux
-export JAVA_HOME=/path/to/jdk-21 && export PATH="$JAVA_HOME/bin:$PATH"
-```
-
-In IntelliJ IDEA, set **Project Structure → Project → SDK** to 21; that also only affects this project.
-
-### Useful URLs
-
-| URL | What |
+| Document | What's in it |
 |---|---|
-| http://localhost:3000 | Web app |
-| http://localhost:8081/api/v1/meta | API name, version and environment |
-| http://localhost:8081/api/docs | API reference (Swagger UI); the OpenAPI description is at `/api/openapi.json` |
-| http://localhost:8081/actuator/health | API and database health |
-| http://localhost:8025 | Mailpit inbox (emails sent by the app) |
-| `localhost:5433` | Docker PostgreSQL (user, password and database: `rentora`) |
-
-**Ports:** the API defaults to **8081** and Docker PostgreSQL is published on host port **5433**, so neither clashes with a natively installed PostgreSQL (5432) or another app on 8080. The defaults already match `docker-compose.yml`, so no environment variables are needed locally. To use different ports, set `PORT` and `DATABASE_URL` for the API and `NEXT_PUBLIC_API_URL` in `web/.env.local`.
-
-### Trying the login API (M1)
-
-Login is passwordless: request a code, read it in Mailpit, then exchange it for tokens. In PowerShell:
-
-```powershell
-$api = "http://localhost:8081/api/v1"
-Invoke-RestMethod -Method Post "$api/auth/otp/request" -ContentType "application/json" -Body '{"email":"asha@example.com"}'
-# Open http://localhost:8025 and copy the 6-digit code from the email
-$session = Invoke-RestMethod -Method Post "$api/auth/otp/verify" -ContentType "application/json" -Body '{"email":"asha@example.com","code":"123456"}'
-Invoke-RestMethod "$api/me" -Headers @{ Authorization = "Bearer $($session.accessToken)" }
-```
-
-| Endpoint | Auth | Purpose |
-|---|---|---|
-| `POST /api/v1/auth/otp/request` | public | Email a 6-digit code. Always `202`, whether or not the account exists |
-| `POST /api/v1/auth/otp/verify` | public | Exchange the code for an access token (body) and refresh token (HttpOnly cookie) |
-| `POST /api/v1/auth/refresh` | cookie + `X-Rentora-Client: web` | Rotate the refresh token and get a new access token |
-| `POST /api/v1/auth/logout` | cookie + `X-Rentora-Client: web` | Revoke this device's session |
-| `GET` / `PATCH /api/v1/me` | Bearer | Read or update your profile |
-
-Design and security reasoning: [ADR 0004](docs/adr/0004-authentication.md).
-
-### Tenancies, rooms and invites (M2)
-
-| Endpoint | Purpose |
-|---|---|
-| `GET` / `POST /api/v1/tenancies` | List your tenancies / create one (property, terms, your role, room layout) |
-| `GET /api/v1/tenancies/{id}` | Full detail: property, terms, version, members, pending invites, rooms |
-| `PUT /api/v1/tenancies/{id}/terms` and `/property` | Edit before activation; bumps the version and asks others to re-confirm |
-| `POST /api/v1/tenancies/{id}/confirm` | Confirm `{ "termsVersion": n }`; `409` if the details changed meanwhile |
-| `POST /api/v1/tenancies/{id}/cancel` | Cancel before activation |
-| `GET /api/v1/tenancies/{id}/activity` | Append-only audit trail |
-| `POST` / `PATCH` / `DELETE …/rooms[/{roomId}]` and `…/rooms/{roomId}/items[/{itemId}]` | Edit the inspection checklist |
-| `POST` / `DELETE /api/v1/tenancies/{id}/invites[/{inviteId}]` | Create or revoke an invite link |
-| `GET /api/v1/invites/{token}` (public), `POST …/accept` | Preview and accept an invite |
-
-Every tenancy endpoint returns `404` to non-members. Reasoning: [ADR 0005](docs/adr/0005-tenancy-confirmation-and-invites.md).
-
-### Move-in inspection (M3)
-
-| Endpoint | Purpose |
-|---|---|
-| `GET` / `POST /api/v1/tenancies/{id}/inspections` | List inspections / start the move-in inspection (copies the room checklist) |
-| `GET …/inspections/{inspectionId}` | Rooms, items, conditions, notes and photos (with signed links) |
-| `PATCH …/items/{itemId}` | Record `{ "condition": "DAMAGED", "note": "…" }` |
-| `POST …/items` | Add an item found during the walkthrough |
-| `POST …/items/{itemId}/photos` (multipart `file`) | Upload a photo; the server fingerprints it (SHA-256) and stamps the time |
-| `DELETE …/items/{itemId}/photos/{photoId}` | Uploader only, while in progress |
-| `POST …/complete`, `POST …/reopen` | Finish the walkthrough (every item checked, notes on problems) or reopen it |
-| `GET /api/v1/photos/{photoId}?expires=…&signature=…` | Photo bytes via an expiring signed link |
-
-Reasoning: [ADR 0006](docs/adr/0006-inspection-evidence.md).
-
-### Review, sign-off and report (M4)
-
-| Endpoint | Purpose |
-|---|---|
-| `PUT …/items/{itemId}/review` | Reviewer accepts, or disputes `{ "decision": "DISPUTED", "comment": "…" }` |
-| `POST …/review/accept-remaining` | Accept every item not yet reviewed |
-| `POST …/sign` | Sign once every item is reviewed; locks automatically when everyone has signed |
-| `POST …/finalize` | Lock after the review deadline (non-signers recorded as "no response") |
-| `POST …/amendments` | Append a dated correction to a locked record |
-| `GET …/verify` | Recompute the record fingerprint and re-hash every stored photo |
-| `GET …/report.pdf` | The report as a PDF (marked DRAFT until locked) |
-
-While reviewing, a reviewer's photo uploads are stored as dispute evidence. Reasoning: [ADR 0007](docs/adr/0007-signoff-and-locking.md).
-
-### Rent and ledger (M5)
-
-| Endpoint | Purpose |
-|---|---|
-| `GET /api/v1/tenancies/{id}/rent` | Totals, charges with paid/overdue state, payments, statement, trial balance (creates newly due charges) |
-| `POST …/rent/orders` | Tenant starts an online payment `{ "amountPaise": n }`; returns what Razorpay Checkout needs |
-| `POST …/rent/payments/{paymentId}/checkout` | Browser hands back the gateway payment ID and signature; verified, then credited |
-| `POST …/rent/payments` | Record (landlord) or report (tenant) a payment made directly: cash, UPI, bank transfer… |
-| `POST …/rent/payments/{paymentId}/confirm`, `/reject`, `/void` | Landlord decisions; reject and void need a reason |
-| `GET …/rent/payments/{paymentId}/receipt.pdf` | The receipt (stamped VOID if voided) |
-| `POST /api/v1/webhooks/razorpay` | Gateway webhook, authenticated by its HMAC signature |
-| `POST /api/v1/payments/simulator/{orderId}` | Simulated checkout (local development only) |
-
-### Repairs and move-out (M6)
-
-| Endpoint | Purpose |
-|---|---|
-| `GET` / `POST /api/v1/tenancies/{id}/repairs` | List tickets (open first, with counts) / report one `{ title, description, category, urgency, roomName? }` |
-| `GET …/repairs/{ticketId}` | Ticket with its full history and what the viewer can do next |
-| `POST …/repairs/{ticketId}/comments`, `/photos` (multipart `file`) | Comment, or add a fingerprinted photo |
-| `POST …/acknowledge`, `/start`, `/resolve` | Landlord; resolve can record `costPaise` and `costBorneBy` |
-| `POST …/close`, `/reopen` | Tenant confirms the fix, or reopens with a reason |
-| `POST …/cancel` | Reporter, before work starts |
-| `GET /api/v1/tenancies/{id}/move-out` | Notice, last day, and whether the move-out inspection can start |
-| `POST …/notice` `{ moveOutDate, note? }`, `POST …/notice/withdraw` | Give or withdraw notice; rent is adjusted to the last day |
-| `POST …/inspections` `{ "type": "MOVE_OUT" }` | Start the move-out inspection (items copied from the locked move-in record) |
-
-Move-out items carry their move-in condition and photos (`baseline`) and a change (`WORSE`, `BETTER`, `SAME`, `CHANGED`, `NEW`). The move-out PDF lists everything worse than at move-in, with photos from both. Reasoning: [ADR 0010](docs/adr/0010-repairs-and-move-out.md).
-
-### Deposit settlement (M7)
-
-| Endpoint | Purpose |
-|---|---|
-| `GET /api/v1/tenancies/{id}/settlement` | The settlement (or whether it can start), with live or frozen totals, deductions with evidence, and history |
-| `POST …/settlement` | Landlord starts it (after the move-out inspection is locked, or after the last day) |
-| `POST …/settlement/claims`, `PUT` / `DELETE …/claims/{claimId}` | Draft deductions `{ kind, description, amountPaise, inspectionItemId?, repairTicketId? }` |
-| `POST …/settlement/propose` | Send to the tenants (7 days to answer); with no deductions it's agreed at once |
-| `POST …/claims/{claimId}/respond` | Tenant: `{ decision: ACCEPT }` or `{ decision: DISPUTE, reason, counterPaise? }` |
-| `POST …/claims/{claimId}/revise`, `/withdraw` | Landlord lowers (meeting the counter-offer settles it) or withdraws |
-| `POST …/settlement/finalize` | After the deadline: unanswered deductions are treated as accepted |
-| `POST …/settlement/refund`, `/refund/confirm`, `/refund/not-received` | Landlord records the refund; a tenant confirms it or reports it missing |
-| `GET …/settlement/statement.pdf` | Statement with totals, every deduction with evidence and both positions, history and fingerprint |
-
-At agreement, deductions become charges and the deposit is set against everything owed, so the refund (or remaining balance) comes straight from the books. Settling ends the tenancy. Reasoning: [ADR 0011](docs/adr/0011-deposit-settlement.md).
-
-Locally, online payments use a **simulated gateway** that signs results and webhooks exactly like Razorpay, so no account is needed. Every money event is a balanced, append-only double-entry journal entry. Reasoning: [ADR 0009](docs/adr/0009-rent-ledger-and-payments.md).
-
-### Agreement explainer (M8)
-
-| Endpoint | Purpose |
-|---|---|
-| `GET /api/v1/tenancies/{id}/agreement` | The agreement's clauses, the latest explanation, the comparison with Rentora's terms, and your questions |
-| `POST …/agreement` (multipart `file`) | Upload a PDF (text PDFs up to 10 MB and 60 pages; scans and password-protected files are refused) |
-| `POST …/agreement/text` | Or paste the text `{ title?, text }` |
-| `DELETE …/agreement` | The uploader removes it (either party can replace it) |
-| `POST …/agreement/analysis` | Explain it: summary, key terms, watch-outs and gaps, each citing clauses `[C3]` |
-| `POST …/agreement/questions` | `{ question }`, answered only from the most relevant clauses |
-| `GET …/agreement/file` | The original PDF |
-
-A built-in reader (pattern rules, no network) always runs. With `RENTORA_AI_PROVIDER=OPENAI_COMPATIBLE`, an AI model's reading is added. Before the text leaves Rentora, ID numbers, phone numbers and emails are removed. Every quote and number the model gives is checked against the clause it cites, and anything that can't be confirmed is labelled as such. Measured on a labelled evaluation set: [docs/agreement-explainer.md](docs/agreement-explainer.md). Reasoning: [ADR 0012](docs/adr/0012-agreement-explainer.md).
-
-### Production hardening (M9)
-
-| Endpoint | Purpose |
-|---|---|
-| `GET /api/v1/admin/overview`, `/system`, `/users?query=`, `/actions` | Administrators: usage counts, system status, account search, administrator log |
-| `POST /api/v1/admin/users/{id}/suspend` `{ reason }`, `/restore` | Suspend (ends every session, blocks login and tokens) or restore an account |
-| `GET /actuator/prometheus` | Metrics, with `Authorization: Bearer $RENTORA_METRICS_TOKEN` |
-
-- **Security:** every registered endpoint is checked in CI (anonymous → 401, outsiders → nothing), along with
-  tampered tokens. Both apps send CSP and HSTS headers. CI fails on high-severity npm advisories, and Dependabot
-  opens update PRs.
-- **Monitoring:** Prometheus metrics for HTTP, the JVM, the connection pool, logins, webhooks, payments, AI usage
-  and background jobs. Alerts and incident steps are in [docs/operations.md](docs/operations.md).
-- **Admin panel** at `/app/admin`, for accounts listed in `RENTORA_ADMIN_EMAILS`. It shows no tenancy content.
-- **Offline photos:** inspection photos are kept on the phone and uploaded in order once there's signal, even
-  after a reload.
-- **Load:** 0 errors up to 100 concurrent users on a 2-core VM (p95 370 ms, about 550 requests per second). The
-  first run found a pool deadlock, which is now fixed ([docs/performance.md](docs/performance.md)).
-
-Reasoning: [ADR 0013](docs/adr/0013-production-hardening.md).
-
-### Notifications and verifiable documents (M10)
-
-| Endpoint | Purpose |
-|---|---|
-| `GET /api/v1/notifications?before=&unreadOnly=` | Your notifications, newest first (30 per page) |
-| `GET /api/v1/notifications/unread-count` | For the bell |
-| `POST /api/v1/notifications/{id}/read`, `/read-all` | Mark read |
-| `GET`/`PUT /api/v1/me/notification-preferences` | Email on or off per category (account emails always on) |
-| `GET /api/v1/verify/{code}` | **Public.** What Rentora issued under a document code: type, title, time, city and SHA-256; no personal details |
-
-- **Reliable email:** every email is written to an outbox in the same transaction as the change it reports, and
-  sent once that commits. A rolled-back change sends nothing, and a mail outage loses nothing. Retries back off
-  from 30 s to 6 h. Login codes and invite links are wiped once sent.
-- **Notifications:** the bell in the header shows the same updates as the emails, and each one opens the relevant
-  page.
-- **Verifiable PDFs:** reports, receipts and statements carry a code (also in the `X-Rentora-Document-Code`
-  response header) and a QR code. At `/verify`, anyone can check a copy byte for byte; the fingerprint is computed
-  in their browser, so the file is never uploaded.
-
-Reasoning: [ADR 0014](docs/adr/0014-outbox-notifications-verifiable-documents.md).
-
-### Privacy and data rights (M11)
-
-| Endpoint | Purpose |
-|---|---|
-| `POST /api/v1/me/terms {version}` | Accept the terms and privacy notice in force (`Terms.CURRENT_VERSION`) |
-| `GET /api/v1/me/export` | ZIP of your data (`data.json`) and the photos you uploaded; 3 an hour |
-| `GET /api/v1/me/delete` | What blocks deletion, and which drafts it would cancel |
-| `POST /api/v1/me/delete/request` | Email a 6-digit confirmation code |
-| `POST /api/v1/me/delete {code}` | Delete: anonymise the account, end every session |
-
-- **Consent:** new users agree on the welcome step; anyone who hasn't accepted the current version sees a gate
-  first. The version and time are stored.
-- **Deletion keeps the evidence:** your email and name are erased and your own data (notifications, settings,
-  questions, sessions) deleted. Shared tenancy records stay for the other party as "Deleted user", so their hashes
-  still verify. Refused while a tenancy is being confirmed or active.
-- **Photos without location:** EXIF/GPS, XMP and comments are stripped from JPEG, PNG and WebP uploads without
-  re-encoding (sideways JPEGs are turned upright).
-- **Retention:** a daily job deletes login code requests after a day, expired sessions after 30 days and
-  notifications after a year.
-
-Public pages: `/privacy`, `/terms`. Reasoning: [ADR 0015](docs/adr/0015-privacy-and-account-lifecycle.md);
-DPDP mapping and retention table: [docs/privacy.md](docs/privacy.md).
-
-### API contract and accessibility (M12)
-
-- **OpenAPI from the code:** springdoc generates an OpenAPI 3.1 description, corrected so it says exactly what
-  the API sends:
-  - unique schema names;
-  - every response property required, `null` only where the record component is `@Nullable`;
-  - named enums;
-  - problem details as every operation's default response.
-
-  It is committed as [`contract/openapi.json`](contract/openapi.json), and the reference page is at `/api/docs`.
-- **Checked both ways:**
-  - `OpenApiContractIT` fails when the committed description differs from the code.
-  - Every integration-test response is validated against it (status, media type, required fields, nulls, extra
-    fields).
-  - The web app's types are generated from it (`web/src/lib/api/schema.ts`), and CI fails when they are stale.
-- **Accessibility:** browser test 11 runs axe-core (WCAG 2.2 A/AA) on every main page and interactive state, at
-  desktop and phone widths, and checks the skip link, focus visibility and the account menu from the keyboard.
-- **Code health:** shared browser-test helpers, `WebLinks` in `common.web`, explicit notification links, no
-  inline fully qualified class names.
-
-**Changing the API:** change the code, then regenerate and commit both files. CI tells you if you forgot one.
-
-```bash
-cd api && mvn verify -Dit.test=OpenApiContractIT -Drentora.openapi.update=true   # contract/openapi.json
-cd web && npm run api:types                                                      # src/lib/api/schema.ts
-```
-
-Reasoning: [ADR 0016](docs/adr/0016-api-contract.md) (contract), [ADR 0017](docs/adr/0017-accessibility.md)
-(accessibility).
-
-### Design system
-
-The web app uses the **Calm Ledger** theme: warm ivory paper, deep navy ink, muted sage accents, Fraunces for display type and Inter for UI text (both self-hosted via Fontsource). Tokens live in `web/src/app/globals.css`; shared components in `web/src/components/ui`.
-
-### Configuration
-
-Local defaults need no setup. A deployed environment must set at least:
-
-| Variable | Purpose |
-|---|---|
-| `RENTORA_ENV` | Environment name, e.g. `staging`, `prod` |
-| `RENTORA_JWT_SECRET` | 32+ random characters for signing access tokens |
-| `RENTORA_OTP_PEPPER` | 32+ random characters for hashing login codes |
-| `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` | PostgreSQL connection |
-| `REDIS_URL` | Redis connection, e.g. `rediss://user:pass@host:port` |
-| `MAIL_HOST`, `MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | SMTP for login emails |
-| `RENTORA_CORS_ORIGINS` | Web app origin(s), comma-separated |
-| `RENTORA_WEB_URL` | Public URL of the web app, used in invite emails |
-| `RENTORA_STORAGE_SIGNING_KEY` | 32+ random characters for signing photo links |
-| `RENTORA_REVIEW_PERIOD` | Time the other side has to review an inspection (default `7d`) |
-| `MAIL_SMTP_AUTH`, `MAIL_STARTTLS` | `true` for real SMTP providers |
-| `SPRING_PROFILES_ACTIVE` | `prod` when deployed (JSON logs, proxy headers) |
-| `RENTORA_STORAGE_TYPE` | `filesystem` (default, uses `RENTORA_STORAGE_ROOT`) or `s3` |
-| `RENTORA_PAYMENTS_GATEWAY` | `SIMULATED` (local default), `RAZORPAY` or `DISABLED` (production default) |
-| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Razorpay test-mode keys and webhook secret (live keys are refused) |
-| `RENTORA_AI_PROVIDER` | `NONE` (default: built-in reader only) or `OPENAI_COMPATIBLE` |
-| `RENTORA_AI_API_KEY`, `RENTORA_AI_MODEL` | Required with an AI provider, e.g. a Google AI Studio key and a Gemini Flash model |
-| `RENTORA_AI_BASE_URL`, `RENTORA_AI_PROVIDER_NAME` | Defaults to Gemini's OpenAI-compatible endpoint and "Google Gemini"; any `https` OpenAI-style API works |
-| `RENTORA_ADMIN_EMAILS` | Comma-separated emails that can open the admin panel |
-| `RENTORA_API_DOCS_ENABLED` | Serve the API reference (`/api/docs`) and description (`/api/openapi.json`); default `true` |
-| `RENTORA_METRICS_TOKEN` | 32+ random characters; enables `/actuator/prometheus` for a scraper with this bearer token |
-| `DATABASE_POOL_SIZE` | Database connections per API instance (default 10; stay within your plan's limit) |
-| `RENTORA_JOBS_ENABLED` | Daily rent, repair and retention jobs, and payment reconciliation (default `true`) |
-| `NEXT_PUBLIC_PRIVACY_CONTACT` | (web) Email shown on `/privacy` and `/terms` for data requests and grievances |
-| `RENTORA_S3_ENDPOINT`, `RENTORA_S3_BUCKET`, `RENTORA_S3_ACCESS_KEY`, `RENTORA_S3_SECRET_KEY`, `RENTORA_S3_REGION` | S3-compatible storage, e.g. Cloudflare R2 (`region` = `auto`). Keep the bucket private |
-
-The API **refuses to start** outside `local`, `test` and `docker` if the dev-only secrets are still in use. Never commit real values; keep them in your host's secret settings.
-
-### Tests
-
-```bash
-cd api && mvn test      # unit and web-layer tests, no Docker needed
-cd api && mvn verify    # also integration tests against real Postgres and Redis (needs Docker)
-                        # set RENTORA_TEST_S3_ENDPOINT to also test the S3 adapter against an emulator
-cd web && npm run api:check && npm run lint && npm run typecheck && npm test && npm run build
-```
-
-Browser tests and the load test run against the built API and web app (needs Postgres, Redis, Chrome, Python with `aiosmtpd`):
-
-```bash
-cd api && mvn -q package -DskipTests && cd ../web && npm run build && cd ..
-e2e/support/start-stack.sh            # email catcher, stand-in AI, API on :8081, web on :3000
-cd e2e && npm ci && npm test          # 11 specs incl. accessibility, about 4 minutes; screenshots in e2e/.run/screenshots
-node ../load/run.mjs                  # staged load test; report in load/last-report.md
-../e2e/support/stop-stack.sh
-```
-
-No Docker? Point the integration tests at running Postgres and Redis instead (use a throwaway database):
-
-```powershell
-$env:RENTORA_TEST_EXTERNAL = "true"
-$env:DATABASE_URL = "jdbc:postgresql://localhost:5433/rentora_test"
-$env:REDIS_URL = "redis://localhost:6379"
-cd api; mvn verify
-```
+| [Case study](docs/case-study.md) | The problem, the decisions that shaped Rentora, and what was hard |
+| [Development guide](docs/development.md) | Running locally, tests, changing the API, the design system |
+| [API guide](docs/api-guide.md) | Every endpoint, area by area; the exact reference is [`contract/openapi.json`](contract/openapi.json) and `/api/docs` |
+| [Configuration](docs/configuration.md) | Every environment variable, with defaults |
+| [Deployment](docs/deploy.md) | Free-tier deployment and smoke test |
+| [Operations](docs/operations.md) | Metrics, alerts, incidents, secret rotation, backups |
+| [Privacy](docs/privacy.md) | DPDP mapping, data inventory, retention |
+| [Agreement explainer](docs/agreement-explainer.md) | How explanations are verified, and how they score |
+| [Performance](docs/performance.md) | Load test method and results |
+| [Architecture decisions](docs/adr) | 19 ADRs, one per significant decision |
 
 ## Roadmap
 
@@ -398,24 +212,5 @@ cd api; mvn verify
 | **M9** Production hardening | Endpoint-inventory security tests, metrics, admin panel and suspension, offline photo queue, e2e and load tests in CI | ✅ `v1.5` |
 | **M10** Notifications & trust | Transactional email outbox, in-app notifications and preferences, verifiable PDFs with QR codes and a public check page | ✅ `v1.6` |
 | **M11** Privacy & data rights | Data export, account deletion by anonymisation, recorded consent, privacy notice and terms, photo metadata stripping, retention job | ✅ `v1.7` |
-| **M12** API contract & quality | OpenAPI description generated from the code and checked against real responses, generated web types with a CI drift check, API reference page, axe accessibility audits and fixes, code clean-up | ✅ `v1.8` |
-| **M13** Launch | One-click demo mode, verified production deployment, installable web app, final write-up | Planned `v2.0` |
-
-## Deploying
-
-Rentora runs on free tiers: Vercel (web), Render (API), Neon (Postgres), Upstash (Redis), Cloudflare R2 (photos) and any SMTP provider. Step-by-step guide: [docs/deploy.md](docs/deploy.md). Design: [ADR 0008](docs/adr/0008-deployment-topology.md).
-
-## Repository layout
-
-```
-api/                 Spring Boot backend
-web/                 Next.js frontend
-contract/            openapi.json: the API contract, generated from the code (ADR 0016)
-e2e/                 Browser tests (Puppeteer, axe-core) with their test stack
-load/                Load test
-docs/                Deployment, operations, performance, agreement-explainer evaluation
-docs/adr/            Architecture decision records
-docker-compose.yml   Local services
-render.yaml          Render blueprint for the API
-.github/workflows/   CI and E2E
-```
+| **M12** API contract & quality | OpenAPI generated from the code and enforced both ways, generated web types, accessibility audits and fixes | ✅ `v1.8` |
+| **M13** Launch | One-click demo in isolated sandboxes, installable PWA, deployment review and configuration reference, portfolio documentation | ✅ `v2.0` |
