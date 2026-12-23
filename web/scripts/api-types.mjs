@@ -27,7 +27,8 @@ const ast = await openapiTS(new URL(`file://${contract}`), {
 const generated = header + astToString(ast);
 
 if (process.argv.includes("--check")) {
-  const current = fs.existsSync(target) ? fs.readFileSync(target, "utf8") : "";
+  // Compared as LF, whatever line endings the checkout has.
+  const current = fs.existsSync(target) ? fs.readFileSync(target, "utf8").replaceAll("\r\n", "\n") : "";
   if (current !== generated) {
     console.error(
       "src/lib/api/schema.ts is out of date with contract/openapi.json.\n" +

@@ -18,6 +18,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import org.junit.jupiter.api.Test;
+import tools.jackson.core.util.DefaultIndenter;
+import tools.jackson.core.util.DefaultPrettyPrinter;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.json.JsonMapper;
@@ -34,6 +36,13 @@ class OpenApiContractIT extends IntegrationTest {
 
     private static final ObjectMapper JSON = JsonMapper.builder().enable(SerializationFeature.INDENT_OUTPUT).build();
 
+    /**
+     * Two-space indent and "\n" line breaks on every OS. Jackson's default printer uses the platform's line
+     * separator, so on Windows it wrote CRLF and the file never matched the LF copy Git checks out.
+     */
+    private static final DefaultPrettyPrinter PRINTER = new DefaultPrettyPrinter()
+            .withObjectIndenter(new DefaultIndenter("  ", "\n"));
+
     @Test
     void theCommittedDescriptionMatchesTheCode() throws Exception {
         String generated = canonical(mvc.perform(get("/api/openapi.json")).andExpect(status().isOk())
@@ -43,7 +52,9 @@ class OpenApiContractIT extends IntegrationTest {
             Files.writeString(ContractCheck.SPEC, generated, StandardCharsets.UTF_8);
             return;
         }
-        String committed = Files.exists(ContractCheck.SPEC) ? Files.readString(ContractCheck.SPEC, StandardCharsets.UTF_8) : "";
+        // Compared as LF, whatever line endings the checkout has (core.autocrlf, an editor).
+        String committed = Files.exists(ContractCheck.SPEC)
+                ? Files.readString(ContractCheck.SPEC, StandardCharsets.UTF_8).replace("\r\n", "\n") : "";
         if (!generated.equals(committed)) {
             fail("""
                     contract/openapi.json is out of date with the API: %s
@@ -83,10 +94,10 @@ class OpenApiContractIT extends IntegrationTest {
         assertThat(open).containsExactlyInAnyOrderElementsOf(EndpointSecurityIT.PUBLIC);
     }
 
-    /** Sorted keys, two-space indent, trailing newline: stable across runs and readable in diffs. */
+    /** Sorted keys, two-space indent, LF line breaks, trailing newline: the same bytes on every OS and run. */
     static String canonical(String json) {
         Object tree = sort(JSON.readValue(json, Object.class));
-        return JSON.writeValueAsString(tree) + "\n";
+        return JSON.writer().with(PRINTER).writeValueAsString(tree) + "\n";
     }
 
     @SuppressWarnings("unchecked")
