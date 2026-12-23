@@ -63,7 +63,10 @@ describe("AgreementView", () => {
     await userEvent.click(screen.getByRole("button", { name: "Add the agreement" }));
     expect(screen.getByText(/at least 200 characters/)).toBeInTheDocument();
     expect(api).not.toHaveBeenCalled();
-    await userEvent.type(screen.getByLabelText(/Agreement text/), " The tenancy runs for eleven months.".repeat(8));
+    // Pasted, as people do with an agreement: typing 300 characters key by key took seconds under parallel test
+    // load, timed out, and the abandoned keystrokes then landed in the next test's input.
+    await userEvent.click(screen.getByLabelText(/Agreement text/));
+    await userEvent.paste(" The tenancy runs for eleven months.".repeat(8));
     await userEvent.click(screen.getByRole("button", { name: "Add the agreement" }));
     expect(api).toHaveBeenCalledWith("/api/v1/tenancies/t1/agreement/text", expect.objectContaining({ method: "POST" }));
     expect(onChange).toHaveBeenCalled();

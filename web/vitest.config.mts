@@ -11,5 +11,8 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./vitest.setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
+    // Headroom for slow or heavily loaded machines (all files run in parallel; Windows antivirus scanning adds
+    // more). No test should come near it: the slowest takes about 2 s on a busy 2-core machine.
+    testTimeout: 15_000,
   },
 });
