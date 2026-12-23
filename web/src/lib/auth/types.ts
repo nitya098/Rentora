@@ -1,21 +1,5 @@
-export type User = {
-  id: string;
-  email: string;
-  displayName: string | null;
-  createdAt: string;
-  /** Can open the admin panel. */
-  admin?: boolean;
-  /** Accepted the terms and privacy notice currently in force. */
-  termsAccepted: boolean;
-  termsVersion: string | null;
-  termsAcceptedAt: string | null;
-  currentTermsVersion: string;
-};
+import type { Api } from "@/lib/api/types";
 
-export type Session = {
-  accessToken: string;
-  tokenType: "Bearer";
-  expiresInSeconds: number;
-  isNewUser: boolean;
-  user: User;
-};
+/** Generated from the API contract; see lib/api/types.ts. `admin`: can open the admin panel. */
+export type User = Api<"UserResponse">;
+export type Session = Api<"AuthSessionResponse">;

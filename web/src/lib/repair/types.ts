@@ -1,76 +1,18 @@
-/** Mirrors RepairViews.java. */
-export type RepairCategory = "PLUMBING" | "ELECTRICAL" | "APPLIANCE" | "FURNITURE" | "STRUCTURE" | "PEST" | "OTHER";
-export type RepairUrgency = "URGENT" | "NORMAL" | "LOW";
-export type RepairStatus = "OPEN" | "ACKNOWLEDGED" | "IN_PROGRESS" | "RESOLVED" | "CLOSED" | "CANCELLED";
-export type RepairEventKind =
-  | "RAISED"
-  | "COMMENT"
-  | "PHOTO"
-  | "ACKNOWLEDGED"
-  | "STARTED"
-  | "RESOLVED"
-  | "REOPENED"
-  | "CLOSED"
-  | "AUTO_CLOSED"
-  | "CANCELLED";
-export type CostBorneBy = "LANDLORD" | "TENANT" | "SHARED";
+import type { Api } from "@/lib/api/types";
 
-export type RepairPhoto = { id: string; url: string; sha256: string; receivedAt: string; uploadedByName: string };
-
-export type RepairEvent = {
-  id: string;
-  kind: RepairEventKind;
-  actorName: string;
-  message: string | null;
-  createdAt: string;
-  photos: RepairPhoto[];
-};
-
-export type TicketSummary = {
-  id: string;
-  number: number;
-  title: string;
-  category: RepairCategory;
-  urgency: RepairUrgency;
-  roomName: string | null;
-  status: RepairStatus;
-  raisedByName: string;
-  raisedAt: string;
-  responseDueAt: string;
-  overdue: boolean;
-  updatedAt: string;
-  photos: number;
-  comments: number;
-};
-
-export type TicketDetail = {
-  summary: TicketSummary;
-  description: string;
-  costPaise: number | null;
-  costBorneBy: CostBorneBy | null;
-  acknowledgedAt: string | null;
-  resolvedAt: string | null;
-  closedAt: string | null;
-  events: RepairEvent[];
-  actions: {
-    acknowledge: boolean;
-    start: boolean;
-    resolve: boolean;
-    close: boolean;
-    reopen: boolean;
-    cancel: boolean;
-    comment: boolean;
-  };
-};
-
-export type TicketList = {
-  open: number;
-  overdue: number;
-  awaitingConfirmation: number;
-  tickets: TicketSummary[];
-  canRaise: boolean;
-  rooms: string[];
-};
+/** Generated from the API contract; see lib/api/types.ts. */
+export type RepairCategory = Api<"RepairCategory">;
+export type RepairUrgency = Api<"RepairUrgency">;
+export type RepairStatus = Api<"RepairStatus">;
+export type RepairEventKind = Api<"RepairEventKind">;
+export type CostBorneBy = Api<"CostBorneBy">;
+export type RepairPhoto = Api<"RepairPhotoView">;
+export type RepairEvent = Api<"RepairEventView">;
+export type TicketSummary = Api<"RepairTicketSummary">;
+export type TicketDetail = Api<"RepairTicketDetail">;
+export type TicketList = Api<"RepairTicketList">;
+export type RaiseInput = Api<"RepairRaiseRequest">;
+export type ResolveInput = Api<"RepairResolveRequest">;
 
 export const CATEGORY_LABEL: Record<RepairCategory, string> = {
   PLUMBING: "Plumbing",

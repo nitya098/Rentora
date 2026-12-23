@@ -1,21 +1,11 @@
-/** Mirrors NotificationController.java. */
-export type NotificationCategory = "ACCOUNT" | "RENT" | "INSPECTION" | "REPAIRS" | "MOVE_OUT" | "SETTLEMENT";
+import type { Api } from "@/lib/api/types";
 
-export type AppNotification = {
-  id: string;
-  category: NotificationCategory;
-  title: string;
-  body: string;
-  /** A path inside the app, e.g. /app/tenancies/…/rent */
-  link: string | null;
-  tenancyId: string | null;
-  createdAt: string;
-  read: boolean;
-};
-
-export type NotificationPage = { notifications: AppNotification[]; unread: number; more: boolean };
-
-export type Preference = { category: NotificationCategory; label: string; email: boolean; optional: boolean };
+/** Generated from the API contract; see lib/api/types.ts. */
+export type NotificationCategory = Api<"Category">;
+/** `link`: a path inside the app, e.g. /app/tenancies/…/rent */
+export type AppNotification = Api<"NotificationView">;
+export type NotificationPage = Api<"NotificationPage">;
+export type Preference = Api<"NotificationPreference">;
 
 /** "2 min ago", "3 h ago", "yesterday", then the date. */
 export function timeAgo(iso: string, now = Date.now()): string {

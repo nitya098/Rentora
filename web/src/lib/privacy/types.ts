@@ -1,8 +1,6 @@
-export type TenancyRef = { tenancyId: string; property: string; status: string };
+import type { Api } from "@/lib/api/types";
 
+/** Generated from the API contract; see lib/api/types.ts. */
+export type TenancyRef = Api<"AccountDeletionTenancyRef">;
 /** What deleting the account would do now (GET /api/v1/me/delete). */
-export type DeletionPreview = {
-  allowed: boolean;
-  blocking: TenancyRef[];
-  draftsToCancel: TenancyRef[];
-};
+export type DeletionPreview = Api<"AccountDeletionPreview">;

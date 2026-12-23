@@ -1,103 +1,17 @@
-/** Mirrors AgreementViews.java and Analysis.java. */
-export type TermKey =
-  | "MONTHLY_RENT"
-  | "SECURITY_DEPOSIT"
-  | "MAINTENANCE"
-  | "RENT_DUE_DAY"
-  | "START_DATE"
-  | "DURATION"
-  | "LOCK_IN"
-  | "NOTICE_PERIOD"
-  | "RENT_ESCALATION"
-  | "DEPOSIT_REFUND"
-  | "UTILITIES"
-  | "LATE_PAYMENT";
+import type { Api } from "@/lib/api/types";
 
-export type Severity = "INFO" | "CAUTION" | "WARNING";
-
-export type Point = { text: string; evidence: string | null; citations: number[]; verified: boolean };
-
-export type Term = {
-  key: TermKey;
-  label: string;
-  unit: string;
-  amount: number | null;
-  date: string | null;
-  /** Formatted value ("₹25,000", "30 days"), or null for text-only terms. */
-  value: string | null;
-  summary: string;
-  evidence: string | null;
-  citations: number[];
-  verified: boolean;
-};
-
-export type WatchOut = {
-  code: string;
-  title: string;
-  explanation: string;
-  severity: Severity;
-  evidence: string | null;
-  citations: number[];
-  verified: boolean;
-};
-
-export type Analysis = {
-  id: string;
-  engine: "rules" | "ai";
-  model: string | null;
-  createdAt: string;
-  requestedBy: string;
-  summary: Point[];
-  terms: Term[];
-  watchOuts: WatchOut[];
-  notes: string[];
-  verifiedCount: number;
-  itemCount: number;
-};
-
-export type Comparison = {
-  key: TermKey;
-  label: string;
-  agreement: string | null;
-  rentora: string;
-  status: "MATCH" | "DIFFERS" | "NOT_IN_RENTORA";
-  citations: number[];
-  verified: boolean;
-};
-
-export type Question = {
-  id: string;
-  question: string;
-  askedAt: string;
-  answered: boolean;
-  answer: string;
-  evidence: string | null;
-  citations: number[];
-  verified: boolean;
-  relevant: number[];
-  engine: string;
-};
-
-export type ClauseRef = { number: number; label: string; page: number; text: string };
-
-export type Agreement = {
-  document: {
-    id: string;
-    source: "PDF" | "TEXT";
-    fileName: string;
-    pageCount: number;
-    uploadedBy: string;
-    uploadedByMe: boolean;
-    uploadedAt: string;
-    hasFile: boolean;
-  } | null;
-  clauses: ClauseRef[];
-  analysis: Analysis | null;
-  comparison: Comparison[];
-  questions: Question[];
-  ai: { enabled: boolean; providerName: string | null };
-  actions: { upload: boolean; delete: boolean; analyze: boolean; ask: boolean };
-};
+/** Generated from the API contract; see lib/api/types.ts. */
+export type TermKey = Api<"TermKey">;
+export type Severity = Api<"AnalysisSeverity">;
+export type Point = Api<"AnalysisPoint">;
+/** `value`: formatted ("₹25,000", "30 days"), or null for text-only terms. */
+export type Term = Api<"AgreementTermView">;
+export type WatchOut = Api<"AnalysisWatchOut">;
+export type Analysis = Api<"AgreementAnalysisView">;
+export type Comparison = Api<"AgreementComparison">;
+export type Question = Api<"AgreementQuestionView">;
+export type ClauseRef = Api<"AgreementClauseView">;
+export type Agreement = Api<"AgreementView">;
 
 export const MAX_PDF_BYTES = 10 * 1024 * 1024;
 

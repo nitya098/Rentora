@@ -38,6 +38,7 @@ export const ACCOUNT_LABEL: Record<Account, string> = {
   DEPOSIT_LIABILITY: "Deposit owed back",
   GATEWAY_CLEARING: "Paid online (gateway)",
   LANDLORD_DIRECT: "Paid to landlord directly",
+  DEDUCTIONS: "Kept from the deposit",
 };
 
 /**

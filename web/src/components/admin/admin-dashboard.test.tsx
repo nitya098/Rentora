@@ -21,6 +21,7 @@ const system: SystemStatus = {
   environment: "prod", version: "0.1.0", startedAt: "2027-01-14T00:00:00Z",
   database: { up: true, latencyMillis: 3, detail: "schema V10" }, redis: { up: false, latencyMillis: 2000, detail: "RedisConnectionFailureException" },
   schemaVersion: "10", storage: "s3", payments: "DISABLED", ai: "Built-in reader only", jobsEnabled: true, metricsEnabled: true,
+  outbox: { pending: 0, dead: 0, sentLast24Hours: 3, oldestPendingSince: null },
 };
 const users: UserPage = {
   users: [

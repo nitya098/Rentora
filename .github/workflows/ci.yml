@@ -35,6 +35,8 @@ jobs:
           pip install --quiet "moto[server]"
           nohup moto_server -p 5555 > moto.log 2>&1 &
       # `verify` runs unit tests (surefire) and *IT tests against real Postgres via Testcontainers (failsafe).
+      # OpenApiContractIT fails if contract/openapi.json no longer matches the code, and every integration
+      # test response is checked against that contract.
       - run: mvn -B verify
         env:
           RENTORA_TEST_S3_ENDPOINT: http://127.0.0.1:5555
@@ -55,6 +57,9 @@ jobs:
       - run: npm ci
       # Fails on known high or critical vulnerabilities in production dependencies.
       - run: npm audit --omit=dev --audit-level=high
+      # The web types must be generated from the committed API contract (the API job checks the contract
+      # matches the code). Fails if either side changed without the other (ADR 0016).
+      - run: npm run api:check
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
