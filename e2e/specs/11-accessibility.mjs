@@ -82,6 +82,7 @@ try {
     await visit(page, "/terms", `${label} terms`, "Using Rentora");
     await visit(page, "/verify", `${label} verify`, "genuine");
     await visit(page, "/demo", `${label} demo`, "A sample tenancy");
+    await visit(page, "/offline", `${label} offline`, "You're offline");
     await visit(page, `/verify/${code}`, `${label} verify code`, "Rentora");
 
     // ---- Signing up: the code step and the welcome step ----

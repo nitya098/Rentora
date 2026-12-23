@@ -18,6 +18,8 @@ function contentSecurityPolicy(): string {
   const razorpay = "https://checkout.razorpay.com https://api.razorpay.com";
   return [
     "default-src 'self'",
+    "worker-src 'self'",
+    "manifest-src 'self'",
     `script-src 'self' 'unsafe-inline' https://checkout.razorpay.com${dev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data: blob: ${api}`.trim(),
@@ -49,6 +51,11 @@ const nextConfig: NextConfig = {
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Permissions-Policy", value: "camera=(self), geolocation=(), microphone=()" },
         ],
+      },
+      {
+        // The browser checks for a new service worker on every visit; never let a CDN or the HTTP cache hold it.
+        source: "/sw.js",
+        headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }],
       },
     ];
   },
